@@ -6,11 +6,12 @@ use Database\Factories\EsterilizacionCicloFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class EsterilizacionCiclo extends Model
 {
     /** @use HasFactory<EsterilizacionCicloFactory> */
-    use HasFactory;
+    use HasFactory, SoftDeletes;
 
     protected $table = 'esterilizacion_ciclos';
 

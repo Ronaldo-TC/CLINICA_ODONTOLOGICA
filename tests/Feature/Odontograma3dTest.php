@@ -33,6 +33,7 @@ class Odontograma3dTest extends TestCase
             '2026_09_25_160452_create_clinicas_table.php',
             '2026_09_25_160454_create_pacientes_table.php',
             '2026_09_25_160455_create_usuarios_table.php',
+            '2026_09_25_160459_create_bitacoras_table.php',
             '2026_09_25_160500_create_especialidades_table.php',
             '2026_09_30_153027_create_permission_tables.php',
         ] as $migration) {
@@ -49,11 +50,13 @@ class Odontograma3dTest extends TestCase
             $table->string('estado_civil')->default('');
             $table->integer('telefono')->default(0);
             $table->timestamps();
+            $table->softDeletes();
         });
 
         foreach (['historias_clinicas', 'tratamientos_realizados'] as $tableName) {
             Schema::create($tableName, function (Blueprint $table): void {
                 $table->id();
+                $table->softDeletes();
             });
         }
 
@@ -125,12 +128,12 @@ class Odontograma3dTest extends TestCase
             'tratamiento_realizado_id' => $tratamientoId,
             'created_by' => $creador->id, 'updated_by' => $usuario->id,
         ]);
-        $this->assertDatabaseMissing('odontograma_hallazgos', ['id' => $omitido->id]);
+        $this->assertSoftDeleted('odontograma_hallazgos', ['id' => $omitido->id]);
         $this->assertDatabaseHas('odontograma_hallazgos', [
             'odontograma_id' => $odontograma->id, 'pieza_dental' => '51',
             'movilidad' => 1, 'sondaje_mm' => 3.2, 'created_by' => $usuario->id,
         ]);
-        $this->assertDatabaseCount('odontograma_hallazgos', 2);
+        $this->assertSame(2, Odontograma::query()->findOrFail($odontograma->id)->hallazgos()->count());
     }
 
     public function test_guardar_lista_vacia_limpia_hallazgos_y_layout_y_actualiza_fecha(): void

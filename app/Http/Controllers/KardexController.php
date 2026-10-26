@@ -8,6 +8,7 @@ use App\Models\Clinica;
 use App\Models\Paciente;
 use App\Models\TratamientoRealizado;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -54,21 +55,21 @@ class KardexController extends Controller
     /** Total de admisiones del paciente. */
     protected function sqlTotalAdmisiones(): string
     {
-        return '(SELECT COUNT(*) FROM admisiones adm WHERE adm.paciente_id = pacientes.id)';
+        return '(SELECT COUNT(*) FROM admisiones adm WHERE adm.paciente_id = pacientes.id AND adm.deleted_at IS NULL)';
     }
 
     /** Total de historias clínicas del paciente. */
     protected function sqlTotalHistorias(): string
     {
-        return '(SELECT COUNT(*) FROM historias_clinicas his WHERE his.paciente_id = pacientes.id)';
+        return '(SELECT COUNT(*) FROM historias_clinicas his WHERE his.paciente_id = pacientes.id AND his.deleted_at IS NULL)';
     }
 
     /** Total de tratamientos realizados del paciente. */
     protected function sqlTotalTratamientos(): string
     {
         return '(SELECT COUNT(*) FROM tratamientos_realizados tra'
-            .' WHERE tra.historia_clinica_id IN ('
-            .'SELECT h.id FROM historias_clinicas h WHERE h.paciente_id = pacientes.id))';
+            .' WHERE tra.deleted_at IS NULL AND tra.historia_clinica_id IN ('
+            .'SELECT h.id FROM historias_clinicas h WHERE h.paciente_id = pacientes.id AND h.deleted_at IS NULL))';
     }
 
     /**
@@ -77,24 +78,24 @@ class KardexController extends Controller
     protected function sqlCajasPorDetalle(): string
     {
         return '(SELECT cd.caja_id FROM caja_detalles cd'
-            .' WHERE cd.tratamiento_realizado_id IN ('
+            .' WHERE cd.deleted_at IS NULL AND cd.tratamiento_realizado_id IN ('
             .'SELECT tr.id FROM tratamientos_realizados tr'
-            .' WHERE tr.historia_clinica_id IN ('
-            .'SELECT h2.id FROM historias_clinicas h2 WHERE h2.paciente_id = pacientes.id)))';
+            .' WHERE tr.deleted_at IS NULL AND tr.historia_clinica_id IN ('
+            .'SELECT h2.id FROM historias_clinicas h2 WHERE h2.paciente_id = pacientes.id AND h2.deleted_at IS NULL)))';
     }
 
     /** Total pagado (`cancelado`) de las cajas del paciente. */
     protected function sqlTotalPagado(): string
     {
         return '(SELECT COALESCE(SUM(caj.cancelado), 0) FROM cajas caj'
-            .' WHERE '.$this->sqlCajasDelPaciente().')';
+            .' WHERE caj.deleted_at IS NULL AND '.$this->sqlCajasDelPaciente().')';
     }
 
     /** Costo total facturado de las cajas del paciente. */
     protected function sqlTotalCosto(): string
     {
         return '(SELECT COALESCE(SUM(caj.costo_total), 0) FROM cajas caj'
-            .' WHERE '.$this->sqlCajasDelPaciente().')';
+            .' WHERE caj.deleted_at IS NULL AND '.$this->sqlCajasDelPaciente().')';
     }
 
     /** La relación directa prevalece; los recibos antiguos se enlazan por detalle o CI exacto. */
@@ -139,6 +140,8 @@ class KardexController extends Controller
 
         return Paciente::query()
             ->fromSub($sub, 'kardex_pacientes')
+            ->withoutGlobalScope(SoftDeletingScope::class)
+            ->whereNull('kardex_pacientes.deleted_at')
             ->whereRaw($this->sqlConMovimientos());
     }
 
@@ -162,11 +165,14 @@ class KardexController extends Controller
                 $x->whereIn('kardex_pacientes.id', function ($sub) use ($clinicaId) {
                     $sub->select('his.paciente_id')
                         ->from('historias_clinicas as his')
+                        ->whereNull('his.deleted_at')
                         ->where('his.clinica_id', $clinicaId);
                 })->orWhereIn('kardex_pacientes.id', function ($sub) use ($clinicaId) {
                     $sub->select('his2.paciente_id')
                         ->from('tratamientos_realizados as tra')
+                        ->whereNull('tra.deleted_at')
                         ->join('historias_clinicas as his2', 'his2.id', '=', 'tra.historia_clinica_id')
+                        ->whereNull('his2.deleted_at')
                         ->where('tra.clinica_id', $clinicaId);
                 });
             });
@@ -215,6 +221,7 @@ class KardexController extends Controller
     {
         $fila = DB::table('pacientes')
             ->where('pacientes.id', $pacienteId)
+            ->whereNull('pacientes.deleted_at')
             ->selectRaw($this->sqlTotalAdmisiones().' AS total_admisiones')
             ->selectRaw($this->sqlTotalHistorias().' AS total_historias')
             ->selectRaw($this->sqlTotalTratamientos().' AS total_tratamientos')
@@ -247,6 +254,7 @@ class KardexController extends Controller
 
         // ---- Admisiones del paciente ----
         $admisiones = DB::table('admisiones as adm')
+            ->whereNull('adm.deleted_at')
             ->where('adm.paciente_id', $pacienteId)
             ->orderByDesc('adm.id')
             ->get([
@@ -260,7 +268,10 @@ class KardexController extends Controller
 
         // ---- Historias clínicas ----
         $historias = DB::table('historias_clinicas as his')
-            ->leftJoin('clinicas as cli', 'cli.id', '=', 'his.clinica_id')
+            ->leftJoin('clinicas as cli', function ($join): void {
+                $join->on('cli.id', '=', 'his.clinica_id')->whereNull('cli.deleted_at');
+            })
+            ->whereNull('his.deleted_at')
             ->where('his.paciente_id', $pacienteId)
             ->orderByDesc('his.id')
             ->get([
@@ -275,11 +286,17 @@ class KardexController extends Controller
 
         // ---- Tratamientos realizados ----
         $tratamientos = DB::table('tratamientos_realizados as tra')
-            ->leftJoin('tratamientos as t', 't.id', '=', 'tra.tratamiento_id')
-            ->leftJoin('clinicas as cli', 'cli.id', '=', 'tra.clinica_id')
+            ->leftJoin('tratamientos as t', function ($join): void {
+                $join->on('t.id', '=', 'tra.tratamiento_id')->whereNull('t.deleted_at');
+            })
+            ->leftJoin('clinicas as cli', function ($join): void {
+                $join->on('cli.id', '=', 'tra.clinica_id')->whereNull('cli.deleted_at');
+            })
+            ->whereNull('tra.deleted_at')
             ->whereIn('tra.historia_clinica_id', function ($sub) use ($pacienteId) {
                 $sub->select('his.id')
                     ->from('historias_clinicas as his')
+                    ->whereNull('his.deleted_at')
                     ->where('his.paciente_id', $pacienteId);
             })
             ->orderByDesc('tra.id')
@@ -344,12 +361,15 @@ class KardexController extends Controller
         return function ($sub) use ($pacienteId) {
             $sub->select('cd.caja_id')
                 ->from('caja_detalles as cd')
+                ->whereNull('cd.deleted_at')
                 ->whereIn('cd.tratamiento_realizado_id', function ($tr) use ($pacienteId) {
                     $tr->select('tra.id')
                         ->from('tratamientos_realizados as tra')
+                        ->whereNull('tra.deleted_at')
                         ->whereIn('tra.historia_clinica_id', function ($his) use ($pacienteId) {
                             $his->select('h.id')
                                 ->from('historias_clinicas as h')
+                                ->whereNull('h.deleted_at')
                                 ->where('h.paciente_id', $pacienteId);
                         });
                 });

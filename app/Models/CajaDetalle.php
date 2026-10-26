@@ -3,9 +3,12 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class CajaDetalle extends Model
 {
+    use SoftDeletes;
+
     protected $table = 'caja_detalles';
 
     protected $fillable = [
@@ -19,10 +22,10 @@ class CajaDetalle extends Model
     ];
 
     protected $casts = [
-        'cantidad'        => 'decimal:2',
+        'cantidad' => 'decimal:2',
         'precio_unitario' => 'decimal:2',
-        'monto'           => 'decimal:2',
-        'fecha'           => 'date',
+        'monto' => 'decimal:2',
+        'fecha' => 'date',
     ];
 
     public function caja()

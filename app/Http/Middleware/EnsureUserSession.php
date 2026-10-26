@@ -50,6 +50,7 @@ class EnsureUserSession
                 ->where('sesiones.usuario_id', $userId)
                 ->where('sesiones.token', $sessionToken)
                 ->where('sesiones.activa', true)
+                ->whereNull('usuarios.deleted_at')
                 ->where('usuarios.habilitado', true)
                 ->where('usuarios.permitir_login', true)
                 ->select('sesiones.id', 'usuarios.id as usuario_id')

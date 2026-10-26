@@ -158,10 +158,21 @@ class InvestigacionController extends Controller
         $query = DB::table('historias_clinicas as hc')
             ->join('pacientes as p', 'p.id', '=', 'hc.paciente_id')
             ->join('admisiones as a', 'a.id', '=', 'hc.admision_id')
-            ->leftJoin('clinicas as c', 'c.id', '=', 'hc.clinica_id')
-            ->leftJoin('motivos_consulta as mc', 'mc.id', '=', 'a.motivo_consulta_id')
-            ->leftJoin('tratamientos_realizados as tr', 'tr.historia_clinica_id', '=', 'hc.id')
-            ->leftJoin('tratamientos as t', 't.id', '=', 'tr.tratamiento_id')
+            ->leftJoin('clinicas as c', function ($join): void {
+                $join->on('c.id', '=', 'hc.clinica_id')->whereNull('c.deleted_at');
+            })
+            ->leftJoin('motivos_consulta as mc', function ($join): void {
+                $join->on('mc.id', '=', 'a.motivo_consulta_id')->whereNull('mc.deleted_at');
+            })
+            ->leftJoin('tratamientos_realizados as tr', function ($join): void {
+                $join->on('tr.historia_clinica_id', '=', 'hc.id')->whereNull('tr.deleted_at');
+            })
+            ->leftJoin('tratamientos as t', function ($join): void {
+                $join->on('t.id', '=', 'tr.tratamiento_id')->whereNull('t.deleted_at');
+            })
+            ->whereNull('hc.deleted_at')
+            ->whereNull('p.deleted_at')
+            ->whereNull('a.deleted_at')
             ->where('a.consentimiento_investigacion', true)
             ->select([
                 'p.id as paciente_ref',
@@ -381,6 +392,8 @@ class InvestigacionController extends Controller
     {
         return DB::table('historias_clinicas as hc')
             ->join('admisiones as a', 'a.id', '=', 'hc.admision_id')
+            ->whereNull('hc.deleted_at')
+            ->whereNull('a.deleted_at')
             ->where('a.consentimiento_investigacion', true)
             ->whereNotNull('hc.created_at')
             ->selectRaw('YEAR(hc.created_at) as anio')
@@ -408,6 +421,7 @@ class InvestigacionController extends Controller
             ->pluck('nombre');
 
         $texto = DB::table('admisiones')
+            ->whereNull('deleted_at')
             ->where('consentimiento_investigacion', true)
             ->whereNotNull('motivo_consulta')
             ->where('motivo_consulta', '<>', '')

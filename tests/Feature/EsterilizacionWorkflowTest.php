@@ -50,7 +50,7 @@ class EsterilizacionWorkflowTest extends TestCase
         $this->assertSame($originalCodes, $case['record']->fresh()->codigos_material);
         $draft = $this->caso();
         $this->deleteJson(route('esterilizacion.destroy', $draft['record']->id))->assertOk()->assertJsonPath('success', true);
-        $this->assertModelMissing($draft['record']);
+        $this->assertSoftDeleted('esterilizaciones', ['id' => $draft['record']->id]);
         $this->deleteJson(route('esterilizacion.destroy', $case['record']->id))->assertUnprocessable();
         $this->assertModelExists($case['record']);
     }

@@ -295,7 +295,7 @@ class UsuarioController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => 'Usuario eliminado definitivamente.',
+                'message' => 'Usuario eliminado correctamente.',
             ]);
         });
     }

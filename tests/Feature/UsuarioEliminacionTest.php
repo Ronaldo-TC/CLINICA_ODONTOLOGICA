@@ -34,15 +34,16 @@ class UsuarioEliminacionTest extends TestCase
 
         $this->actingAs($editor)->deleteJson(route('usuarios.eliminar-definitivamente', $usuario))
             ->assertOk()->assertJsonPath('success', true)
-            ->assertJsonPath('message', 'Usuario eliminado definitivamente.');
+            ->assertJsonPath('message', 'Usuario eliminado correctamente.');
 
-        $this->assertModelMissing($usuario);
+        $this->assertSoftDeleted('usuarios', ['id' => $usuario->id]);
+        $this->assertNull(Usuario::query()->find($usuario->id));
         $this->assertModelMissing($token);
-        $this->assertDatabaseMissing('sesiones', ['usuario_id' => $usuario->id]);
-        $this->assertDatabaseMissing('notificaciones', ['usuario_id' => $usuario->id]);
-        $this->assertDatabaseMissing('model_has_roles', ['model_type' => Usuario::class, 'model_id' => $usuario->id]);
-        $this->assertDatabaseMissing('model_has_permissions', ['model_type' => Usuario::class, 'model_id' => $usuario->id]);
-        $this->assertDatabaseHas('bitacoras', ['id' => $bitacoraId, 'usuario_id' => null, 'datos' => 'Acceso previo']);
+        $this->assertDatabaseHas('sesiones', ['usuario_id' => $usuario->id, 'activa' => false]);
+        $this->assertDatabaseHas('notificaciones', ['usuario_id' => $usuario->id]);
+        $this->assertDatabaseHas('model_has_roles', ['model_type' => Usuario::class, 'model_id' => $usuario->id]);
+        $this->assertDatabaseHas('model_has_permissions', ['model_type' => Usuario::class, 'model_id' => $usuario->id]);
+        $this->assertDatabaseHas('bitacoras', ['id' => $bitacoraId, 'usuario_id' => $usuario->id, 'datos' => 'Acceso previo']);
         $this->assertModelExists($editor);
     }
 
@@ -107,7 +108,7 @@ class UsuarioEliminacionTest extends TestCase
         $this->actingAs($editor)->deleteJson(route('usuarios.eliminar-definitivamente', $admin))
             ->assertOk()->assertJsonPath('success', true);
 
-        $this->assertModelMissing($admin);
+        $this->assertSoftDeleted('usuarios', ['id' => $admin->id]);
         $this->assertDatabaseHas('usuarios', ['id' => $editor->id, 'habilitado' => true, 'permitir_login' => true]);
     }
 

@@ -421,7 +421,7 @@
             if (!await window.Modal.confirm({
                 title: '¿Eliminar este usuario?',
                 record: nombre,
-                text: 'Se eliminará definitivamente la cuenta del usuario.\nEsta acción no se puede deshacer.',
+                text: 'La cuenta se quitará de las listas normales y el registro se conservará para mantener el historial.',
                 confirmText: 'Sí, eliminar',
                 variant: 'danger',
             })) return;

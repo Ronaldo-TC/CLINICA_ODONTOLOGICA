@@ -616,14 +616,6 @@ class HistoriaController extends Controller
 
         $registro = Archivo::where('historia_clinica_id', $id)->findOrFail($archivo);
 
-        if ($registro->ruta) {
-            try {
-                Storage::disk('local')->delete($registro->ruta);
-            } catch (\Throwable $e) {
-                report($e);
-            }
-        }
-
         $registro->delete();
 
         return response()->json([
