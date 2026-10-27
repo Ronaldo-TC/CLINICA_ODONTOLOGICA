@@ -138,7 +138,6 @@ class InsumoController extends Controller
                 'total' => Insumo::count(),
                 'stock_bajo' => Insumo::whereColumn('cantidad_numerica', '<=', 'stock_minimo')->count(),
                 'agotados' => Insumo::where('cantidad_numerica', '<=', 0)->count(),
-                'valor' => (float) Insumo::selectRaw('COALESCE(SUM(cantidad_numerica * costo_unitario), 0) as total')->value('total'),
             ],
         ];
     }
@@ -165,7 +164,6 @@ class InsumoController extends Controller
             'cantidad_numerica' => ['required', 'numeric', 'min:0'],
             'cantidad' => ['nullable', 'string', 'max:100'],
             'stock_minimo' => ['required', 'numeric', 'min:0'],
-            'costo_unitario' => ['required', 'numeric', 'min:0'],
             'insumo_tratamiento_id' => ['nullable', 'integer', Rule::exists('insumos_tratamiento', 'id')->where('clinica_id', request('clinica_id'))],
             'tratamiento_id' => [$id === null ? 'required' : 'nullable', 'integer', Rule::exists('tratamientos', 'id')->where('clinica_id', request('clinica_id'))],
             'clinica_id' => ['required', 'integer', 'exists:clinicas,id'],
@@ -178,7 +176,6 @@ class InsumoController extends Controller
             'nombre.required' => 'El nombre del insumo es obligatorio.',
             'cantidad_numerica.required' => 'La cantidad es obligatoria.',
             'stock_minimo.required' => 'El stock mínimo es obligatorio.',
-            'costo_unitario.required' => 'El costo unitario es obligatorio.',
             'insumo_tratamiento_id.exists' => 'El tipo de insumo debe pertenecer a la clínica seleccionada.',
             'tratamiento_id.required' => 'Debe seleccionar el tratamiento para el insumo.',
             'tratamiento_id.exists' => 'El tratamiento debe pertenecer a la clínica seleccionada.',
@@ -298,14 +295,13 @@ class InsumoController extends Controller
             })
             ->orderBy('nombre')
             ->limit(20)
-            ->get(['id', 'nombre', 'cantidad_numerica', 'cantidad', 'costo_unitario'])
+            ->get(['id', 'nombre', 'cantidad_numerica', 'cantidad'])
             ->map(fn ($i) => [
                 'id' => $i->id,
                 'texto' => $i->nombre,
                 'extra' => 'Stock: '.number_format($i->cantidad_numerica, 2).' '.$i->cantidad,
                 'stock' => (float) $i->cantidad_numerica,
                 'unidad' => $i->cantidad,
-                'costo' => (float) $i->costo_unitario,
             ]);
 
         return response()->json($insumos);

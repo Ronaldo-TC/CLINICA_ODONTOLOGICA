@@ -95,16 +95,6 @@
                         <span class="form-error" data-error-for="stock_minimo"></span>
                     </div>
 
-                    {{-- Costo unitario --}}
-                    <div class="form-group">
-                        <label for="costo_unitario">
-                            Costo unitario (Bs) <span class="req">*</span>
-                        </label>
-                        <input type="number" id="costo_unitario" name="costo_unitario"
-                            class="form-control" required min="0" step="0.01"
-                            placeholder="0.00">
-                        <span class="form-error" data-error-for="costo_unitario"></span>
-                    </div>
                 </div>
 
                 {{-- Alerta general de errores --}}

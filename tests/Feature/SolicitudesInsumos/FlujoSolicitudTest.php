@@ -62,7 +62,6 @@ class FlujoSolicitudTest extends TestCase
             'cantidad_numerica' => 10,
             'cantidad' => 'unidades',
             'stock_minimo' => 2,
-            'costo_unitario' => 5,
             'insumo_tratamiento_id' => $tipo->id,
             'clinica_id' => $clinica->id,
         ]);
@@ -170,7 +169,6 @@ class FlujoSolicitudTest extends TestCase
             'cantidad_numerica' => 5,
             'cantidad' => 'unidades',
             'stock_minimo' => 1,
-            'costo_unitario' => 1,
             'insumo_tratamiento_id' => $tipo->id,
             'clinica_id' => $clinica->id,
         ]);
@@ -222,7 +220,6 @@ class FlujoSolicitudTest extends TestCase
             'cantidad_numerica' => 5,
             'cantidad' => 'unidades',
             'stock_minimo' => 1,
-            'costo_unitario' => 1,
             'insumo_tratamiento_id' => $tipo->id,
             'clinica_id' => $clinica->id,
         ]);
@@ -300,7 +297,6 @@ class FlujoSolicitudTest extends TestCase
             'cantidad_numerica' => 100,
             'cantidad' => 'cajas',
             'stock_minimo' => 5,
-            'costo_unitario' => 30,
             'insumo_tratamiento_id' => $tipo->id,
             'clinica_id' => $clinica->id,
         ]);

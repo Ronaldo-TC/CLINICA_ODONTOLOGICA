@@ -9,9 +9,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('consentimientos', function (Blueprint $table): void {
-            $table->engine('InnoDB');
-            $table->charset('utf8mb4');
-            $table->collation('utf8mb4_unicode_ci');
+
             $table->id();
             $table->unsignedBigInteger('admision_id');
             $table->unsignedBigInteger('paciente_id');
@@ -30,10 +28,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::table('consentimientos', function (Blueprint $table): void {
-            $table->dropSoftDeletes();
-        });
-
         Schema::dropIfExists('consentimientos');
     }
 };

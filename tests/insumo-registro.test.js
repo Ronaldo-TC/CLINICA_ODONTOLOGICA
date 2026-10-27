@@ -28,7 +28,7 @@ class Element {
 function harness(fetch) {
     const ids = ['formInsumo', 'modalInsumo', 'modalInsumoTitulo', 'formInsumoId', 'formMethod', 'clinica_id', 'insumo-tratamiento', 'insumo-tratamientos-actuales', 'btnGuardarInsumo', 'btnGuardarInsumoText', 'formInsumoError', 'formInsumoErrorText', 'btnNuevoInsumo'];
     const elements = Object.fromEntries(ids.map(id => [id, new Element()]));
-    const fields = Object.fromEntries(['nombre', 'cantidad_numerica', 'cantidad', 'stock_minimo', 'costo_unitario', '_token'].map(name => [name, new Element()]));
+    const fields = Object.fromEntries(['nombre', 'cantidad_numerica', 'cantidad', 'stock_minimo', '_token'].map(name => [name, new Element()]));
     Object.assign(fields, {clinica_id: elements.clinica_id, tratamiento_id: elements['insumo-tratamiento'], _method: elements.formMethod});
     fields._token.value = 'csrf';
     const form = elements.formInsumo;
@@ -53,7 +53,7 @@ function response(id = 11, nombre = 'Tratamiento') {
     return {ok: true, json: async () => [{id, nombre}]};
 }
 
-test('crear carga tratamientos de la clínica y envía los siete campos del registro', async () => {
+test('crear carga tratamientos de la clínica y envía los campos del registro sin costos', async () => {
     let requestedUrl;
     let submitted;
     const ui = harness(async (url, options) => {
@@ -71,9 +71,10 @@ test('crear carga tratamientos de la clínica y envía los siete campos del regi
     assert.equal(requestedUrl, '/insumos/tratamientos-por-clinica/3');
     assert.equal(ui.fields.tratamiento_id.options[1].value, '11');
     ui.fields.tratamiento_id.value = '11';
-    for (const [name, value] of Object.entries({nombre: 'Resina', cantidad_numerica: '25', cantidad: 'ml', stock_minimo: '3', costo_unitario: '8.5'})) ui.fields[name].value = value;
+    for (const [name, value] of Object.entries({nombre: 'Resina', cantidad_numerica: '25', cantidad: 'ml', stock_minimo: '3'})) ui.fields[name].value = value;
     await ui.form.emit('submit');
-    for (const name of ['clinica_id', 'tratamiento_id', 'nombre', 'cantidad_numerica', 'cantidad', 'stock_minimo', 'costo_unitario']) assert.equal(submitted.get(name), ui.fields[name].value);
+    for (const name of ['clinica_id', 'tratamiento_id', 'nombre', 'cantidad_numerica', 'cantidad', 'stock_minimo']) assert.equal(submitted.get(name), ui.fields[name].value);
+    assert.equal(submitted.has('costo_unitario'), false);
     assert.equal(submitted.has('insumo_tratamiento_id'), false);
     assert.equal(ui.elements.modalInsumo.classList.contains('open'), false);
 });
@@ -99,7 +100,7 @@ test('editar recibe registro y tratamientos asignados y conserva las medidas del
         submitted = options.body;
         return {ok: true, json: async () => ({success: true})};
     });
-    await ui.window.InsumosModal.abrirEdicion({registro: {id: 7, clinica_id: 3, nombre: 'Resina', cantidad_numerica: '25.50', cantidad: 'ml', stock_minimo: '3.00', costo_unitario: '8.50'}, tratamientosAsignados: [{id: 11, nombre: 'Restauración'}]});
+    await ui.window.InsumosModal.abrirEdicion({registro: {id: 7, clinica_id: 3, nombre: 'Resina', cantidad_numerica: '25.50', cantidad: 'ml', stock_minimo: '3.00'}, tratamientosAsignados: [{id: 11, nombre: 'Restauración'}]});
     assert.equal(ui.fields.nombre.value, 'Resina');
     assert.equal(ui.fields.cantidad.value, 'ml');
     assert.equal(ui.fields.tratamiento_id.value, '11');

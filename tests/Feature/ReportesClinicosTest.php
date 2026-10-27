@@ -189,17 +189,18 @@ class ReportesClinicosTest extends TestCase
         ]);
     }
 
-    public function test_el_reporte_de_inventario_filtra_stock_bajo_y_calcula_su_valor(): void
+    public function test_el_reporte_de_inventario_filtra_stock_bajo_sin_costos(): void
     {
         $caso = $this->clinicalCase();
         $tipo = InsumoTratamiento::create(['clinica_id' => $caso['clinic']->id, 'nombre' => 'Tipo prueba']);
-        Insumo::create(['nombre' => 'Material bajo', 'clinica_id' => $caso['clinic']->id, 'insumo_tratamiento_id' => $tipo->id, 'cantidad_numerica' => 2, 'stock_minimo' => 5, 'costo_unitario' => 7]);
-        Insumo::create(['nombre' => 'Material suficiente', 'clinica_id' => $caso['clinic']->id, 'insumo_tratamiento_id' => $tipo->id, 'cantidad_numerica' => 10, 'stock_minimo' => 5, 'costo_unitario' => 3]);
+        Insumo::create(['nombre' => 'Material bajo', 'clinica_id' => $caso['clinic']->id, 'insumo_tratamiento_id' => $tipo->id, 'cantidad_numerica' => 2, 'stock_minimo' => 5]);
+        Insumo::create(['nombre' => 'Material suficiente', 'clinica_id' => $caso['clinic']->id, 'insumo_tratamiento_id' => $tipo->id, 'cantidad_numerica' => 10, 'stock_minimo' => 5]);
 
         $respuesta = $this->actingAs($this->clinicalUser('admin'))->get(route('insumos.reporte', ['clinica_id' => $caso['clinic']->id, 'stock_bajo' => 1]));
 
         $respuesta->assertOk()->assertSeeText('Material bajo')->assertDontSeeText('Material suficiente')
-            ->assertViewHas('resumen', ['Registros encontrados' => '1', 'Registros incluidos' => '1', 'Con stock bajo' => '1', 'Valor del inventario Bs' => '14.00']);
+            ->assertDontSeeText('Costo unitario Bs')->assertDontSeeText('Valor Bs')
+            ->assertViewHas('resumen', ['Registros encontrados' => '1', 'Registros incluidos' => '1', 'Con stock bajo' => '1']);
     }
 
     public function test_un_reporte_sin_coincidencias_muestra_un_estado_vacio(): void

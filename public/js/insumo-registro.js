@@ -175,7 +175,7 @@
             titulo.textContent = 'Editar Insumo';
             method.value = 'PUT';
             id.value = registro.id;
-            for (const field of ['nombre', 'cantidad_numerica', 'cantidad', 'stock_minimo', 'costo_unitario']) {
+            for (const field of ['nombre', 'cantidad_numerica', 'cantidad', 'stock_minimo']) {
                 form.elements.namedItem(field).value = registro[field] ?? '';
             }
             asignados = data.tratamientosAsignados ?? registro.tratamientos ?? [];

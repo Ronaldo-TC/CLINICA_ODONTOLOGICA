@@ -6,7 +6,6 @@ use App\Models\Admision;
 use App\Models\Archivo;
 use App\Models\HistoriaClinica;
 use App\Models\Paciente;
-use App\Models\Periodo;
 use App\Models\Usuario;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -71,11 +70,8 @@ class HistoriaArchivosTest extends TestCase
             'apellido_paterno' => 'Archivos',
         ]);
 
-        $periodo = Periodo::query()->orderBy('id')->firstOrFail();
-
         $admision = Admision::create([
             'paciente_id' => $paciente->id,
-            'periodo_id' => $periodo->id,
             'estudiante_id' => $estudianteId,
             'especialidad_estudiante' => $clinicaEst,
             'responsable_id' => $docenteId,
@@ -86,7 +82,6 @@ class HistoriaArchivosTest extends TestCase
             'admision_id' => $admision->id,
             'paciente_id' => $paciente->id,
             'clinica_id' => $clinicaEst,
-            'periodo_id' => $periodo->id,
             'estado' => 'en_proceso',
             'estudiante_id' => $estudianteId,
             'especialidad_estudiante' => $clinicaEst,

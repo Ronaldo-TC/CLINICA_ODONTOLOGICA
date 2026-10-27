@@ -118,6 +118,8 @@ class EspecialidadController extends Controller
         $asignaciones = DB::table('especialidades as e')
             ->join('usuarios as u', 'u.id', '=', 'e.usuario_id')
             ->join('clinicas as c', 'c.id', '=', 'e.clinica_id')
+            ->whereNull('u.deleted_at')
+            ->whereNull('c.deleted_at')
             ->select(
                 'e.usuario_id',
                 'e.clinica_id',

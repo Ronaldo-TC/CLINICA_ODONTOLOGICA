@@ -9,9 +9,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('radiologias', function (Blueprint $table): void {
-            $table->engine('InnoDB');
-            $table->charset('utf8mb4');
-            $table->collation('utf8mb4_unicode_ci');
+
             $table->id();
             $table->string('descripcion', 100);
             $table->string('observacion', 100);
@@ -45,10 +43,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::table('radiologias', function (Blueprint $table): void {
-            $table->dropSoftDeletes();
-        });
-
         Schema::dropIfExists('radiologias');
     }
 };

@@ -9,11 +9,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('pacientes', function (Blueprint $table): void {
-            $table->engine('InnoDB');
-            $table->charset('utf8mb4');
-            $table->collation('utf8mb4_unicode_ci');
+
             $table->id();
-            $table->string('ci', 50)->nullable();
+            $table->string('ci', 50);
             $table->string('nombre', 100);
             $table->string('apellido_paterno', 100)->nullable();
             $table->string('apellido_materno', 100)->nullable();
@@ -28,16 +26,13 @@ return new class extends Migration
             $table->string('telefono_emergencia', 30)->nullable();
             $table->timestamps();
             $table->softDeletes();
+            $table->unique(['ci'], 'pacientes_ci_unique');
             $table->index(['apellido_paterno', 'apellido_materno'], 'pacientes_apellido_paterno_apellido_materno_index');
         });
     }
 
     public function down(): void
     {
-        Schema::table('pacientes', function (Blueprint $table): void {
-            $table->dropSoftDeletes();
-        });
-
         Schema::dropIfExists('pacientes');
     }
 };

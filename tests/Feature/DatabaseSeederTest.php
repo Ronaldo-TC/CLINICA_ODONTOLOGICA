@@ -57,7 +57,6 @@ class DatabaseSeederTest extends TestCase
         ]);
         $this->assertDatabaseHas('insumos', [
             'nombre' => 'Resina fotopolimerizable A2',
-            'costo_unitario' => 150,
         ]);
 
         $tratamientoId = DB::table('tratamientos')->where('nombre', 'Resina simple')->value('id');

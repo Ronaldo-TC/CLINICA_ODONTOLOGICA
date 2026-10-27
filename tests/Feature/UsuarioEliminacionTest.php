@@ -115,7 +115,7 @@ class UsuarioEliminacionTest extends TestCase
     #[TestWith(['estudiante_id', 'cascade'])]
     #[TestWith(['docente_id', 'set null'])]
     #[TestWith(['autorizado_por', 'restrict'])]
-    public function test_con_historial_devuelve_422_y_conserva_registros_y_accesos(string $column, string $onDelete): void
+    public function test_con_historial_elimina_logicamente_y_conserva_los_registros_relacionados(string $column, string $onDelete): void
     {
         $editor = $this->editor();
         $usuario = $this->otroUsuario();
@@ -128,12 +128,65 @@ class UsuarioEliminacionTest extends TestCase
         $registroId = DB::table('registros_clinicos')->insertGetId([$column => $usuario->id]);
 
         $this->actingAs($editor)->deleteJson(route('usuarios.eliminar-definitivamente', $usuario))
-            ->assertUnprocessable()->assertJsonPath('message', 'No puedes eliminar este usuario porque tiene registros asociados. Puedes deshabilitarlo para conservar su historial.');
+            ->assertOk()->assertJsonPath('message', 'Usuario eliminado correctamente.');
 
-        $this->assertModelExists($usuario);
-        $this->assertModelExists($token);
-        $this->assertDatabaseHas('sesiones', ['token' => 'sesion-historial', 'activa' => true]);
+        $this->assertSoftDeleted('usuarios', ['id' => $usuario->id]);
+        $this->assertModelMissing($token);
+        $this->assertDatabaseHas('sesiones', ['token' => 'sesion-historial', 'activa' => false]);
         $this->assertDatabaseHas('registros_clinicos', ['id' => $registroId, $column => $usuario->id]);
+    }
+
+    public function test_un_ci_eliminado_requiere_confirmacion_y_restaura_el_mismo_usuario(): void
+    {
+        $editor = $this->editor();
+        $editor->givePermissionTo(Permission::create(['name' => 'usuarios.crear', 'guard_name' => 'web']));
+        $usuario = $this->otroUsuario(['nombre_completo' => 'Nombre anterior']);
+        $usuario->assignRole(Role::create(['name' => 'admin', 'guard_name' => 'web']));
+        $rol = Role::create(['name' => 'estudiante', 'guard_name' => 'web']);
+        $usuario->delete();
+        $payload = [
+            'ci' => $usuario->ci,
+            'nombre_usuario' => 'usuario_restaurado',
+            'nombre_completo' => 'Nombre actualizado',
+            'roles' => [$rol->id],
+            'habilitado' => true,
+            'permitir_login' => true,
+        ];
+
+        $this->actingAs($editor)->postJson(route('usuarios.store'), $payload)
+            ->assertConflict()
+            ->assertJsonPath('requires_restore', true)
+            ->assertJsonPath('message', 'Este CI ya existe pero está eliminado. ¿Quieres restaurarlo?');
+
+        $this->assertSoftDeleted('usuarios', ['id' => $usuario->id]);
+        $this->assertSame(1, Usuario::withTrashed()->where('ci', $usuario->ci)->count());
+
+        $this->actingAs($editor)->postJson(route('usuarios.store'), [...$payload, 'restaurar' => true])
+            ->assertOk()
+            ->assertJsonPath('restored', true)
+            ->assertJsonPath('id', $usuario->id);
+
+        $restaurado = Usuario::query()->findOrFail($usuario->id);
+        $this->assertSame('Nombre actualizado', $restaurado->nombre_completo);
+        $this->assertSame('usuario_restaurado', $restaurado->nombre_usuario);
+        $this->assertSame(['estudiante'], $restaurado->getRoleNames()->all());
+        $this->assertSame(1, Usuario::withTrashed()->where('ci', $usuario->ci)->count());
+    }
+
+    public function test_un_ci_activo_no_puede_crear_un_segundo_usuario(): void
+    {
+        $editor = $this->editor();
+        $editor->givePermissionTo(Permission::create(['name' => 'usuarios.crear', 'guard_name' => 'web']));
+        $usuario = $this->otroUsuario();
+
+        $this->actingAs($editor)->postJson(route('usuarios.store'), [
+            'ci' => $usuario->ci,
+            'nombre_usuario' => 'otro_nombre',
+            'nombre_completo' => 'Usuario duplicado',
+            'contrasena' => 'secreto123',
+        ])->assertUnprocessable()->assertJsonValidationErrors('ci');
+
+        $this->assertSame(1, Usuario::withTrashed()->where('ci', $usuario->ci)->count());
     }
 
     public function test_eliminar_un_usuario_inexistente_devuelve_404(): void

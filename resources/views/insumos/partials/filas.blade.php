@@ -14,8 +14,6 @@
         <small style="color:var(--muted);">{{ $insumo->cantidad }}</small>
         <div style="font-size:11px;color:var(--muted);">Mín: {{ number_format($insumo->stock_minimo, 2) }}</div>
     </td>
-    <td class="table-value">{{ number_format($insumo->costo_unitario, 2) }} Bs</td>
-    <td class="table-value"><strong>{{ number_format($insumo->cantidad_numerica * $insumo->costo_unitario, 2) }}</strong> Bs</td>
     <td>
         @if ($insumo->agotado)
         <span class="badge badge-danger">Agotado</span>
@@ -44,7 +42,7 @@
 </tr>
 @empty
 <tr>
-    <td colspan="8">
+    <td colspan="6">
         <div class="empty-state">
             <p>No hay insumos registrados</p>
         </div>

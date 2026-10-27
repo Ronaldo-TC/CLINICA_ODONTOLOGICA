@@ -17,7 +17,6 @@ class Insumo extends Model
         'cantidad_numerica',
         'cantidad',
         'stock_minimo',
-        'costo_unitario',
         'insumo_tratamiento_id',
         'clinica_id',
     ];
@@ -25,7 +24,6 @@ class Insumo extends Model
     protected $casts = [
         'cantidad_numerica' => 'decimal:2',
         'stock_minimo' => 'decimal:2',
-        'costo_unitario' => 'decimal:2',
     ];
 
     /* RELACIONES */
@@ -65,11 +63,6 @@ class Insumo extends Model
     public function getAgotadoAttribute(): bool
     {
         return $this->cantidad_numerica <= 0;
-    }
-
-    public function getValorTotalAttribute(): float
-    {
-        return (float) ($this->cantidad_numerica * $this->costo_unitario);
     }
 
     /* SCOPES */

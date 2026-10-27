@@ -297,7 +297,7 @@ class SolicitudInsumoService
                 }
                 $insumo->decrement('cantidad_numerica', $cantidad);
                 $detalle->update(['cantidad_entregada' => round((float) $detalle->cantidad_entregada + $cantidad, 2), 'fecha' => today()]);
-                InsumoEntrega::query()->create(['insumo_solicitado_id' => $solicitud->id, 'insumo_solicitado_detalle_id' => $detalle->id, 'insumo_id' => $insumo->id, 'tratamiento_realizado_id' => $solicitud->tratamiento_realizado_id, 'sesion_atencion_id' => $solicitud->sesion_atencion_id, 'usuario_id' => $actor->id, 'cantidad' => $cantidad, 'costo_unitario' => $insumo->costo_unitario, 'fecha_entrega' => now()]);
+                InsumoEntrega::query()->create(['insumo_solicitado_id' => $solicitud->id, 'insumo_solicitado_detalle_id' => $detalle->id, 'insumo_id' => $insumo->id, 'tratamiento_realizado_id' => $solicitud->tratamiento_realizado_id, 'sesion_atencion_id' => $solicitud->sesion_atencion_id, 'usuario_id' => $actor->id, 'cantidad' => $cantidad, 'fecha_entrega' => now()]);
             }
             $completa = $detalles->every(fn (InsumoSolicitadoDetalle $detalle): bool => $detalle->entregado_completo);
             $solicitud->update(['estado' => $completa ? InsumoSolicitado::ESTADO_ENTREGADO : InsumoSolicitado::ESTADO_PARCIAL]);
@@ -494,7 +494,7 @@ class SolicitudInsumoService
                     $insumo->increment('cantidad_numerica', $cantidad);
                     $detalle->update(['cantidad_entregada' => round((float) $detalle->cantidad_entregada + $cantidad, 2), 'fecha' => today()]);
                     $solicitud->entregas()->create(['insumo_solicitado_detalle_id' => $detalle->id, 'insumo_id' => $insumo->id,
-                        'usuario_id' => $actor->id, 'cantidad' => $cantidad, 'costo_unitario' => $insumo->costo_unitario ?? 0, 'fecha_entrega' => now()]);
+                        'usuario_id' => $actor->id, 'cantidad' => $cantidad, 'fecha_entrega' => now()]);
                 }
                 $completa = $detalles->every(fn (InsumoSolicitadoDetalle $detalle): bool => $this->cents($detalle->pendiente) === 0);
                 $solicitud->update(['estado' => $completa ? 'recibido' : 'parcial', 'recibido_por' => $actor->id, 'fecha_recepcion' => now()]);

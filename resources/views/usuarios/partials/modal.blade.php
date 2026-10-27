@@ -278,7 +278,7 @@
             setLoading(true);
 
             try {
-                const res = await fetch(url, {
+                let res = await fetch(url, {
                     method: 'POST',
                     headers: {
                         'X-CSRF-TOKEN': CSRF,
@@ -289,7 +289,32 @@
                     credentials: 'same-origin',
                 });
 
-                const data = await res.json();
+                let data = await res.json();
+
+                if (res.status === 409 && data.requires_restore) {
+                    const confirmar = await window.Modal.confirm({
+                        title: data.message,
+                        record: $form.ci.value,
+                        text: 'Se conservará el mismo usuario y todo su historial; los datos del formulario reemplazarán los datos anteriores.',
+                        confirmText: 'Sí, restaurar',
+                        variant: 'warning',
+                    });
+
+                    if (!confirmar) return;
+
+                    formData.set('restaurar', '1');
+                    res = await fetch(url, {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRF-TOKEN': CSRF,
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest',
+                        },
+                        body: formData,
+                        credentials: 'same-origin',
+                    });
+                    data = await res.json();
+                }
 
                 if (res.status === 422) {
                     mostrarErrores(data.errors || {});

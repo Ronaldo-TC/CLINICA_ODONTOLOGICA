@@ -61,6 +61,65 @@ class PacientesContactoTest extends TestCase
         $this->assertSame($cantidad, Paciente::count());
     }
 
+    public function test_un_ci_eliminado_requiere_confirmacion_y_restaura_el_mismo_paciente_con_su_historial(): void
+    {
+        $caso = $this->clinicalCase();
+        $paciente = $caso['admission']->paciente;
+        $payload = [
+            ...self::DATOS_REQUERIDOS,
+            ...self::CONTACTO,
+            'ci' => 'CI-PACIENTE-RESTAURAR',
+            'nombre' => 'Paciente restaurado',
+        ];
+        $paciente->update($payload);
+        $this->actingAs($this->clinicalUser('admin'));
+
+        $this->deleteJson(route('pacientes.destroy', $paciente))
+            ->assertOk()
+            ->assertJsonPath('message', 'Paciente eliminado correctamente.');
+
+        $this->assertSoftDeleted('pacientes', ['id' => $paciente->id]);
+        $this->assertDatabaseHas('admisiones', [
+            'id' => $caso['admission']->id,
+            'paciente_id' => $paciente->id,
+        ]);
+
+        $this->postJson(route('pacientes.store'), $payload)
+            ->assertConflict()
+            ->assertJsonPath('requires_restore', true)
+            ->assertJsonPath('message', 'Este CI ya existe pero está eliminado. ¿Quieres restaurarlo?');
+
+        $this->postJson(route('pacientes.store'), [...$payload, 'restaurar' => true])
+            ->assertOk()
+            ->assertJsonPath('restored', true)
+            ->assertJsonPath('id', $paciente->id);
+
+        $restaurado = Paciente::query()->findOrFail($paciente->id);
+        $this->assertSame('Paciente restaurado', $restaurado->nombre);
+        $this->assertSame(1, Paciente::withTrashed()->where('ci', $payload['ci'])->count());
+        $this->assertDatabaseHas('admisiones', [
+            'id' => $caso['admission']->id,
+            'paciente_id' => $restaurado->id,
+        ]);
+    }
+
+    public function test_un_ci_activo_no_puede_crear_un_segundo_paciente(): void
+    {
+        $this->actingAs($this->clinicalUser('admin'));
+        $paciente = Paciente::query()->create([
+            'ci' => 'CI-PACIENTE-DUPLICADO',
+            'nombre' => 'Paciente original',
+        ]);
+
+        $this->postJson(route('pacientes.store'), [
+            ...self::DATOS_REQUERIDOS,
+            ...self::CONTACTO,
+            'ci' => $paciente->ci,
+        ])->assertUnprocessable()->assertJsonValidationErrors('ci');
+
+        $this->assertSame(1, Paciente::withTrashed()->where('ci', $paciente->ci)->count());
+    }
+
     public function test_los_campos_se_registran_en_pacientes_y_no_se_muestran_al_crear_admisiones(): void
     {
         $this->actingAs($this->clinicalUser('admin'));

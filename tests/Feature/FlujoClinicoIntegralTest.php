@@ -120,7 +120,6 @@ class FlujoClinicoIntegralTest extends TestCase
             'cantidad' => 'cajas',
             'cantidad_numerica' => 3,
             'stock_minimo' => 3,
-            'costo_unitario' => 20,
         ]);
         $warehouse = $this->clinicalUser('insumos');
         $chief = $this->clinicalUser('jefatura-clinicas');
@@ -132,7 +131,6 @@ class FlujoClinicoIntegralTest extends TestCase
             'cantidad' => 'cajas',
             'cantidad_numerica' => 5,
             'stock_minimo' => 3,
-            'costo_unitario' => 20,
         ]);
         $payload = [
             'observaciones' => 'ReposiciÃ³n preventiva por alcanzar el stock mÃ­nimo.',

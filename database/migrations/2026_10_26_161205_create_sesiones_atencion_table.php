@@ -9,9 +9,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('sesiones_atencion', function (Blueprint $table): void {
-            $table->engine('InnoDB');
-            $table->charset('utf8mb4');
-            $table->collation('utf8mb4_unicode_ci');
+
             $table->id();
             $table->unsignedBigInteger('tratamiento_realizado_id');
             $table->date('fecha')->nullable();
@@ -37,10 +35,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::table('sesiones_atencion', function (Blueprint $table): void {
-            $table->dropSoftDeletes();
-        });
-
         Schema::dropIfExists('sesiones_atencion');
     }
 };

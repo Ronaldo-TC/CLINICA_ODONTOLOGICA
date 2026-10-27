@@ -30,12 +30,16 @@ class Odontograma3dTest extends TestCase
         ]);
 
         foreach ([
-            '2026_09_25_160452_create_clinicas_table.php',
-            '2026_09_25_160454_create_pacientes_table.php',
-            '2026_09_25_160455_create_usuarios_table.php',
-            '2026_09_25_160459_create_bitacoras_table.php',
-            '2026_09_25_160500_create_especialidades_table.php',
-            '2026_09_30_153027_create_permission_tables.php',
+            '2026_10_26_161031_create_clinicas_table.php',
+            '2026_10_26_161045_create_pacientes_table.php',
+            '2026_10_26_161047_create_permissions_table.php',
+            '2026_10_26_161050_create_model_has_permissions_table.php',
+            '2026_10_26_161055_create_roles_table.php',
+            '2026_10_26_161058_create_model_has_roles_table.php',
+            '2026_10_26_161100_create_role_has_permissions_table.php',
+            '2026_10_26_161109_create_usuarios_table.php',
+            '2026_10_26_161111_create_bitacoras_table.php',
+            '2026_10_26_161114_create_especialidades_table.php',
         ] as $migration) {
             (require database_path('migrations/'.$migration))->up();
         }
@@ -60,7 +64,12 @@ class Odontograma3dTest extends TestCase
             });
         }
 
-        (require database_path('migrations/2026_10_02_233656_create_odontogramas_3d_table.php'))->up();
+        foreach ([
+            '2026_10_26_161138_create_odontogramas_table.php',
+            '2026_10_26_161157_create_odontograma_hallazgos_table.php',
+        ] as $migration) {
+            (require database_path('migrations/'.$migration))->up();
+        }
     }
 
     public function test_la_api_devuelve_401_sin_autenticacion(): void
@@ -141,14 +150,15 @@ class Odontograma3dTest extends TestCase
         $this->travelTo('2026-10-04 10:00:00');
         $usuario = $this->usuario('historias.editar');
         $odontograma = $this->odontograma($usuario, ['layout_3d' => ['zoom' => 2]]);
-        $odontograma->hallazgos()->create(['pieza_dental' => '16', 'condicion' => 'caries']);
+        $hallazgo = $odontograma->hallazgos()->create(['pieza_dental' => '16', 'condicion' => 'caries']);
         $this->travel(1)->minute();
 
         $this->actingAs($usuario)->postJson('/api/v1/odontogramas/'.$odontograma->id.'/hallazgos', [
             'hallazgos' => [], 'layout_3d' => [],
         ])->assertOk()->assertJsonPath('data.hallazgos', [])->assertJsonPath('data.layout_3d', []);
 
-        $this->assertDatabaseCount('odontograma_hallazgos', 0);
+        $this->assertSoftDeleted('odontograma_hallazgos', ['id' => $hallazgo->id]);
+        $this->assertSame(0, $odontograma->hallazgos()->count());
         $this->assertSame('2026-10-04 10:01:00', $odontograma->fresh()->updated_at->format('Y-m-d H:i:s'));
     }
 

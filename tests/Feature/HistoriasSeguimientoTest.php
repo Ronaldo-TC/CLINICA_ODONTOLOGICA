@@ -378,7 +378,7 @@ class HistoriasSeguimientoTest extends TestCase
         $this->paidTreatment($case);
         $type = InsumoTratamiento::create(['clinica_id' => $case['clinic']->id, 'nombre' => 'Material dental']);
         $material = Insumo::create(['nombre' => $name, 'clinica_id' => $case['clinic']->id, 'insumo_tratamiento_id' => $type->id,
-            'cantidad' => 'unidades', 'cantidad_numerica' => 10, 'stock_minimo' => 1, 'costo_unitario' => 2]);
+            'cantidad' => 'unidades', 'cantidad_numerica' => 10, 'stock_minimo' => 1]);
         $case['treatment']->insumos()->attach($material, ['cantidad' => 2]);
         $id = $this->actingAs($case['student'])->postJson(route('solicitudes-insumos.store'), [
             'historia_clinica_id' => $case['history']->id, 'clinica_id' => $case['clinic']->id,

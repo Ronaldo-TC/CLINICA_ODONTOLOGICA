@@ -48,7 +48,7 @@ class ReporteModulo
         'insumos' => ['titulo' => 'Inventario y disponibilidad de insumos', 'columnas' => [
             ['Insumo', 'nombre'], ['Especialidad', 'clinica.especialidad'], ['Tipo', 'insumoTratamiento.nombre'],
             ['Unidad', 'cantidad'], ['Stock', 'cantidad_numerica', 'decimal'], ['Mínimo', 'stock_minimo', 'decimal'],
-            ['Stock bajo', 'stock_bajo', 'booleano'], ['Costo unitario Bs', 'costo_unitario', 'decimal'], ['Valor Bs', 'valor_total', 'decimal'],
+            ['Stock bajo', 'stock_bajo', 'booleano'],
         ]],
         'solicitudes-insumos' => ['titulo' => 'Solicitudes y entrega de insumos', 'columnas' => [
             ['Solicitud', 'id'], ['Fecha', 'fecha_solicitud', 'fecha'], ['Estudiante', 'estudiante.nombre_completo'],
@@ -108,8 +108,6 @@ class ReporteModulo
         }
         if ($modulo === 'insumos') {
             $resumen['Con stock bajo'] = (string) (clone $query)->whereColumn('cantidad_numerica', '<=', 'stock_minimo')->count();
-            $valor = (clone $query)->toBase()->reorder()->select([])->selectRaw('COALESCE(SUM(cantidad_numerica * costo_unitario), 0) AS valor')->first();
-            $resumen['Valor del inventario Bs'] = number_format((float) $valor->valor, 2, '.', ',');
         }
 
         return app(ReportePdf::class)->responder('reportes.modulo', [

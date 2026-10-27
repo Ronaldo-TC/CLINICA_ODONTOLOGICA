@@ -298,7 +298,6 @@ class ExcelDataSeeder extends Seeder
                 'cantidad_numerica' => 0,
                 'cantidad' => '',
                 'stock_minimo' => 0,
-                'costo_unitario' => 0,
                 'created_at' => $values['updated_at'],
             ]);
         }

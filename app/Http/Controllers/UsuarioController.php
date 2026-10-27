@@ -130,6 +130,63 @@ class UsuarioController extends Controller
         ];
     }
 
+    public function store(Request $request): JsonResponse
+    {
+        $this->authorizeAction('crear');
+
+        try {
+            return DB::transaction(function () use ($request): JsonResponse {
+                $ci = trim((string) $request->input('ci'));
+                $request->merge(['ci' => $ci]);
+                $usuario = $ci !== ''
+                    ? Usuario::onlyTrashed()->where('ci', $ci)->lockForUpdate()->first()
+                    : null;
+
+                if ($usuario && ! $request->boolean('restaurar')) {
+                    return response()->json([
+                        'success' => false,
+                        'requires_restore' => true,
+                        'message' => 'Este CI ya existe pero está eliminado. ¿Quieres restaurarlo?',
+                    ], 409);
+                }
+
+                $data = $this->validateRequest($request, $usuario?->id);
+
+                if ($usuario) {
+                    $data = $this->beforeUpdate($usuario, $data);
+                    $usuario->restore();
+                    $usuario->update($data);
+                    $this->afterUpdate($usuario);
+
+                    return response()->json([
+                        'success' => true,
+                        'restored' => true,
+                        'message' => 'Usuario restaurado y actualizado correctamente.',
+                        'id' => $usuario->id,
+                        'registro' => $usuario->fresh(),
+                    ]);
+                }
+
+                $data = $this->beforeStore($data);
+                $usuario = Usuario::query()->create($data);
+                $this->afterStore($usuario);
+
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Usuario creado correctamente.',
+                    'id' => $usuario->id,
+                    'registro' => $usuario->fresh(),
+                ], 201);
+            }, 3);
+        } catch (ValidationException $exception) {
+            return $this->errorValidacion($exception);
+        } catch (\Throwable $exception) {
+            report($exception);
+
+            return $this->errorServidor($exception);
+        }
+    }
+
     /* ============================================================
        HOOKS DE NEGOCIO
        ============================================================ */
@@ -140,6 +197,10 @@ class UsuarioController extends Controller
      */
     private function normalizarStrings(array $data): array
     {
+        if (isset($data['ci'])) {
+            $data['ci'] = trim((string) $data['ci']);
+        }
+
         foreach (['descripcion', 'tipo', 'info'] as $col) {
             if (array_key_exists($col, $data) && $data[$col] === null) {
                 $data[$col] = '';
@@ -283,13 +344,6 @@ class UsuarioController extends Controller
                 return response()->json(['success' => false, 'message' => $message], 422);
             }
 
-            if ($this->hasAssociatedRecords($usuario)) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'No puedes eliminar este usuario porque tiene registros asociados. Puedes deshabilitarlo para conservar su historial.',
-                ], 422);
-            }
-
             $this->revokeActiveSessions($usuario);
             $usuario->delete();
 
@@ -351,7 +405,7 @@ class UsuarioController extends Controller
 
     private function isLastActiveAdmin(Usuario $usuario): bool
     {
-        if (! $usuario->habilitado || ! $usuario->permitir_login || ! $usuario->hasRole('admin')) {
+        if ($usuario->trashed() || ! $usuario->habilitado || ! $usuario->permitir_login || ! $usuario->hasRole('admin')) {
             return false;
         }
 
@@ -388,31 +442,5 @@ class UsuarioController extends Controller
             ]);
 
         $usuario->tokens()->delete();
-    }
-
-    private function hasAssociatedRecords(Usuario $usuario): bool
-    {
-        $connection = $usuario->getConnection();
-        $schema = $connection->getSchemaBuilder();
-        $accountTables = ['usuarios', 'sesiones', 'bitacoras', 'notificaciones', 'especialidades'];
-
-        foreach ($schema->getTables($schema->getCurrentSchemaName()) as $table) {
-            if (in_array($table['name'], $accountTables, true)) {
-                continue;
-            }
-
-            foreach ($schema->getForeignKeys($table['name']) as $foreignKey) {
-                if ($foreignKey['foreign_table'] !== $usuario->getTable()
-                    || $foreignKey['foreign_columns'] !== ['id']) {
-                    continue;
-                }
-
-                if ($connection->table($table['name'])->where($foreignKey['columns'][0], $usuario->id)->exists()) {
-                    return true;
-                }
-            }
-        }
-
-        return false;
     }
 }

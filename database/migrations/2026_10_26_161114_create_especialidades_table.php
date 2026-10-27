@@ -9,9 +9,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('especialidades', function (Blueprint $table): void {
-            $table->engine('InnoDB');
-            $table->charset('utf8mb4');
-            $table->collation('utf8mb4_unicode_ci');
+
             $table->unsignedBigInteger('usuario_id');
             $table->unsignedBigInteger('clinica_id');
             $table->boolean('habilitado')->default(true);

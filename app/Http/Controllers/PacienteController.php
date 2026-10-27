@@ -11,7 +11,9 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class PacienteController extends Controller
 {
@@ -105,7 +107,9 @@ class PacienteController extends Controller
 
     protected function validationRules(?int $id): array
     {
-        $required = $id === null ? ['required'] : ['sometimes', 'required'];
+        $required = $id === null || request()->boolean('restaurar')
+            ? ['required']
+            : ['sometimes', 'required'];
 
         return [
             'ci' => [
@@ -146,12 +150,73 @@ class PacienteController extends Controller
         ];
     }
 
+    public function store(Request $request): JsonResponse
+    {
+        $this->authorizeAction('crear');
+
+        try {
+            return DB::transaction(function () use ($request): JsonResponse {
+                $ci = trim((string) $request->input('ci'));
+                $request->merge(['ci' => $ci]);
+                $paciente = $ci !== ''
+                    ? Paciente::onlyTrashed()->where('ci', $ci)->lockForUpdate()->first()
+                    : null;
+
+                if ($paciente && ! $request->boolean('restaurar')) {
+                    return response()->json([
+                        'success' => false,
+                        'requires_restore' => true,
+                        'message' => 'Este CI ya existe pero está eliminado. ¿Quieres restaurarlo?',
+                    ], 409);
+                }
+
+                $data = $this->validateRequest($request, $paciente?->id);
+
+                if ($paciente) {
+                    $data = $this->beforeUpdate($paciente, $data);
+                    $paciente->restore();
+                    $paciente->update($data);
+                    $this->afterUpdate($paciente);
+
+                    return response()->json([
+                        'success' => true,
+                        'restored' => true,
+                        'message' => 'Paciente restaurado y actualizado correctamente.',
+                        'id' => $paciente->id,
+                        'registro' => $paciente->fresh(),
+                    ]);
+                }
+
+                $data = $this->beforeStore($data);
+                $paciente = Paciente::query()->create($data);
+                $this->afterStore($paciente);
+
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Paciente creado correctamente.',
+                    'id' => $paciente->id,
+                    'registro' => $paciente->fresh(),
+                ], 201);
+            }, 3);
+        } catch (ValidationException $exception) {
+            return $this->errorValidacion($exception);
+        } catch (\Throwable $exception) {
+            report($exception);
+
+            return $this->errorServidor($exception);
+        }
+    }
+
     /* ============================================================
        HOOKS
        ============================================================ */
 
     private function normalizarStrings(array $data): array
     {
+        if (isset($data['ci'])) {
+            $data['ci'] = trim((string) $data['ci']);
+        }
+
         foreach (['ci', 'apellido_paterno', 'apellido_materno', 'genero'] as $col) {
             if (array_key_exists($col, $data) && $data[$col] === null) {
                 $data[$col] = '';
@@ -169,24 +234,6 @@ class PacienteController extends Controller
     protected function beforeUpdate($model, array $data): array
     {
         return $this->normalizarStrings($data);
-    }
-
-    protected function canDestroy($model): array
-    {
-        // No eliminar si tiene admisiones o historias clínicas
-        if ($model->admisiones()->count() > 0) {
-            $count = $model->admisiones()->count();
-
-            return [false, "No se puede eliminar: {$count} admisión(es) dependen de este paciente."];
-        }
-
-        if ($model->historiasClinicas()->count() > 0) {
-            $count = $model->historiasClinicas()->count();
-
-            return [false, "No se puede eliminar: {$count} historia(s) clínica(s) dependen de este paciente."];
-        }
-
-        return [true, ''];
     }
 
     public function indexApi(Request $request): JsonResponse

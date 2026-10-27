@@ -44,16 +44,6 @@
         </div>
     </div>
     <div class="stat-card">
-        <div class="stat-icon fuchsia"><svg viewBox="0 0 24 24">
-                <circle cx="12" cy="12" r="10" />
-                <path d="M12 8v8m-4-4h8" />
-            </svg></div>
-        <div class="stat-info">
-            <div class="stat-value">{{ number_format($stats['valor'], 2) }}</div>
-            <div class="stat-label">Valor Total (Bs)</div>
-        </div>
-    </div>
-    <div class="stat-card">
         <div class="stat-icon teal"><svg viewBox="0 0 24 24">
                 <circle cx="12" cy="12" r="10" />
                 <line x1="15" y1="9" x2="9" y2="15" />
@@ -110,8 +100,6 @@
                     <th>Tratamiento</th>
                     <th>Clínica</th>
                     <th>Stock</th>
-                    <th>Costo</th>
-                    <th>Valor</th>
                     <th>Estado</th>
                     <th>Acciones</th>
                 </tr>

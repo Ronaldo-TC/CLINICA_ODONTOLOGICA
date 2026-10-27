@@ -9,9 +9,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('insumos_entregas', function (Blueprint $table): void {
-            $table->engine('InnoDB');
-            $table->charset('utf8mb4');
-            $table->collation('utf8mb4_unicode_ci');
+
             $table->id();
             $table->unsignedBigInteger('insumo_solicitado_id');
             $table->unsignedBigInteger('insumo_solicitado_detalle_id');
@@ -41,10 +39,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::table('insumos_entregas', function (Blueprint $table): void {
-            $table->dropSoftDeletes();
-        });
-
         Schema::dropIfExists('insumos_entregas');
     }
 };

@@ -9,9 +9,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('odontograma_hallazgos', function (Blueprint $table): void {
-            $table->engine('InnoDB');
-            $table->charset('utf8mb4');
-            $table->collation('utf8mb4_unicode_ci');
+
             $table->id();
             $table->unsignedBigInteger('odontograma_id');
             $table->string('pieza_dental', 10);
@@ -41,10 +39,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::table('odontograma_hallazgos', function (Blueprint $table): void {
-            $table->dropSoftDeletes();
-        });
-
         Schema::dropIfExists('odontograma_hallazgos');
     }
 };
