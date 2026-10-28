@@ -35,7 +35,7 @@
         }
         tratamiento.insumos.forEach(insumo => {
             const row = tbody.insertRow();
-            [insumo.nombre, insumo.unidad || 'unidades', insumo.stock, insumo.cantidad].forEach(value => {
+            [insumo.nombre, insumo.unidad || 'unidades', insumo.stock, insumo.cantidad ?? 'Por definir'].forEach(value => {
                 row.insertCell().textContent = String(value);
             });
             const input = document.createElement('input');
@@ -49,7 +49,9 @@
             const mismaAtencion = Number(edicion?.registro?.historia_clinica_id) === Number(historia?.id)
                 && Number(edicion?.registro?.tratamiento_id) === Number(tratamiento.id);
             const previo = mismaAtencion ? edicion?.detalles?.find(item => Number(item.insumo_id) === Number(insumo.id)) : null;
-            input.value = previo ? String(previo.cantidad_solicitada) : String(Math.min(Number(insumo.cantidad), Number(insumo.stock)));
+            const cantidadConfigurada = Number(insumo.cantidad);
+            const cantidadSugerida = Number.isFinite(cantidadConfigurada) && cantidadConfigurada > 0 ? cantidadConfigurada : 1;
+            input.value = previo ? String(previo.cantidad_solicitada) : String(Math.min(cantidadSugerida, Number(insumo.stock)));
             row.insertCell().appendChild(input);
         });
     }

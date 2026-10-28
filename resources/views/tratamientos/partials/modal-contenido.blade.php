@@ -53,7 +53,8 @@
                         <td>{{ $insumo->cantidad ?: 'unidades' }}</td>
                         <td>
                             <input type="number" class="form-control" min="0.01" max="99999999.99"
-                                step="0.01" required value="{{ $asignado?->pivot->cantidad ?? 1 }}"
+                                step="0.01" required value="{{ $asignado === null ? 1 : $asignado->pivot->cantidad }}"
+                                placeholder="Por definir"
                                 aria-label="Cantidad de {{ $insumo->nombre }}"
                                 data-insumo-cantidad @disabled($asignado === null)>
                         </td>
@@ -113,7 +114,7 @@
                 @forelse ($tratamiento->insumos as $insumo)
                 <tr>
                     <td>{{ $insumo->nombre }}</td>
-                    <td>{{ number_format($insumo->pivot->cantidad, 2) }}</td>
+                    <td>{{ $insumo->pivot->cantidad === null ? 'Por definir' : number_format($insumo->pivot->cantidad, 2) }}</td>
                     <td>{{ $insumo->cantidad ?: 'unidades' }}</td>
                 </tr>
                 @empty

@@ -13,7 +13,7 @@ return new class extends Migration
             $table->id();
             $table->unsignedBigInteger('tratamiento_id');
             $table->unsignedBigInteger('insumo_id');
-            $table->decimal('cantidad', 10, 2)->default('0.00');
+            $table->decimal('cantidad', 10, 2)->nullable();
             $table->timestamps();
             $table->unique(['tratamiento_id', 'insumo_id'], 'insumo_tratamiento_tratamiento_id_insumo_id_unique');
             $table->index(['insumo_id'], 'insumo_tratamiento_insumo_id_foreign');

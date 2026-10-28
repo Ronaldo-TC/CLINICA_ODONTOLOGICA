@@ -69,7 +69,7 @@
                             <td><input type="checkbox" name="insumos[{{ $loop->index }}][insumo_id]" value="{{ $insumo->id }}" aria-label="Asignar {{ $insumo->nombre }}" @checked($seleccion !== null) data-insumo-check></td>
                             <td><strong>{{ $insumo->nombre }}</strong></td>
                             <td>{{ $insumo->cantidad ?: 'unidades' }}</td>
-                            <td><input type="number" class="form-control" name="insumos[{{ $loop->index }}][cantidad]" min="0.01" max="99999999.99" step="0.01" required aria-label="Cantidad de {{ $insumo->nombre }}" value="{{ $seleccion['cantidad'] ?? 1 }}" @disabled($seleccion === null) data-insumo-cantidad></td>
+                            <td><input type="number" class="form-control" name="insumos[{{ $loop->index }}][cantidad]" min="0.01" max="99999999.99" step="0.01" required aria-label="Cantidad de {{ $insumo->nombre }}" value="{{ $seleccion === null ? 1 : $seleccion['cantidad'] }}" placeholder="Por definir" @disabled($seleccion === null) data-insumo-cantidad></td>
                         </tr>
                     @endforeach
                     </tbody>
@@ -84,7 +84,7 @@
                 <thead><tr><th>Insumo</th><th>Cantidad por tratamiento</th><th>Unidad</th></tr></thead>
                 <tbody>
                 @forelse ($tratamiento->insumos as $insumo)
-                <tr><td>{{ $insumo->nombre }}</td><td>{{ number_format($insumo->pivot->cantidad, 2) }}</td><td>{{ $insumo->cantidad ?: 'unidades' }}</td></tr>
+                <tr><td>{{ $insumo->nombre }}</td><td>{{ $insumo->pivot->cantidad === null ? 'Por definir' : number_format($insumo->pivot->cantidad, 2) }}</td><td>{{ $insumo->cantidad ?: 'unidades' }}</td></tr>
                 @empty
                 <tr><td colspan="3">Sin insumos asignados.</td></tr>
                 @endforelse

@@ -1,47 +1,105 @@
-"id,""nombre"",""descripcion"",""clinica_id"",""updated_at"""
-"1,""PROTESIS FIJA CORONA UNITARIA"","""",7,""2024-07-08 20:06:46"""
-"2,""RESTAURACION INTRARRADICULAR PERNO MUÑON COLADO"","""",7,""2023-10-03 18:44:59"""
-"3,""RESTAURACION INTRARRADICULAR POSTE DE FIBRA"","""",7,""2023-10-03 18:44:59"""
-"4,""PUENTE DE 3 PIEZAS"","""",7,""2023-10-03 18:44:59"""
-"5,""PUENTE DE 4 A 6 PIEZAS"","""",7,""2023-10-03 18:44:59"""
-"6,""PUENTE DE EN EXTENSION"","""",7,""2023-10-03 18:44:59"""
-"7,""PROTESIS INMEDIATA"","""",7,""2023-10-03 18:44:59"""
-"8,""REPARACION DE BASE"","""",7,""2023-10-03 18:44:59"""
-"9,""PROTESIS COMPLETA JUEGO DE TOTALES"","""",8,""2023-10-03 18:44:59"""
-"10,""PROTESIS MONOMAXILAR SUPERIOR O INFERIOR"","""",8,""2023-10-03 18:44:59"""
-"11,""P.P.R. ACRILICO SUPERIOR O INFERIOR"","""",8,""2023-10-03 18:44:59"""
-"12,""P.P.R. METALICA SUPERIOR O INFERIOR"","""",8,""2024-07-18 22:21:49"""
-"13,""REBASADO INDIRECTO"","""",8,""2023-10-03 18:44:59"""
-"14,""REBASADO DIRECTO"","""",8,""2023-10-03 18:44:59"""
-"15,""AMALGAMA SIMPLE"","""",8,""2023-10-03 18:44:59"""
-"16,""CORONA DE METAL"","""",8,""2023-10-03 18:44:59"""
-"17,""EXODONCIA"","""",8,""2023-10-03 18:44:59"""
-"18,""CORONA DE CELULOIDE"","""",8,""2023-10-03 18:44:59"""
-"19,""MANTENEDOR DE ESPACIO"","""",8,""2023-10-03 18:44:59"""
-"20,""C.I.V. FOTOPOLIMERIZABLE"","""",8,""2023-10-03 18:44:59"""
-"21,""SIMPLE"","""",4,""2023-10-03 18:44:59"""
-"22,""RESINA FOTOPOLIMERIZABLE COMPUESTA"","""",4,""2023-10-03 18:44:59"""
-"23,""AMALGAMA"","""",4,""2023-10-03 18:44:59"""
-"24,""INSCRUSTACIÓN"","""",4,""2023-10-03 18:44:59"""
-"25,""CARILLA"","""",4,""2023-10-03 18:44:59"""
-"26,""EXODONCIA CONVENCIONAL"","""",3,""2023-10-03 18:44:59"""
-"27,""EXODONCIA TERCER MOLAR"","""",3,""2023-10-03 18:44:59"""
-"28,""ALVEOLITIS"","""",3,""2023-10-03 18:44:59"""
-"29,""QUIROFANO"","""",3,""2023-10-03 18:44:59"""
-"30,""SELLADO DE FOSAS Y FISURAS FOTOPOLIMERIZABLE"","""",6,""2023-10-03 18:44:59"""
-"31,""RESTAURACION CON CEMENTO IONOMERO DE VIDRIO"","""",6,""2023-10-03 18:44:59"""
-"32,""APLICACIÓN DE CARIOSTATICO"","""",6,""2023-10-03 18:44:59"""
-"33,""C.I.V. REFORZADO"","""",6,""2023-10-03 18:44:59"""
-"34,""RESINA FOTOPOLIMERIZABLE SIMPLE"","""",6,""2023-10-03 18:44:59"""
-"35,""RESINA FOTOPOLIMERIZABLE COMPUESTA"","""",6,""2023-10-03 18:44:59"""
-"36,""PULPOTOMIA"","""",6,""2023-10-03 18:44:59"""
-"37,""PULPECTOMIA (PIEZA TEMPORARIA)"","""",6,""2023-10-03 18:44:59"""
-"38,""PULPECTOMIA UNIRRADICULAR (PIEZA PERMANENTE)"","""",6,""2023-10-03 18:44:59"""
-"39,""PULPECTOMIA MULTIRRADICULAR (PIEZA PERMANENTE)"","""",6,""2023-10-03 18:44:59"""
-"40,""PROFILAXIS"","""",2,""2023-10-03 18:44:59"""
-"41,""RASPADO Y ALISADO RADICULAR"","""",2,""2023-10-03 18:44:59"""
-"42,""TARTRECTOMIA"","""",2,""2023-10-03 18:44:59"""
-"43,""QUIROFANO"","""",2,""2023-10-03 18:44:59"""
-"44,""ENDODONCIA UNIRRADICULAR"","""",5,""2023-10-03 18:44:59"""
-"45,""ENDODONCIA BIRRADICULAR"","""",5,""2023-10-03 18:44:59"""
-"46,""ENDODONCIA MULTIRRADICULAR"","""",5,""2023-10-03 18:44:59"""
+id,nombre,descripcion,clinica_id,insumo_tratamiento_id,cantidad_numerica,cantidad,stock_minimo,updated_at
+1,Cemento Quirúrgico sin Eugenol,Catalogo documental de materiales 2026,2,1,0.00,unidades,0.00,2026-10-28 00:00:00
+2,Anestesia,Catalogo documental de materiales 2026,2,1,0.00,unidades,0.00,2026-10-28 00:00:00
+3,Agujas corta 1 unidad,Catalogo documental de materiales 2026,2,1,0.00,unidades,0.00,2026-10-28 00:00:00
+4,Gasas,Catalogo documental de materiales 2026,2,1,0.00,unidades,0.00,2026-10-28 00:00:00
+5,Hilo de Seda 000,Catalogo documental de materiales 2026,2,1,0.00,unidades,0.00,2026-10-28 00:00:00
+6,Pastilla Reveladora 1unidad,Catalogo documental de materiales 2026,2,1,0.00,unidades,0.00,2026-10-28 00:00:00
+7,Pasta Profiláctica,Catalogo documental de materiales 2026,2,1,0.00,unidades,0.00,2026-10-28 00:00:00
+8,Piedra Pómez,Catalogo documental de materiales 2026,2,1,0.00,unidades,0.00,2026-10-28 00:00:00
+9,Agua Oxigenada (Peróxido de hidrógeno),Catalogo documental de materiales 2026,2,1,0.00,unidades,0.00,2026-10-28 00:00:00
+10,Pastilla Reveladora 1 unidad,Catalogo documental de materiales 2026,2,1,0.00,unidades,0.00,2026-10-28 00:00:00
+11,Pastilla Reveladora,Catalogo documental de materiales 2026,2,1,0.00,unidades,0.00,2026-10-28 00:00:00
+12,Gasas,Catalogo documental de materiales 2026,3,2,0.00,unidades,0.00,2026-10-28 00:00:00
+13,Lidocaína,Catalogo documental de materiales 2026,3,2,0.00,unidades,0.00,2026-10-28 00:00:00
+14,Aguja (corta o larga),Catalogo documental de materiales 2026,3,2,0.00,unidades,0.00,2026-10-28 00:00:00
+15,Hilo de sutura,Catalogo documental de materiales 2026,3,2,0.00,unidades,0.00,2026-10-28 00:00:00
+16,Adhesivo,Catalogo documental de materiales 2026,4,3,0.00,unidades,0.00,2026-10-28 00:00:00
+17,Resina fluida,Catalogo documental de materiales 2026,4,3,0.00,unidades,0.00,2026-10-28 00:00:00
+18,Ionómero de base,Catalogo documental de materiales 2026,4,3,0.00,unidades,0.00,2026-10-28 00:00:00
+19,Hidróxido de Calcio,Catalogo documental de materiales 2026,4,3,0.00,unidades,0.00,2026-10-28 00:00:00
+20,Ionómero de Restauración,Catalogo documental de materiales 2026,4,3,0.00,unidades,0.00,2026-10-28 00:00:00
+21,Acido grabador,Catalogo documental de materiales 2026,4,3,0.00,unidades,0.00,2026-10-28 00:00:00
+22,"Resina Fotopolimerizable A2, A3",Catalogo documental de materiales 2026,4,3,0.00,unidades,0.00,2026-10-28 00:00:00
+23,Tira de celuloide,Catalogo documental de materiales 2026,4,3,0.00,unidades,0.00,2026-10-28 00:00:00
+24,Papel de articular,Catalogo documental de materiales 2026,4,3,0.00,unidades,0.00,2026-10-28 00:00:00
+25,Detector de caries,Catalogo documental de materiales 2026,4,3,0.00,unidades,0.00,2026-10-28 00:00:00
+26,Hidróxido de Calcio,Catalogo documental de materiales 2026,5,4,0.00,unidades,0.00,2026-10-28 00:00:00
+27,Lidocaína,Catalogo documental de materiales 2026,5,4,0.00,unidades,0.00,2026-10-28 00:00:00
+28,Aguja,Catalogo documental de materiales 2026,5,4,0.00,unidades,0.00,2026-10-28 00:00:00
+29,Conos de gutapercha,Catalogo documental de materiales 2026,5,4,0.00,unidades,0.00,2026-10-28 00:00:00
+30,Sealer 26,Catalogo documental de materiales 2026,5,4,0.00,unidades,0.00,2026-10-28 00:00:00
+31,Gasas,Catalogo documental de materiales 2026,6,5,0.00,unidades,0.00,2026-10-28 00:00:00
+32,Piedra Pómez,Catalogo documental de materiales 2026,6,5,0.00,unidades,0.00,2026-10-28 00:00:00
+33,Adhesivo,Catalogo documental de materiales 2026,6,5,0.00,unidades,0.00,2026-10-28 00:00:00
+34,Resina fluida,Catalogo documental de materiales 2026,6,5,0.00,unidades,0.00,2026-10-28 00:00:00
+35,Ionómero de cementación,Catalogo documental de materiales 2026,6,5,0.00,unidades,0.00,2026-10-28 00:00:00
+36,Ionómero de base,Catalogo documental de materiales 2026,6,5,0.00,unidades,0.00,2026-10-28 00:00:00
+37,Hidróxido de Calcio,Catalogo documental de materiales 2026,6,5,0.00,unidades,0.00,2026-10-28 00:00:00
+38,Ionómero de Restauración,Catalogo documental de materiales 2026,6,5,0.00,unidades,0.00,2026-10-28 00:00:00
+39,Acido grabador,Catalogo documental de materiales 2026,6,5,0.00,unidades,0.00,2026-10-28 00:00:00
+40,Papel de articular,Catalogo documental de materiales 2026,6,5,0.00,unidades,0.00,2026-10-28 00:00:00
+41,Lidocaína,Catalogo documental de materiales 2026,6,5,0.00,unidades,0.00,2026-10-28 00:00:00
+42,Oxido Zinc,Catalogo documental de materiales 2026,6,5,0.00,unidades,0.00,2026-10-28 00:00:00
+43,Eugenol,Catalogo documental de materiales 2026,6,5,0.00,unidades,0.00,2026-10-28 00:00:00
+44,Iodoformo,Catalogo documental de materiales 2026,6,5,0.00,unidades,0.00,2026-10-28 00:00:00
+45,Formocresol,Catalogo documental de materiales 2026,6,5,0.00,unidades,0.00,2026-10-28 00:00:00
+46,Cemento Fosfato de Zinc,Catalogo documental de materiales 2026,6,5,0.00,unidades,0.00,2026-10-28 00:00:00
+47,Metapex o Metapaste,Catalogo documental de materiales 2026,6,5,0.00,unidades,0.00,2026-10-28 00:00:00
+48,Resina Fotopolimerizable (3M),Catalogo documental de materiales 2026,6,5,0.00,unidades,0.00,2026-10-28 00:00:00
+49,Sellador de Fosas y Fisuras,Catalogo documental de materiales 2026,6,5,0.00,unidades,0.00,2026-10-28 00:00:00
+50,Limadura de Plata,Catalogo documental de materiales 2026,6,5,0.00,unidades,0.00,2026-10-28 00:00:00
+51,EDP,Catalogo documental de materiales 2026,6,5,0.00,unidades,0.00,2026-10-28 00:00:00
+52,Aguja Corta,Catalogo documental de materiales 2026,6,5,0.00,unidades,0.00,2026-10-28 00:00:00
+53,Piedra Pómez,Catalogo documental de materiales 2026,7,6,0.00,unidades,0.00,2026-10-28 00:00:00
+54,Silicona,Catalogo documental de materiales 2026,7,6,0.00,unidades,0.00,2026-10-28 00:00:00
+55,Alginato,Catalogo documental de materiales 2026,7,6,0.00,unidades,0.00,2026-10-28 00:00:00
+56,Yeso piedra,Catalogo documental de materiales 2026,7,6,0.00,unidades,0.00,2026-10-28 00:00:00
+57,Silicona para registro de mordida,Catalogo documental de materiales 2026,7,6,0.00,unidades,0.00,2026-10-28 00:00:00
+58,Hilo retractor,Catalogo documental de materiales 2026,7,6,0.00,unidades,0.00,2026-10-28 00:00:00
+59,Ionómero de vidrio de cementación,Catalogo documental de materiales 2026,7,6,0.00,unidades,0.00,2026-10-28 00:00:00
+60,Cemento Dual,Catalogo documental de materiales 2026,7,6,0.00,unidades,0.00,2026-10-28 00:00:00
+61,Adhesivo,Catalogo documental de materiales 2026,7,6,0.00,unidades,0.00,2026-10-28 00:00:00
+62,Ácido fosfórico,Catalogo documental de materiales 2026,7,6,0.00,unidades,0.00,2026-10-28 00:00:00
+63,Silano,Catalogo documental de materiales 2026,7,6,0.00,unidades,0.00,2026-10-28 00:00:00
+64,Resina fluida,Catalogo documental de materiales 2026,7,6,0.00,unidades,0.00,2026-10-28 00:00:00
+65,Dycal (para cementación temporal),Catalogo documental de materiales 2026,7,6,0.00,unidades,0.00,2026-10-28 00:00:00
+66,Cinta de fibra de vidrio,Catalogo documental de materiales 2026,7,6,0.00,unidades,0.00,2026-10-28 00:00:00
+67,Resina Compuesta,Catalogo documental de materiales 2026,7,6,0.00,unidades,0.00,2026-10-28 00:00:00
+68,Ionómero de cementación,Catalogo documental de materiales 2026,7,6,0.00,unidades,0.00,2026-10-28 00:00:00
+69,Dycal,Catalogo documental de materiales 2026,7,6,0.00,unidades,0.00,2026-10-28 00:00:00
+70,Ionómero de base,Catalogo documental de materiales 2026,7,6,0.00,unidades,0.00,2026-10-28 00:00:00
+71,Alginato,Catalogo documental de materiales 2026,8,7,0.00,porciones,0.00,2026-10-28 00:00:00
+72,Yeso piedra,Catalogo documental de materiales 2026,8,7,0.00,porciones,0.00,2026-10-28 00:00:00
+73,Aguja (corta o larga),Catalogo documental de materiales 2026,8,7,0.00,porciones,0.00,2026-10-28 00:00:00
+74,PANES DE GODIVA,Catalogo documental de materiales 2026,8,7,0.00,panes,0.00,2026-10-28 00:00:00
+75,ACRÍLICO AUTO,Catalogo documental de materiales 2026,8,7,0.00,porciones,0.00,2026-10-28 00:00:00
+76,GODIVA BAJA FUSIÓN,Catalogo documental de materiales 2026,8,7,0.00,barras,0.00,2026-10-28 00:00:00
+77,SILICONA FLUIDA,Catalogo documental de materiales 2026,8,7,0.00,porciones,0.00,2026-10-28 00:00:00
+78,RODETE DE CERA,Catalogo documental de materiales 2026,8,7,0.00,unidades,0.00,2026-10-28 00:00:00
+79,Glicerina,Catalogo documental de materiales 2026,8,7,0.00,unidades,0.00,2026-10-28 00:00:00
+80,PRÓTESIS MONOMAXILAR SUPERIOR O INFERIOR,Catalogo documental de materiales 2026,8,7,0.00,unidades,0.00,2026-10-28 00:00:00
+81,Godiva de baja fusión,Catalogo documental de materiales 2026,8,7,0.00,lápices,0.00,2026-10-28 00:00:00
+82,Anestésico lidocaina,Catalogo documental de materiales 2026,8,7,0.00,tubos,0.00,2026-10-28 00:00:00
+83,Pasta Profiláctica,Catalogo documental de materiales 2026,13,8,0.00,unidades,0.00,2026-10-28 00:00:00
+84,Piedra Pómez,Catalogo documental de materiales 2026,13,8,0.00,unidades,0.00,2026-10-28 00:00:00
+85,Silicona,Catalogo documental de materiales 2026,13,8,0.00,unidades,0.00,2026-10-28 00:00:00
+86,Alginato,Catalogo documental de materiales 2026,13,8,0.00,unidades,0.00,2026-10-28 00:00:00
+87,Cemento Dual,Catalogo documental de materiales 2026,13,8,0.00,unidades,0.00,2026-10-28 00:00:00
+88,Ionómero de cementación,Catalogo documental de materiales 2026,13,8,0.00,unidades,0.00,2026-10-28 00:00:00
+89,Ionómero de base,Catalogo documental de materiales 2026,13,8,0.00,unidades,0.00,2026-10-28 00:00:00
+90,Hidróxido de Calcio,Catalogo documental de materiales 2026,13,8,0.00,unidades,0.00,2026-10-28 00:00:00
+91,Conos de gutapercha,Catalogo documental de materiales 2026,13,8,0.00,unidades,0.00,2026-10-28 00:00:00
+92,Sealer 26,Catalogo documental de materiales 2026,13,8,0.00,unidades,0.00,2026-10-28 00:00:00
+93,Aguja (corta o larga),Catalogo documental de materiales 2026,13,8,0.00,unidades,0.00,2026-10-28 00:00:00
+94,Iodoformo,Catalogo documental de materiales 2026,13,8,0.00,unidades,0.00,2026-10-28 00:00:00
+95,GODIVA BAJA FUSIÓN,Catalogo documental de materiales 2026,13,8,0.00,unidades,0.00,2026-10-28 00:00:00
+96,RODETE DE CERA,Catalogo documental de materiales 2026,13,8,0.00,unidades,0.00,2026-10-28 00:00:00
+97,Pastilla reveladora de Placa,Catalogo documental de materiales 2026,13,8,0.00,unidades,0.00,2026-10-28 00:00:00
+98,Dical,Catalogo documental de materiales 2026,13,8,0.00,unidades,0.00,2026-10-28 00:00:00
+99,Resina A1 o A2,Catalogo documental de materiales 2026,13,8,0.00,unidades,0.00,2026-10-28 00:00:00
+100,"Resina Fluida A1, A2",Catalogo documental de materiales 2026,13,8,0.00,unidades,0.00,2026-10-28 00:00:00
+101,Tubo de Anestésico,Catalogo documental de materiales 2026,13,8,0.00,unidades,0.00,2026-10-28 00:00:00
+102,Hilo de Sutura 000,Catalogo documental de materiales 2026,13,8,0.00,unidades,0.00,2026-10-28 00:00:00
+103,Propilenglicol,Catalogo documental de materiales 2026,13,8,0.00,unidades,0.00,2026-10-28 00:00:00
+104,Acrílico Autopolimerizable,Catalogo documental de materiales 2026,13,8,0.00,unidades,0.00,2026-10-28 00:00:00
