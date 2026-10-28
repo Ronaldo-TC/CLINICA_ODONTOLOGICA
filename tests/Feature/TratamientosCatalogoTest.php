@@ -89,6 +89,61 @@ class TratamientosCatalogoTest extends TestCase
         $this->assertDatabaseHas('tratamientos', ['nombre' => $treatment->nombre, 'clinica_id' => $other->id]);
     }
 
+    public function test_deleted_catalog_records_are_detected_and_restored_with_their_identity_fields(): void
+    {
+        $clinic = $this->clinic();
+        $treatment = $this->treatment($clinic, 'Tratamiento restaurable');
+        $material = $this->material($clinic);
+        $admin = $this->clinicalUser('admin');
+        $material->delete();
+        $treatment->delete();
+
+        $this->actingAs($admin)->postJson(route('tratamientos.verificar-restauracion'), [
+            'clinica_id' => $clinic->id,
+            'nombre' => $treatment->nombre,
+        ])->assertOk()->assertJsonPath('status', 'deleted');
+        $this->postJson(route('tratamientos.restaurar'), [
+            'clinica_id' => $clinic->id,
+            'nombre' => $treatment->nombre,
+        ])->assertOk()->assertJsonPath('id', $treatment->id);
+
+        $this->postJson(route('insumos.verificar-restauracion'), [
+            'clinica_id' => $clinic->id,
+            'nombre' => $material->nombre,
+        ])->assertOk()->assertJsonPath('status', 'deleted');
+        $this->postJson(route('insumos.restaurar'), [
+            'clinica_id' => $clinic->id,
+            'nombre' => $material->nombre,
+        ])->assertOk()->assertJsonPath('id', $material->id);
+
+        $this->assertNotNull(Tratamiento::query()->find($treatment->id));
+        $this->assertNotNull(Insumo::query()->find($material->id));
+
+        $emptyClinic = $this->clinic();
+        $emptyClinic->delete();
+        $this->postJson(route('clinicas.verificar-restauracion'), ['especialidad' => $emptyClinic->especialidad])
+            ->assertOk()->assertJsonPath('status', 'deleted');
+        $this->postJson(route('clinicas.restaurar'), ['especialidad' => $emptyClinic->especialidad])
+            ->assertOk()->assertJsonPath('id', $emptyClinic->id);
+        $this->assertNotNull(Clinica::query()->find($emptyClinic->id));
+    }
+
+    public function test_stock_restoration_keeps_the_same_role_restriction_as_catalog_creation(): void
+    {
+        $clinic = $this->clinic();
+        $material = $this->material($clinic);
+        $material->delete();
+        $student = $this->clinicalUser('estudiante');
+        $student->givePermissionTo('insumos.crear');
+
+        $this->actingAs($student)->postJson(route('insumos.restaurar'), [
+            'clinica_id' => $clinic->id,
+            'nombre' => $material->nombre,
+        ])->assertForbidden();
+
+        $this->assertSoftDeleted('insumos', ['id' => $material->id]);
+    }
+
     public function test_cashier_sets_price_without_changing_catalog_or_historical_charges(): void
     {
         $case = $this->approvedProgress();

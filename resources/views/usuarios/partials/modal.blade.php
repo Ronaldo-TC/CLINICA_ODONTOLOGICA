@@ -1,6 +1,12 @@
 <div class="modal-backdrop" id="modalUsuario">
     <div class="modal modal-lg" role="dialog" aria-modal="true" aria-labelledby="modalUsuarioTitulo">
-        <form id="formUsuario" novalidate>
+        <form id="formUsuario" novalidate
+            data-restauracion-verificar="{{ route('usuarios.verificar-restauracion') }}"
+            data-restauracion-ejecutar="{{ route('usuarios.restaurar') }}"
+            data-restauracion-campos="ci"
+            data-restauracion-error="ci"
+            data-restauracion-id="usuario_id"
+            data-restauracion-evento="usuario:guardado">
             @csrf
             <input type="hidden" name="_method" id="formUsuarioMethod" value="POST">
             <input type="hidden" name="usuario_id" id="formUsuarioId" value="">

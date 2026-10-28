@@ -125,6 +125,8 @@ Route::middleware(['auth.session'])->group(function () {
             ->name('solicitudes-radiologicas.store');
 
         Route::middleware('permission:pacientes.crear|pacientes.gestionar')->group(function () {
+            Route::post('/verificar-restauracion', 'verificarRestauracion')->name('verificar-restauracion');
+            Route::post('/restaurar', 'restaurarEliminado')->name('restaurar');
             Route::post('/', 'store')->name('store');
         });
 
@@ -278,6 +280,8 @@ Route::middleware(['auth.session'])->group(function () {
         });
 
         Route::middleware('permission:tratamientos.crear|tratamientos.gestionar')->group(function () {
+            Route::post('/verificar-restauracion', 'verificarRestauracion')->name('verificar-restauracion');
+            Route::post('/restaurar', 'restaurarEliminado')->name('restaurar');
             Route::post('/', 'store')->name('store');
         });
 
@@ -373,6 +377,8 @@ Route::middleware(['auth.session'])->group(function () {
         });
 
         Route::middleware('permission:insumos.crear|insumos.gestionar')->group(function () {
+            Route::post('/verificar-restauracion', 'verificarRestauracion')->name('verificar-restauracion');
+            Route::post('/restaurar', 'restaurarEliminado')->name('restaurar');
             Route::post('/', 'store')->name('store');
         });
 
@@ -607,6 +613,8 @@ Route::middleware(['auth.session'])->group(function () {
         });
 
         Route::middleware('permission:usuarios.crear|usuarios.gestionar')->group(function () {
+            Route::post('/verificar-restauracion', 'verificarRestauracion')->name('verificar-restauracion');
+            Route::post('/restaurar', 'restaurarEliminado')->name('restaurar');
             Route::post('/', 'store')->name('store');
         });
 
@@ -661,6 +669,8 @@ Route::middleware(['auth.session'])->group(function () {
         });
 
         Route::middleware('permission:clinicas.crear|clinicas.gestionar')->group(function () {
+            Route::post('/verificar-restauracion', 'verificarRestauracion')->name('verificar-restauracion');
+            Route::post('/restaurar', 'restaurarEliminado')->name('restaurar');
             Route::post('/', 'store')->name('store');
         });
 

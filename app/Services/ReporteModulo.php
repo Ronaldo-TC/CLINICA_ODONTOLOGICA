@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Clinica;
+use App\Models\Usuario;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -27,7 +28,11 @@ class ReporteModulo
         'admisiones' => ['titulo' => 'Admisiones de pacientes', 'columnas' => [
             ['Ficha', 'id'], ['Paciente', 'paciente.nombre_completo'], ['CI', 'paciente.ci'],
             ['Fecha', 'fecha_admision', 'fecha'], ['Motivo', 'motivo_consulta'],
-            ['Áreas derivadas', 'area_derivada'], ['Registrado por', 'registradoPor.nombre_completo'], ['Estado', 'estado', 'estado'],
+            ['Remisión', 'remisiones', 'remisiones_clinicas'],
+            ['Docente', 'remisiones', 'remisiones_docentes'],
+            ['Estudiante', 'remisiones', 'remisiones_estudiantes'],
+            ['Estado remisión', 'remisiones', 'remisiones_estados'],
+            ['Registrado por', 'registradoPor.nombre_completo'],
         ]],
         'historias' => ['titulo' => 'Historias clínicas', 'columnas' => [
             ['Historia', 'id'], ['Paciente', 'paciente.nombre_completo'], ['CI', 'paciente.ci'],
@@ -79,6 +84,9 @@ class ReporteModulo
         $request->validate([
             'buscar' => ['nullable', 'string', 'max:200'],
             'clinica_id' => ['nullable', 'integer', 'min:1'],
+            'periodo_id' => ['nullable', 'integer', 'min:1'],
+            'docente_id' => ['nullable', 'integer', 'min:1'],
+            'estudiante_id' => ['nullable', 'integer', 'min:1'],
             'desde' => ['nullable', 'date_format:Y-m-d'],
             'hasta' => ['nullable', 'date_format:Y-m-d', ...($request->filled('desde') ? ['after_or_equal:desde'] : [])],
             'estado' => ['nullable', 'string', 'max:50'],
@@ -132,6 +140,10 @@ class ReporteModulo
             'booleano' => $valor ? 'Sí' : 'No',
             'estado' => ucfirst(str_replace('_', ' ', (string) $valor)),
             'detalles' => $valor->map(fn (Model $detalle): string => ($detalle->insumo?->nombre ?? 'Insumo').' · '.$detalle->cantidad_solicitada.' / '.$detalle->cantidad_entregada)->implode("\n"),
+            'remisiones_clinicas' => $valor->map(fn (Model $remision): string => $remision->clinica?->especialidad ?? 'Clínica sin nombre')->implode("\n") ?: 'Sin remisiones',
+            'remisiones_docentes' => $valor->map(fn (Model $remision): string => $remision->docente?->nombre_completo ?? 'Sin asignar')->implode("\n") ?: 'Sin remisiones',
+            'remisiones_estudiantes' => $valor->map(fn (Model $remision): string => $remision->estudiante?->nombre_completo ?? 'Sin asignar')->implode("\n") ?: 'Sin remisiones',
+            'remisiones_estados' => $valor->map(fn (Model $remision): string => ucfirst((string) $remision->estado))->implode("\n") ?: 'Sin remisiones',
             default => (string) $valor,
         };
     }
@@ -147,6 +159,12 @@ class ReporteModulo
         }
         if ($request->filled('clinica_id')) {
             $filtros['Especialidad'] = Clinica::find($request->integer('clinica_id'))?->especialidad ?? 'Especialidad no encontrada';
+        }
+        if ($request->filled('docente_id')) {
+            $filtros['Docente'] = Usuario::find($request->integer('docente_id'))?->nombre_completo ?? 'Docente no encontrado';
+        }
+        if ($request->filled('estudiante_id')) {
+            $filtros['Estudiante'] = Usuario::find($request->integer('estudiante_id'))?->nombre_completo ?? 'Estudiante no encontrado';
         }
         if ($request->filled('stock_bajo')) {
             $filtros['Inventario'] = 'Solo stock bajo';

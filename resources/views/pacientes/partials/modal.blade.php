@@ -1,6 +1,12 @@
 <div class="modal-backdrop" id="modalPaciente">
     <div class="modal modal-lg" role="dialog" aria-modal="true" aria-labelledby="modalPacienteTitulo">
-        <form id="formPaciente">
+        <form id="formPaciente"
+            data-restauracion-verificar="{{ route('pacientes.verificar-restauracion') }}"
+            data-restauracion-ejecutar="{{ route('pacientes.restaurar') }}"
+            data-restauracion-campos="ci"
+            data-restauracion-error="ci"
+            data-restauracion-id="paciente_id"
+            data-restauracion-evento="paciente:guardado">
             @csrf
             <input type="hidden" name="_method" id="formPacienteMethod" value="POST">
             <input type="hidden" name="paciente_id" id="formPacienteId" value="">

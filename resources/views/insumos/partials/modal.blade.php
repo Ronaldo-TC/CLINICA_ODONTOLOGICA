@@ -7,7 +7,13 @@
         <form id="formInsumo" novalidate
             data-store="{{ route('insumos.store') }}"
             data-update="{{ route('insumos.update', '__INSUMO__') }}"
-            data-tratamientos="{{ route('insumos.tratamientos-por-clinica', '__CLINICA__') }}">
+            data-tratamientos="{{ route('insumos.tratamientos-por-clinica', '__CLINICA__') }}"
+            data-restauracion-verificar="{{ route('insumos.verificar-restauracion') }}"
+            data-restauracion-ejecutar="{{ route('insumos.restaurar') }}"
+            data-restauracion-campos="clinica_id,nombre"
+            data-restauracion-error="nombre"
+            data-restauracion-id="insumo_id"
+            data-restauracion-evento="insumo:guardado">
             @csrf
             <input type="hidden" name="_method" id="formMethod" value="POST">
             <input type="hidden" name="insumo_id" id="formInsumoId" value="">

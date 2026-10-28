@@ -27,6 +27,15 @@ class ReportesClinicosTest extends TestCase
         );
     }
 
+    /** @return array<string, array{0: string}> */
+    public static function modulosConFiltroDeFechas(): array
+    {
+        return array_combine(
+            $nombres = ['pacientes', 'admisiones', 'remisiones', 'historias', 'tratamientos-realizados', 'cajas', 'solicitudes-insumos', 'esterilizacion', 'radiologia'],
+            array_map(fn (string $nombre): array => [$nombre], $nombres)
+        );
+    }
+
     #[DataProvider('modulos')]
     public function test_los_modulos_generan_reportes_y_muestran_la_opcion_en_su_pantalla(string $modulo): void
     {
@@ -38,6 +47,30 @@ class ReportesClinicosTest extends TestCase
             ->assertSeeText('Imprimir / Guardar PDF')
             ->assertHeaderContains('Cache-Control', 'no-store');
         $this->get(route($modulo.'.index'))->assertSee(route($modulo.'.reporte'), false);
+    }
+
+    #[DataProvider('modulosConFiltroDeFechas')]
+    public function test_los_modulos_transaccionales_muestran_el_filtro_de_rango_de_fechas(string $modulo): void
+    {
+        $respuesta = $this->actingAs($this->clinicalUser('admin'))->get(route($modulo.'.index'));
+
+        $respuesta->assertOk()
+            ->assertSee('id="filtro-desde"', false)
+            ->assertSee('id="filtro-hasta"', false);
+    }
+
+    public function test_el_rango_de_fechas_se_aplica_igual_al_listado_inicial_la_tabla_y_el_reporte(): void
+    {
+        $caso = $this->clinicalCase();
+        $admin = $this->clinicalUser('admin');
+        $filtrosActuales = ['desde' => today()->toDateString(), 'hasta' => today()->toDateString()];
+        $filtrosFuturos = ['desde' => today()->addDay()->toDateString(), 'hasta' => today()->addDay()->toDateString()];
+
+        $this->actingAs($admin)->get(route('pacientes.index', $filtrosActuales))
+            ->assertViewHas('registros', fn ($registros): bool => $registros->contains('id', $caso['admission']->paciente_id));
+        $this->getJson(route('pacientes.tabla', $filtrosFuturos))->assertJsonPath('total', 0);
+        $this->get(route('pacientes.reporte', $filtrosFuturos))
+            ->assertViewHas('filas', fn ($filas): bool => $filas->isEmpty());
     }
 
     public function test_el_reporte_incluye_ficha_odontograma_derivaciones_avances_y_pagos_del_paciente(): void
@@ -172,6 +205,50 @@ class ReportesClinicosTest extends TestCase
         $respuesta = $this->actingAs($caso['student'])->get(route('admisiones.reporte', ['buscar' => $caso['admission']->paciente->ci]));
 
         $respuesta->assertOk()->assertViewHas('filas', fn ($filas) => $filas->count() === 1 && $filas->first()[0] === (string) $caso['admission']->id);
+    }
+
+    public function test_el_reporte_de_admisiones_aplica_los_filtros_de_remision_seleccionados(): void
+    {
+        $caso = $this->clinicalCase();
+        $otro = $this->clinicalCase();
+        Remision::create([
+            'admision_id' => $caso['admission']->id,
+            'paciente_id' => $caso['admission']->paciente_id,
+            'clinica_id' => $caso['clinic']->id,
+            'docente_id' => $caso['teacher']->id,
+            'estudiante_id' => $caso['student']->id,
+            'estado' => 'asignada',
+            'habilitado' => true,
+        ]);
+        Remision::create([
+            'admision_id' => $otro['admission']->id,
+            'paciente_id' => $otro['admission']->paciente_id,
+            'clinica_id' => $otro['clinic']->id,
+            'estado' => 'pendiente',
+            'habilitado' => true,
+        ]);
+        $filtros = [
+            'clinica_id' => $caso['clinic']->id,
+            'docente_id' => $caso['teacher']->id,
+            'estudiante_id' => $caso['student']->id,
+            'estado' => 'asignada',
+            'desde' => today()->toDateString(),
+            'hasta' => today()->toDateString(),
+        ];
+
+        $respuesta = $this->actingAs($this->clinicalUser('admin'))->get(route('admisiones.reporte', $filtros));
+
+        $respuesta->assertOk()
+            ->assertViewHas('filas', fn ($filas): bool => $filas->count() === 1
+                && $filas->first()[0] === (string) $caso['admission']->id
+                && $filas->first()[5] === $caso['clinic']->especialidad
+                && $filas->first()[6] === $caso['teacher']->nombre_completo
+                && $filas->first()[7] === $caso['student']->nombre_completo
+                && $filas->first()[8] === 'Asignada')
+            ->assertViewHas('filtrosReporte', fn (array $aplicados): bool => $aplicados['Especialidad'] === $caso['clinic']->especialidad
+                && $aplicados['Docente'] === $caso['teacher']->nombre_completo
+                && $aplicados['Estudiante'] === $caso['student']->nombre_completo
+                && $aplicados['Estado'] === 'asignada');
     }
 
     public function test_el_reporte_de_cajas_calcula_totales_filtrados_sin_comprobantes_anulados(): void

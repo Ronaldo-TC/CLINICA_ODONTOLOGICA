@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Controllers\Concerns\HasCrudAjax;
 use App\Models\Usuario;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -128,6 +129,26 @@ class UsuarioController extends Controller
             'contrasena.min' => 'Mínimo 6 caracteres.',
             'roles.*.exists' => 'Uno de los roles seleccionados no existe.',
         ];
+    }
+
+    /** @return array{ci: string} */
+    protected function restorationLookup(Request $request): array
+    {
+        $data = $request->validate([
+            'ci' => ['required', 'string', 'max:50'],
+        ], [
+            'ci.required' => 'Ingresa la cédula para comprobarla.',
+        ]);
+
+        return ['ci' => trim($data['ci'])];
+    }
+
+    protected function afterRestore(Model $model): void
+    {
+        $model->update([
+            'habilitado' => true,
+            'permitir_login' => true,
+        ]);
     }
 
     public function store(Request $request): JsonResponse

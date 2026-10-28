@@ -171,7 +171,14 @@ class InsumoController extends Controller
     protected function validationRules(?int $id): array
     {
         return [
-            'nombre' => ['required', 'string', 'max:100'],
+            'nombre' => [
+                'required',
+                'string',
+                'max:100',
+                Rule::unique('insumos', 'nombre')
+                    ->where('clinica_id', request('clinica_id'))
+                    ->ignore($id),
+            ],
             'cantidad_numerica' => ['required', 'numeric', 'min:0'],
             'cantidad' => ['nullable', 'string', 'max:100'],
             'stock_minimo' => ['required', 'numeric', 'min:0'],
@@ -185,6 +192,7 @@ class InsumoController extends Controller
     {
         return [
             'nombre.required' => 'El nombre del insumo es obligatorio.',
+            'nombre.unique' => 'Ya existe ese insumo en esta clínica.',
             'cantidad_numerica.required' => 'La cantidad es obligatoria.',
             'stock_minimo.required' => 'El stock mínimo es obligatorio.',
             'insumo_tratamiento_id.exists' => 'El tipo de insumo debe pertenecer a la clínica seleccionada.',
@@ -192,6 +200,32 @@ class InsumoController extends Controller
             'tratamiento_id.exists' => 'El tratamiento debe pertenecer a la clínica seleccionada.',
             'clinica_id.required' => 'Debe seleccionar una clínica.',
         ];
+    }
+
+    /** @return array{clinica_id: int, nombre: string} */
+    protected function restorationLookup(Request $request): array
+    {
+        $data = $request->validate([
+            'clinica_id' => ['required', 'integer', Rule::exists('clinicas', 'id')->whereNull('deleted_at')],
+            'nombre' => ['required', 'string', 'max:100'],
+        ]);
+
+        return [
+            'clinica_id' => (int) $data['clinica_id'],
+            'nombre' => trim($data['nombre']),
+        ];
+    }
+
+    /** @param array{clinica_id: int, nombre: string} $lookup */
+    protected function restorationLabel(Model $model, array $lookup): string
+    {
+        return $lookup['nombre'];
+    }
+
+    protected function authorizeRestoration(): void
+    {
+        $this->authorizeAction('crear');
+        abort_unless(request()->user()->hasAnyRole(['admin', 'subadmin', 'insumos']), 403);
     }
 
     /* ============================================================
@@ -369,7 +403,7 @@ class InsumoController extends Controller
     public function solicitudes(Request $request): View
     {
         $this->authorizeSolicitudAction('ver');
-        $registros = $this->consultaSolicitudes($request)->paginate($this->perPage)->withQueryString();
+        $registros = $this->filtrarSolicitudes($request)->paginate($this->perPage)->withQueryString();
 
         return view('solicitudes-insumos.index', ['registros' => $registros, 'items' => $registros] + $this->datosListadoSolicitudes($request));
     }
@@ -463,6 +497,14 @@ class InsumoController extends Controller
 
         if ($clinicaId = $request->input('clinica_id')) {
             $q->where('clinica_id', $clinicaId);
+        }
+
+        if ($desde = $request->input('desde')) {
+            $q->whereDate('fecha_solicitud', '>=', $desde);
+        }
+
+        if ($hasta = $request->input('hasta')) {
+            $q->whereDate('fecha_solicitud', '<=', $hasta);
         }
 
         return $q;

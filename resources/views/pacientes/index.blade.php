@@ -79,6 +79,12 @@
                 <option value="{{ $g }}">{{ $g }}</option>
                 @endforeach
             </select>
+            <label class="sr-only" for="filtro-desde">Registrado desde</label>
+            <input type="date" id="filtro-desde" class="form-control patients-date-filter"
+                value="{{ request('desde') }}" title="Registrado desde">
+            <label class="sr-only" for="filtro-hasta">Registrado hasta</label>
+            <input type="date" id="filtro-hasta" class="form-control patients-date-filter"
+                value="{{ request('hasta') }}" title="Registrado hasta">
             <button type="button" class="btn btn-secondary patients-clear-button" id="btnLimpiarFiltros">
                 Limpiar filtros
             </button>
@@ -295,7 +301,7 @@
 
     .patients-filters {
         display: grid;
-        grid-template-columns: minmax(220px, 1fr) minmax(170px, 220px) auto;
+        grid-template-columns: minmax(220px, 1fr) minmax(170px, 220px) minmax(140px, 170px) minmax(140px, 170px) auto;
         align-items: center;
         gap: 12px;
         padding: 18px 26px;
@@ -326,7 +332,8 @@
         background: var(--surface);
     }
 
-    .patients-gender-filter {
+    .patients-gender-filter,
+    .patients-date-filter {
         min-height: 44px;
         border-radius: 12px;
     }
@@ -548,6 +555,14 @@
     }
 
     @media (max-width: 900px) {
+        .patients-filters {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .patients-search {
+            grid-column: 1 / -1;
+        }
+
         .patients-welcome {
             align-items: flex-start;
         }
@@ -645,6 +660,7 @@
         }
 
         .patients-gender-filter,
+        .patients-date-filter,
         .patients-clear-button {
             min-width: 0;
             font-size: 12px;
@@ -747,6 +763,8 @@
 
         const $filtroBuscar = document.getElementById('filtro-buscar');
         const $filtroGenero = document.getElementById('filtro-genero');
+        const $filtroDesde = document.getElementById('filtro-desde');
+        const $filtroHasta = document.getElementById('filtro-hasta');
         const $btnLimpiar = document.getElementById('btnLimpiarFiltros');
 
         let debounceTimer = null;
@@ -810,6 +828,8 @@
             const params = new URLSearchParams();
             if ($filtroBuscar?.value.trim()) params.set('buscar', $filtroBuscar.value.trim());
             if ($filtroGenero?.value) params.set('genero', $filtroGenero.value);
+            if ($filtroDesde?.value) params.set('desde', $filtroDesde.value);
+            if ($filtroHasta?.value) params.set('hasta', $filtroHasta.value);
             if (page > 1) params.set('page', page);
 
             try {
@@ -848,10 +868,14 @@
             debounceTimer = setTimeout(() => cargarTabla(1), 300);
         });
         $filtroGenero?.addEventListener('change', () => cargarTabla(1));
+        $filtroDesde?.addEventListener('change', () => cargarTabla(1));
+        $filtroHasta?.addEventListener('change', () => cargarTabla(1));
 
         $btnLimpiar?.addEventListener('click', () => {
             $filtroBuscar.value = '';
             $filtroGenero.value = '';
+            $filtroDesde.value = '';
+            $filtroHasta.value = '';
             cargarTabla(1);
         });
 

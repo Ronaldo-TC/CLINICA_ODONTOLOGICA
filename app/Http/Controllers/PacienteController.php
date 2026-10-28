@@ -82,6 +82,14 @@ class PacienteController extends Controller
             $q->where('genero', $genero);
         }
 
+        if ($desde = $request->input('desde')) {
+            $q->whereDate('pacientes.created_at', '>=', $desde);
+        }
+
+        if ($hasta = $request->input('hasta')) {
+            $q->whereDate('pacientes.created_at', '<=', $hasta);
+        }
+
         return $q;
     }
 
@@ -153,6 +161,18 @@ class PacienteController extends Controller
             'emergencia.required' => 'El contacto de emergencia es obligatorio.',
             'telefono_emergencia.required' => 'El teléfono de emergencia es obligatorio.',
         ];
+    }
+
+    /** @return array{ci: string} */
+    protected function restorationLookup(Request $request): array
+    {
+        $data = $request->validate([
+            'ci' => ['required', 'string', 'max:50'],
+        ], [
+            'ci.required' => 'Ingresa la cédula para comprobarla.',
+        ]);
+
+        return ['ci' => trim($data['ci'])];
     }
 
     public function store(Request $request): JsonResponse

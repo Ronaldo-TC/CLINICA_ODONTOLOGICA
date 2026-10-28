@@ -83,6 +83,14 @@ class RemisionController extends Controller
             $q->where('estado', $request->input('flujo_estado'));
         }
 
+        if ($desde = $request->input('desde')) {
+            $q->whereDate('remisiones.created_at', '>=', $desde);
+        }
+
+        if ($hasta = $request->input('hasta')) {
+            $q->whereDate('remisiones.created_at', '<=', $hasta);
+        }
+
         return $q;
     }
 

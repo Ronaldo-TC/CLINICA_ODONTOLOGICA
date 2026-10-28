@@ -189,6 +189,43 @@ class UsuarioEliminacionTest extends TestCase
         $this->assertSame(1, Usuario::withTrashed()->where('ci', $usuario->ci)->count());
     }
 
+    public function test_detecta_y_restaura_un_usuario_eliminado_solo_con_el_ci(): void
+    {
+        $editor = $this->editor();
+        $editor->givePermissionTo(Permission::create(['name' => 'usuarios.crear', 'guard_name' => 'web']));
+        $usuario = $this->otroUsuario(['habilitado' => false, 'permitir_login' => false]);
+        $usuario->delete();
+
+        $this->actingAs($editor)->postJson(route('usuarios.verificar-restauracion'), ['ci' => $usuario->ci])
+            ->assertOk()
+            ->assertJsonPath('status', 'deleted');
+
+        $this->postJson(route('usuarios.restaurar'), ['ci' => $usuario->ci])
+            ->assertOk()
+            ->assertJsonPath('restored', true)
+            ->assertJsonPath('id', $usuario->id);
+
+        $this->assertDatabaseHas('usuarios', [
+            'id' => $usuario->id,
+            'deleted_at' => null,
+            'habilitado' => true,
+            'permitir_login' => true,
+        ]);
+    }
+
+    public function test_la_verificacion_de_ci_activo_bloquea_duplicados_antes_de_llenar_el_formulario(): void
+    {
+        $editor = $this->editor();
+        $editor->givePermissionTo(Permission::create(['name' => 'usuarios.crear', 'guard_name' => 'web']));
+        $usuario = $this->otroUsuario();
+
+        $this->actingAs($editor)->postJson(route('usuarios.verificar-restauracion'), ['ci' => $usuario->ci])
+            ->assertOk()
+            ->assertJsonPath('status', 'active');
+
+        $this->assertSame(1, Usuario::withTrashed()->where('ci', $usuario->ci)->count());
+    }
+
     public function test_eliminar_un_usuario_inexistente_devuelve_404(): void
     {
         $editor = $this->editor();

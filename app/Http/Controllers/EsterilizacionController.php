@@ -70,6 +70,14 @@ class EsterilizacionController extends Controller
             $q->where('habilitada', (int) $estado);
         }
 
+        if ($desde = $request->input('desde')) {
+            $q->whereDate('esterilizaciones.created_at', '>=', $desde);
+        }
+
+        if ($hasta = $request->input('hasta')) {
+            $q->whereDate('esterilizaciones.created_at', '<=', $hasta);
+        }
+
         return $q;
     }
 

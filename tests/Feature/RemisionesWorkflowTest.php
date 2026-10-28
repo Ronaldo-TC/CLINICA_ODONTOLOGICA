@@ -40,6 +40,35 @@ class RemisionesWorkflowTest extends TestCase
             ->assertJsonPath('registro.historias_clinicas_count', 1);
     }
 
+    public function test_admissions_list_shows_referral_assignment_columns_and_action(): void
+    {
+        $case = $this->clinicalCase();
+        $pending = $this->pendingReferral($case);
+        $this->pendingReferral($case, [
+            'estado' => 'asignada',
+            'estudiante_id' => $case['student']->id,
+            'docente_id' => $case['teacher']->id,
+        ]);
+        $user = $this->clinicalUser('admin');
+
+        $this->actingAs($user)->get(route('admisiones.index'))
+            ->assertOk()
+            ->assertSee('id="filtro-clinica"', false)
+            ->assertSee('id="filtro-docente"', false)
+            ->assertSee('id="filtro-estudiante"', false)
+            ->assertSee('id="filtro-estado"', false)
+            ->assertSee('id="filtro-desde"', false)
+            ->assertSee('id="filtro-hasta"', false)
+            ->assertSeeInOrder(['Remisión', 'Docente', 'Estudiante', 'Estado', 'Atención'])
+            ->assertSee($case['clinic']->especialidad)
+            ->assertSee($case['teacher']->nombre_completo)
+            ->assertSee($case['student']->nombre_completo)
+            ->assertSee('Pendiente')
+            ->assertSee('Asignada')
+            ->assertSee('href="'.route('remisiones.asignacion', $pending->id).'"', false)
+            ->assertSee('Asignar atención');
+    }
+
     public function test_administrative_ajax_filters_workflow_state_and_maternal_surname(): void
     {
         $case = $this->clinicalCase();
@@ -66,6 +95,8 @@ class RemisionesWorkflowTest extends TestCase
         $this->getJson(route('remisiones.tabla'))->assertForbidden();
         $this->getJson(route('remisiones.datos', $referral->id))->assertForbidden();
         $this->get(route('remisiones.asignacion', $referral->id))->assertForbidden();
+        $this->get(route('admisiones.index'))->assertOk()
+            ->assertDontSee('href="'.route('remisiones.index').'"', false);
     }
 
     public function test_unauthenticated_patient_inbox_redirects_to_login(): void
@@ -87,7 +118,8 @@ class RemisionesWorkflowTest extends TestCase
             ->assertViewHas('registros', fn ($records): bool => $records->getCollection()->modelKeys() === [$otherVisible->id, $visible->id])
             ->assertViewHas('clinicas', fn ($clinics): bool => $clinics->modelKeys() === Clinica::query()->orderBy('especialidad')->pluck('id')->all())
             ->assertSee('href="'.route('pacientes-remitidos.index').'"', false)
-            ->assertSee('href="'.route('remisiones.index').'"', false);
+            ->assertSee('href="'.route('admisiones.index').'"', false)
+            ->assertDontSee('href="'.route('remisiones.index').'"', false);
     }
 
     public function test_admission_staff_cannot_enter_patient_inbox_even_with_read_permission(): void

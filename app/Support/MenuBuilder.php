@@ -67,15 +67,6 @@ class MenuBuilder
             ],
             [
                 'type' => 'link',
-                'label' => 'Remisiones',
-                'route' => 'remisiones.index',
-                'icon' => 'inbox',
-                'pattern' => 'remisiones.*',
-                'permission' => ['remisiones.ver', 'remisiones.gestionar'],
-                'role' => ['admin', 'admision', 'jefatura-clinicas'],
-            ],
-            [
-                'type' => 'link',
                 'label' => 'Pacientes remitidos',
                 'route' => 'pacientes-remitidos.index',
                 'icon' => 'inbox',
@@ -324,7 +315,7 @@ class MenuBuilder
                 'tratamientos.index', 'bitacoras.index',
             ]],
             ['label' => 'Atención clínica', 'rutas' => [
-                'pacientes.index', 'admisiones.index', 'remisiones.index', 'pacientes-remitidos.index',
+                'pacientes.index', 'admisiones.index', 'pacientes-remitidos.index',
                 'historias.index', 'tratamientos-realizados.index', 'estudiante.admitidos',
                 'estudiante.derivados', 'estudiante.historias',
                 'especialidades.mis-inscripciones', 'radiologia.index',

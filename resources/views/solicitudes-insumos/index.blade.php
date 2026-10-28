@@ -97,6 +97,14 @@
                 </select>
             </div>
             <div class="form-group">
+                <label for="filtro-desde">Solicitada desde</label>
+                <input type="date" id="filtro-desde" value="{{ request('desde') }}" class="form-control">
+            </div>
+            <div class="form-group">
+                <label for="filtro-hasta">Solicitada hasta</label>
+                <input type="date" id="filtro-hasta" value="{{ request('hasta') }}" class="form-control">
+            </div>
+            <div class="form-group">
                 <label>&nbsp;</label>
                 <button type="button" class="btn btn-secondary" id="btnLimpiarFiltros">Limpiar</button>
             </div>
@@ -162,6 +170,8 @@
         const $filtroBuscar = document.getElementById('filtro-buscar');
         const $filtroEstado = document.getElementById('filtro-estado');
         const $filtroClinica = document.getElementById('filtro-clinica');
+        const $filtroDesde = document.getElementById('filtro-desde');
+        const $filtroHasta = document.getElementById('filtro-hasta');
         const $btnLimpiar = document.getElementById('btnLimpiarFiltros');
 
         let debounceTimer = null;
@@ -225,6 +235,8 @@
             if ($filtroBuscar?.value.trim()) params.set('buscar', $filtroBuscar.value.trim());
             if ($filtroEstado?.value) params.set('estado', $filtroEstado.value);
             if ($filtroClinica?.value) params.set('clinica_id', $filtroClinica.value);
+            if ($filtroDesde?.value) params.set('desde', $filtroDesde.value);
+            if ($filtroHasta?.value) params.set('hasta', $filtroHasta.value);
             if (page > 1) params.set('page', page);
 
             try {
@@ -257,10 +269,14 @@
         });
         $filtroEstado?.addEventListener('change', () => cargarTabla(1));
         $filtroClinica?.addEventListener('change', () => cargarTabla(1));
+        $filtroDesde?.addEventListener('change', () => cargarTabla(1));
+        $filtroHasta?.addEventListener('change', () => cargarTabla(1));
         $btnLimpiar?.addEventListener('click', () => {
             $filtroBuscar.value = '';
             $filtroEstado.value = '';
             $filtroClinica.value = '';
+            $filtroDesde.value = '';
+            $filtroHasta.value = '';
             cargarTabla(1);
         });
 

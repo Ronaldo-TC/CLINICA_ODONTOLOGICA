@@ -129,6 +129,26 @@ class TratamientoController extends Controller
         ];
     }
 
+    /** @return array{clinica_id: int, nombre: string} */
+    protected function restorationLookup(Request $request): array
+    {
+        $data = $request->validate([
+            'clinica_id' => ['required', 'integer', Rule::exists('clinicas', 'id')->whereNull('deleted_at')],
+            'nombre' => ['required', 'string', 'max:100'],
+        ]);
+
+        return [
+            'clinica_id' => (int) $data['clinica_id'],
+            'nombre' => trim($data['nombre']),
+        ];
+    }
+
+    /** @param array{clinica_id: int, nombre: string} $lookup */
+    protected function restorationLabel(Model $model, array $lookup): string
+    {
+        return $lookup['nombre'];
+    }
+
     /* ============================================================
        HOOKS
        ============================================================ */
@@ -312,6 +332,8 @@ class TratamientoController extends Controller
             'buscar' => ['nullable', 'string', 'max:200'],
             'estado' => ['nullable', Rule::in(array_keys(self::ESTADOS_REALIZADOS))],
             'revision' => ['nullable', Rule::in(['pendientes', 'propuestas', 'avances', 'culminaciones', 'todos'])],
+            'desde' => ['nullable', 'date_format:Y-m-d'],
+            'hasta' => ['nullable', 'date_format:Y-m-d', ...($request->filled('desde') ? ['after_or_equal:desde'] : [])],
         ]);
 
         return $this->flujo->tratamientosVisibles($request->user())
@@ -338,6 +360,8 @@ class TratamientoController extends Controller
                 });
             })
             ->when($filtros['estado'] ?? null, fn (Builder $query, string $estado) => $query->where('estado', $estado))
+            ->when($filtros['desde'] ?? null, fn (Builder $query, string $desde) => $query->whereDate('fecha_inicio', '>=', $desde))
+            ->when($filtros['hasta'] ?? null, fn (Builder $query, string $hasta) => $query->whereDate('fecha_inicio', '<=', $hasta))
             ->when($filtros['revision'] ?? ($request->user()->hasRole('jefe-catedra') ? 'pendientes' : 'todos'), fn (Builder $query, string $revision) => $this->filtrarRevision($query, $revision))
             ->orderByDesc('id');
     }

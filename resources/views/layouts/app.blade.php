@@ -7185,6 +7185,7 @@
     </script>
 
     @include('layouts.partials.scripts')
+    <script src="{{ asset('js/restauracion-registro.js') }}"></script>
     @stack('scripts')
 </body>
 

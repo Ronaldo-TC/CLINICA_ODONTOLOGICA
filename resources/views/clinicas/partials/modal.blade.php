@@ -1,6 +1,12 @@
 <div class="modal-backdrop" id="modalClinica">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalClinicaTitulo">
-        <form id="formClinica" novalidate>
+        <form id="formClinica" novalidate
+            data-restauracion-verificar="{{ route('clinicas.verificar-restauracion') }}"
+            data-restauracion-ejecutar="{{ route('clinicas.restaurar') }}"
+            data-restauracion-campos="especialidad"
+            data-restauracion-error="especialidad"
+            data-restauracion-id="clinica_id"
+            data-restauracion-evento="clinica:guardada">
             @csrf
             <input type="hidden" name="_method" id="formClinicaMethod" value="POST">
             <input type="hidden" name="clinica_id" id="formClinicaId" value="">

@@ -1,3 +1,8 @@
+@php
+    $puedeAsignarRemisiones = auth()->user()?->hasAnyRole(['admin', 'director', 'admision', 'jefatura-clinicas'])
+        && auth()->user()?->canAny(['remisiones.asignar', 'remisiones.gestionar']);
+@endphp
+
 @forelse ($items as $admision)
 <tr data-id="{{ $admision->id }}">
     <td class="admisiones-id">
@@ -22,8 +27,68 @@
         {{ $admision->motivoConsulta?->nombre ?? '—' }}
     </td>
 
-    <td class="admisiones-area">
-        {{ $admision->area_derivada ?: 'Sin áreas derivadas' }}
+    <td>
+        <div class="admisiones-remission-list">
+            @forelse ($admision->remisiones as $remision)
+                <span class="admisiones-remission-value">{{ $remision->clinica?->especialidad ?? 'Clínica sin nombre' }}</span>
+            @empty
+                <span class="admisiones-remission-value admisiones-muted">Sin remisiones</span>
+            @endforelse
+        </div>
+    </td>
+
+    <td>
+        <div class="admisiones-remission-list">
+            @forelse ($admision->remisiones as $remision)
+                <span class="admisiones-remission-value">{{ $remision->docente?->nombre_completo ?? 'Sin asignar' }}</span>
+            @empty
+                <span class="admisiones-remission-value admisiones-muted">—</span>
+            @endforelse
+        </div>
+    </td>
+
+    <td>
+        <div class="admisiones-remission-list">
+            @forelse ($admision->remisiones as $remision)
+                <span class="admisiones-remission-value">{{ $remision->estudiante?->nombre_completo ?? 'Sin asignar' }}</span>
+            @empty
+                <span class="admisiones-remission-value admisiones-muted">—</span>
+            @endforelse
+        </div>
+    </td>
+
+    <td>
+        <div class="admisiones-remission-list">
+            @forelse ($admision->remisiones as $remision)
+                <span class="admisiones-remission-value">
+                    <span class="admisiones-remission-state" data-state="{{ $remision->estado }}">
+                        {{ $remision->estado === 'asignada' ? 'Asignada' : 'Pendiente' }}
+                    </span>
+                </span>
+            @empty
+                <span class="admisiones-remission-value admisiones-muted">—</span>
+            @endforelse
+        </div>
+    </td>
+
+    <td>
+        <div class="admisiones-remission-list">
+            @forelse ($admision->remisiones as $remision)
+                <span class="admisiones-remission-value">
+                    @if ($puedeAsignarRemisiones && $remision->estado === 'pendiente' && ($remision->historias_clinicas_count ?? 0) === 0)
+                        <a class="btn btn-sm btn-primary admisiones-assign-action" href="{{ route('remisiones.asignacion', $remision->id) }}">
+                            <x-icono nombre="asignar" /> Asignar atención
+                        </a>
+                    @elseif ($remision->estado === 'asignada')
+                        <span class="admisiones-muted">Atención asignada</span>
+                    @else
+                        <span class="admisiones-muted">No disponible</span>
+                    @endif
+                </span>
+            @empty
+                <span class="admisiones-remission-value admisiones-muted">—</span>
+            @endforelse
+        </div>
     </td>
 
     <td>
@@ -42,9 +107,9 @@
             <a class="admisiones-action" href="{{ route('admisiones.ficha-pdf', ['admision' => $admision->id, 'formato' => 'pdf']) }}" title="PDF de la ficha" aria-label="PDF de la ficha">
                 <x-icono nombre="pdf" /><span class="admisiones-sr-only">PDF de la ficha</span>
             </a>
-            <a class="admisiones-action" href="{{ route('admisiones.reporte-paciente', ['admision' => $admision->id, 'formato' => 'pdf']) }}" title="PDF del paciente" aria-label="PDF del paciente">
+            <!-- <a class="admisiones-action" href="{{ route('admisiones.reporte-paciente', ['admision' => $admision->id, 'formato' => 'pdf']) }}" title="PDF del paciente" aria-label="PDF del paciente">
                 <x-icono nombre="pdf" /><span class="admisiones-sr-only">PDF del paciente</span>
-            </a>
+            </a> -->
             <a class="admisiones-action" href="{{ route('admisiones.reporte-paciente', $admision->id) }}" target="_blank" rel="noopener" title="Reporte del paciente" aria-label="Reporte del paciente">
                 <x-icono nombre="reporte" /><span class="admisiones-sr-only">Reporte del paciente</span>
             </a>
@@ -70,7 +135,7 @@
 </tr>
 @empty
 <tr>
-    <td colspan="7">
+    <td colspan="11">
         <div class="empty-state">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
                 stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">

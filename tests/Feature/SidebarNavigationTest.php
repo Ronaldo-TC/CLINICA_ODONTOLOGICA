@@ -28,11 +28,12 @@ class SidebarNavigationTest extends TestCase
 
         $this->assertSame(['Dashboard', 'Seguridad', 'Clínicas', 'Asignar especialidades',
             'Tratamientos', 'Bitácoras', 'Pacientes', 'Admisiones',
-            'Remisiones', 'Pacientes remitidos', 'Historias clínicas', 'Atención y avances', 'Radiología',
+            'Pacientes remitidos', 'Historias clínicas', 'Atención y avances', 'Radiología',
             'Insumos', 'Solicitudes de insumos', 'Esterilización', 'Cajas'], array_column($menu, 'label'));
         $this->assertSame(['Usuarios', 'Roles y permisos'], array_column($menu[1]['children'], 'label'));
-        $this->assertSame(route('cajas.index'), $menu[16]['href']);
+        $this->assertSame(route('cajas.index'), $menu[15]['href']);
         $this->assertSame(1, count(array_filter($menu, fn (array $item): bool => $item['children'] !== [])));
+        $this->assertNotContains('Remisiones', array_column($menu, 'label'));
         $response->assertDontSee('data-nav-group-id="nav-group-atencion-clinica"', false)
             ->assertDontSee('data-nav-group-id="nav-group-administracion"', false);
     }

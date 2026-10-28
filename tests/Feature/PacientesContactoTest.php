@@ -120,6 +120,29 @@ class PacientesContactoTest extends TestCase
         $this->assertSame(1, Paciente::withTrashed()->where('ci', $paciente->ci)->count());
     }
 
+    public function test_detecta_y_restaura_un_paciente_solo_con_el_ci_conservando_su_historial(): void
+    {
+        $caso = $this->clinicalCase();
+        $paciente = $caso['admission']->paciente;
+        $paciente->delete();
+        $this->actingAs($this->clinicalUser('admin'));
+
+        $this->postJson(route('pacientes.verificar-restauracion'), ['ci' => $paciente->ci])
+            ->assertOk()
+            ->assertJsonPath('status', 'deleted');
+
+        $this->postJson(route('pacientes.restaurar'), ['ci' => $paciente->ci])
+            ->assertOk()
+            ->assertJsonPath('restored', true)
+            ->assertJsonPath('id', $paciente->id);
+
+        $this->assertDatabaseHas('pacientes', ['id' => $paciente->id, 'deleted_at' => null]);
+        $this->assertDatabaseHas('admisiones', [
+            'id' => $caso['admission']->id,
+            'paciente_id' => $paciente->id,
+        ]);
+    }
+
     public function test_los_campos_se_registran_en_pacientes_y_no_se_muestran_al_crear_admisiones(): void
     {
         $this->actingAs($this->clinicalUser('admin'));

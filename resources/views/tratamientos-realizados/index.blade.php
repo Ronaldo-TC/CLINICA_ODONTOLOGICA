@@ -110,6 +110,14 @@
                 </select>
             </div>
             @endif
+            <div class="form-group">
+                <label for="filtro-desde">Inicio desde</label>
+                <input type="date" id="filtro-desde" name="desde" value="{{ request('desde') }}" class="form-control">
+            </div>
+            <div class="form-group">
+                <label for="filtro-hasta">Inicio hasta</label>
+                <input type="date" id="filtro-hasta" name="hasta" value="{{ request('hasta') }}" class="form-control">
+            </div>
             <div class="form-group"><label>Filtros</label><div class="actions"><button class="btn btn-secondary" type="submit">Buscar</button><button class="btn btn-secondary" type="button" id="btnLimpiarFiltros">Limpiar</button></div></div>
         </form>
     </div>
@@ -225,10 +233,14 @@
     filtros.addEventListener('submit', evento => { evento.preventDefault(); cargarTabla(1); });
     document.getElementById('filtro-buscar').addEventListener('input', window.debounce(() => cargarTabla(1), 300));
     document.getElementById('filtro-estado').addEventListener('change', () => cargarTabla(1));
+    document.getElementById('filtro-desde').addEventListener('change', () => cargarTabla(1));
+    document.getElementById('filtro-hasta').addEventListener('change', () => cargarTabla(1));
     revisionFiltro?.addEventListener('change', () => cargarTabla(1));
     document.getElementById('btnLimpiarFiltros').addEventListener('click', () => {
         document.getElementById('filtro-buscar').value = '';
         document.getElementById('filtro-estado').value = '';
+        document.getElementById('filtro-desde').value = '';
+        document.getElementById('filtro-hasta').value = '';
         if (revisionFiltro) revisionFiltro.value = 'pendientes';
         cargarTabla(1);
     });

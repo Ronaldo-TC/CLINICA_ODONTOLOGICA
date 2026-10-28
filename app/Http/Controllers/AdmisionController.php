@@ -128,27 +128,40 @@ class AdmisionController extends Controller
        QUERIES
        ============================================================ */
 
-    protected function buildIndexQuery(Request $request)
+    protected function buildIndexQuery(Request $request): Builder
     {
-        return AccesoClinico::admisiones(Admision::query(), $request->user())
+        $query = AccesoClinico::admisiones(Admision::query(), $request->user())
             ->with([
                 'paciente:id,ci,nombre,apellido_paterno,apellido_materno',
                 'motivoConsulta:id,nombre',
                 'estudiante:id,nombre_completo',
                 'responsable:id,nombre_completo',
                 'registradoPor:id,nombre_completo',
-            ])
-            ->orderByDesc('id');
+                'remisiones' => fn (HasMany $query) => $query
+                    ->where('habilitado', true)
+                    ->with([
+                        'clinica:id,especialidad',
+                        'docente:id,nombre_completo',
+                        'estudiante:id,nombre_completo',
+                    ])
+                    ->withCount('historiasClinicas')
+                    ->orderBy('id'),
+            ]);
+
+        return $this->aplicarFiltrosListado($query, $request)->orderByDesc('id');
     }
 
-    protected function buildTablaQuery(Request $request)
+    protected function buildTablaQuery(Request $request): Builder
     {
-        $q = $this->buildIndexQuery($request);
+        return $this->buildIndexQuery($request);
+    }
 
+    private function aplicarFiltrosListado(Builder $query, Request $request): Builder
+    {
         if ($buscar = trim((string) $request->input('buscar'))) {
-            $q->where(function ($x) use ($buscar) {
-                $x->whereHas('paciente', function ($p) use ($buscar) {
-                    $p->where('nombre', 'like', "%{$buscar}%")
+            $query->where(function (Builder $admision) use ($buscar): void {
+                $admision->whereHas('paciente', function (Builder $paciente) use ($buscar): void {
+                    $paciente->where('nombre', 'like', "%{$buscar}%")
                         ->orWhere('apellido_paterno', 'like', "%{$buscar}%")
                         ->orWhere('apellido_materno', 'like', "%{$buscar}%")
                         ->orWhere('ci', 'like', "%{$buscar}%");
@@ -156,15 +169,30 @@ class AdmisionController extends Controller
             });
         }
 
+        $filtraRemision = $request->filled('clinica_id')
+            || $request->filled('docente_id')
+            || $request->filled('estudiante_id')
+            || in_array($request->input('estado'), ['pendiente', 'asignada'], true);
+
+        if ($filtraRemision) {
+            $query->whereHas('remisiones', function (Builder $remision) use ($request): void {
+                $remision->where('habilitado', true)
+                    ->when($request->filled('clinica_id'), fn (Builder $q) => $q->where('clinica_id', $request->integer('clinica_id')))
+                    ->when($request->filled('docente_id'), fn (Builder $q) => $q->where('docente_id', $request->integer('docente_id')))
+                    ->when($request->filled('estudiante_id'), fn (Builder $q) => $q->where('estudiante_id', $request->integer('estudiante_id')))
+                    ->when(in_array($request->input('estado'), ['pendiente', 'asignada'], true), fn (Builder $q) => $q->where('estado', $request->input('estado')));
+            });
+        }
+
         if ($desde = $request->input('desde')) {
-            $q->whereDate('created_at', '>=', $desde);
+            $query->whereDate('created_at', '>=', $desde);
         }
 
         if ($hasta = $request->input('hasta')) {
-            $q->whereDate('created_at', '<=', $hasta);
+            $query->whereDate('created_at', '<=', $hasta);
         }
 
-        return $q;
+        return $query;
     }
 
     /* ============================================================
@@ -173,7 +201,17 @@ class AdmisionController extends Controller
 
     protected function extraIndexData(Request $request): array
     {
-        return [];
+        return [
+            'clinicasFiltro' => Clinica::orderBy('especialidad')->get(['id', 'especialidad']),
+            'docentesFiltro' => Usuario::where('habilitado', true)
+                ->whereHas('roles', fn (Builder $query) => $query->whereIn('name', ['docente', 'jefe-catedra']))
+                ->orderBy('nombre_completo')
+                ->get(['id', 'nombre_completo']),
+            'estudiantesFiltro' => Usuario::where('habilitado', true)
+                ->whereHas('roles', fn (Builder $query) => $query->whereIn('name', ['estudiante', 'interno']))
+                ->orderBy('nombre_completo')
+                ->get(['id', 'nombre_completo']),
+        ];
     }
 
     protected function extraDatosData($model): array

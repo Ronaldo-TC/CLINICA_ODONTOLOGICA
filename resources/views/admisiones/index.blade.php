@@ -92,7 +92,7 @@
         <div class="admisiones-filter-heading">
             <div>
                 <strong>Filtrar registros</strong>
-                <span>Encuentra una admisión por paciente, gestión o fecha.</span>
+                <span>Selecciona los criterios que también se aplicarán al PDF.</span>
             </div>
             <button type="button" class="btn btn-secondary btn-sm" id="btnLimpiarFiltros">
                 Limpiar filtros
@@ -108,19 +108,58 @@
                         <path d="m20 20-4-4" />
                     </svg>
                 </span>
-                <input type="search" id="filtro-buscar" class="form-control"
+                <input type="search" id="filtro-buscar" name="buscar" value="{{ request('buscar') }}" class="form-control"
                     placeholder="Nombre, CI o motivo de consulta"
                     autocomplete="off">
             </div>
 
             <div class="form-group">
+                <label for="filtro-clinica">Clínica destino</label>
+                <select id="filtro-clinica" name="clinica_id" class="form-control">
+                    <option value="">Todas las clínicas</option>
+                    @foreach ($clinicasFiltro as $clinica)
+                        <option value="{{ $clinica->id }}" @selected((string) request('clinica_id') === (string) $clinica->id)>{{ $clinica->especialidad }}</option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="filtro-docente">Docente</label>
+                <select id="filtro-docente" name="docente_id" class="form-control">
+                    <option value="">Todos los docentes</option>
+                    @foreach ($docentesFiltro as $docente)
+                        <option value="{{ $docente->id }}" @selected((string) request('docente_id') === (string) $docente->id)>{{ $docente->nombre_completo }}</option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="filtro-estudiante">Estudiante</label>
+                <select id="filtro-estudiante" name="estudiante_id" class="form-control">
+                    <option value="">Todos los estudiantes</option>
+                    @foreach ($estudiantesFiltro as $estudiante)
+                        <option value="{{ $estudiante->id }}" @selected((string) request('estudiante_id') === (string) $estudiante->id)>{{ $estudiante->nombre_completo }}</option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="filtro-estado">Estado de remisión</label>
+                <select id="filtro-estado" name="estado" class="form-control">
+                    <option value="">Todos los estados</option>
+                    <option value="pendiente" @selected(request('estado') === 'pendiente')>Pendiente</option>
+                    <option value="asignada" @selected(request('estado') === 'asignada')>Asignada</option>
+                </select>
+            </div>
+
+            <div class="form-group">
                 <label for="filtro-desde">Desde</label>
-                <input type="date" id="filtro-desde" class="form-control">
+                <input type="date" id="filtro-desde" name="desde" value="{{ request('desde') }}" class="form-control">
             </div>
 
             <div class="form-group">
                 <label for="filtro-hasta">Hasta</label>
-                <input type="date" id="filtro-hasta" class="form-control">
+                <input type="date" id="filtro-hasta" name="hasta" value="{{ request('hasta') }}" class="form-control">
             </div>
         </div>
     </div>
@@ -132,7 +171,11 @@
                     <th>#</th>
                     <th>Paciente</th>
                     <th>Motivo</th>
-                    <th>Áreas derivadas</th>
+                    <th>Remisión</th>
+                    <th>Docente</th>
+                    <th>Estudiante</th>
+                    <th>Estado</th>
+                    <th>Atención</th>
                     <th>Registrado por</th>
                     <th>Fecha</th>
                     <th>Acciones</th>
@@ -290,9 +333,13 @@
 
     .admisiones-filter-grid {
         display: grid;
-        grid-template-columns: minmax(260px, 1.6fr) minmax(180px, 1fr) minmax(145px, .7fr) minmax(145px, .7fr);
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
         gap: 12px;
         align-items: end;
+    }
+
+    .admisiones-search-field {
+        grid-column: span 2;
     }
 
     .admisiones-filter-grid .form-group {
@@ -325,7 +372,7 @@
     }
 
     .admisiones-table {
-        min-width: 1040px;
+        min-width: 1580px;
     }
 
     .admisiones-table th:last-child,
@@ -390,6 +437,42 @@
     .admisiones-area {
         max-width: 190px;
         line-height: 1.45;
+    }
+
+    .admisiones-remission-list {
+        display: grid;
+        min-width: 145px;
+        gap: 6px;
+    }
+
+    .admisiones-remission-value {
+        display: flex;
+        min-height: 32px;
+        align-items: center;
+        line-height: 1.35;
+    }
+
+    .admisiones-remission-state {
+        display: inline-flex;
+        align-items: center;
+        padding: 4px 7px;
+        border: 1px solid var(--warning-border);
+        border-radius: 999px;
+        background: var(--warning-bg);
+        color: var(--warning);
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+    .admisiones-remission-state[data-state="asignada"] {
+        border-color: var(--success-border);
+        background: var(--success-bg);
+        color: var(--success);
+    }
+
+    .admisiones-assign-action {
+        min-height: 32px;
+        white-space: nowrap;
     }
 
     .admisiones-row-actions {
@@ -605,6 +688,10 @@
             grid-template-columns: 1fr;
         }
 
+        .admisiones-search-field {
+            grid-column: auto;
+        }
+
         .admision-odontograma-preview {
             width: min(100%, 250px);
         }
@@ -661,6 +748,10 @@
         const $totalLabel = document.getElementById('crud-total-label');
 
         const $filtroBuscar = document.getElementById('filtro-buscar');
+        const $filtroClinica = document.getElementById('filtro-clinica');
+        const $filtroDocente = document.getElementById('filtro-docente');
+        const $filtroEstudiante = document.getElementById('filtro-estudiante');
+        const $filtroEstado = document.getElementById('filtro-estado');
         const $filtroDesde = document.getElementById('filtro-desde');
         const $filtroHasta = document.getElementById('filtro-hasta');
         const $btnLimpiar = document.getElementById('btnLimpiarFiltros');
@@ -725,6 +816,10 @@
 
             const params = new URLSearchParams();
             if ($filtroBuscar?.value.trim()) params.set('buscar', $filtroBuscar.value.trim());
+            if ($filtroClinica?.value) params.set('clinica_id', $filtroClinica.value);
+            if ($filtroDocente?.value) params.set('docente_id', $filtroDocente.value);
+            if ($filtroEstudiante?.value) params.set('estudiante_id', $filtroEstudiante.value);
+            if ($filtroEstado?.value) params.set('estado', $filtroEstado.value);
             if ($filtroDesde?.value) params.set('desde', $filtroDesde.value);
             if ($filtroHasta?.value) params.set('hasta', $filtroHasta.value);
             if (page > 1) params.set('page', page);
@@ -749,7 +844,7 @@
             } catch (err) {
                 console.error('[Admisiones] Error:', err);
                 $tbody.innerHTML = `
-                <tr><td colspan="7">
+                <tr><td colspan="11">
                     <div class="empty-state"><p>Error al cargar admisiones.</p></div>
                 </td></tr>`;
                 setStatus('error', 'Error al cargar');
@@ -763,11 +858,18 @@
             clearTimeout(debounceTimer);
             debounceTimer = setTimeout(() => cargarTabla(1), 300);
         });
+        [$filtroClinica, $filtroDocente, $filtroEstudiante, $filtroEstado].forEach((control) => {
+            control?.addEventListener('change', () => cargarTabla(1));
+        });
         $filtroDesde?.addEventListener('change', () => cargarTabla(1));
         $filtroHasta?.addEventListener('change', () => cargarTabla(1));
 
         $btnLimpiar?.addEventListener('click', () => {
             $filtroBuscar.value = '';
+            $filtroClinica.value = '';
+            $filtroDocente.value = '';
+            $filtroEstudiante.value = '';
+            $filtroEstado.value = '';
             $filtroDesde.value = '';
             $filtroHasta.value = '';
             cargarTabla(1);

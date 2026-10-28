@@ -38,6 +38,8 @@ test('el reporte recoge los filtros vigentes y conserva el estado cero', () => {
         'filtro-buscar': control('  Mamani & López  '),
         'filtro-clinica': control('3'),
         'filtro-periodo': control('2'),
+        'filtro-docente': control('8'),
+        'filtro-estudiante': control('13'),
         'filtro-estado': control('0'),
         'filtro-desde': control('2026-10-01'),
         'filtro-hasta': control('2026-10-05'),
@@ -51,6 +53,7 @@ test('el reporte recoge los filtros vigentes y conserva el estado cero', () => {
     assert.equal(destino.origin, 'https://clinica.test');
     assert.deepEqual(Object.fromEntries(destino.searchParams), {
         buscar: 'Mamani & López', clinica_id: '3', periodo_id: '2', estado: '0',
+        docente_id: '8', estudiante_id: '13',
         desde: '2026-10-01', hasta: '2026-10-05', tipo_pago: 'efectivo', stock_bajo: '1',
     });
 });

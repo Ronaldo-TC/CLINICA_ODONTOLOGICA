@@ -86,6 +86,14 @@ class CajaController extends Controller
             $q->where('habilitada', (int) $estado);
         }
 
+        if ($desde = $request->input('desde')) {
+            $q->whereDate('cajas.created_at', '>=', $desde);
+        }
+
+        if ($hasta = $request->input('hasta')) {
+            $q->whereDate('cajas.created_at', '<=', $hasta);
+        }
+
         return $q;
     }
 

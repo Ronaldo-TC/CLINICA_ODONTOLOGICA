@@ -265,6 +265,14 @@ class HistoriaController extends Controller
             }
         }
 
+        if ($desde = $request->input('desde')) {
+            $query->whereDate('historias_clinicas.created_at', '>=', $desde);
+        }
+
+        if ($hasta = $request->input('hasta')) {
+            $query->whereDate('historias_clinicas.created_at', '<=', $hasta);
+        }
+
         return $query;
     }
 

@@ -93,12 +93,12 @@
 
             <div class="form-group">
                 <label>Desde</label>
-                <input type="date" id="filtro-desde" class="form-control">
+                <input type="date" id="filtro-desde" value="{{ request('desde') }}" class="form-control">
             </div>
 
             <div class="form-group">
                 <label>Hasta</label>
-                <input type="date" id="filtro-hasta" class="form-control">
+                <input type="date" id="filtro-hasta" value="{{ request('hasta') }}" class="form-control">
             </div>
 
             <div class="form-group">
