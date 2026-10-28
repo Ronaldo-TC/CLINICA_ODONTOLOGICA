@@ -120,6 +120,10 @@ Route::middleware(['auth.session'])->group(function () {
             Route::get('/{paciente}', 'show')->name('show');
         });
 
+        Route::post('/{paciente}/solicitudes-radiologicas', [SolicitudRadiologicaController::class, 'storeDesdePacientes'])
+            ->middleware('permission:admisiones.crear|admisiones.gestionar')
+            ->name('solicitudes-radiologicas.store');
+
         Route::middleware('permission:pacientes.crear|pacientes.gestionar')->group(function () {
             Route::post('/', 'store')->name('store');
         });
@@ -467,8 +471,8 @@ Route::middleware(['auth.session'])->group(function () {
        RADIOLOGÍA
        ============================================================ */
     Route::prefix('radiologia')->name('radiologia.')->controller(RadiologiaController::class)->group(function () {
-        Route::get('/{radiologia}/visor', 'visor')->middleware('permission:radiologias.ver|radiologias.gestionar')->name('visor');
-        Route::get('/{radiologia}/archivos/{archivo}', 'archivo')->middleware('permission:radiologias.ver|radiologias.gestionar')->name('archivos.ver');
+        Route::get('/{radiologia}/visor', 'visor')->middleware('permission:radiologias.ver|radiologias.gestionar|admisiones.ver|admisiones.gestionar')->name('visor');
+        Route::get('/{radiologia}/archivos/{archivo}', 'archivo')->middleware('permission:radiologias.ver|radiologias.gestionar|admisiones.ver|admisiones.gestionar')->name('archivos.ver');
         Route::post('/{radiologia}/archivos', 'guardarArchivos')->middleware('permission:radiologias.editar|radiologias.gestionar')->name('archivos.store');
 
         Route::middleware('permission:radiologias.ver|radiologias.gestionar')->group(function () {

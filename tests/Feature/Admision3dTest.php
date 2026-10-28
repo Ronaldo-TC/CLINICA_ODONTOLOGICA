@@ -55,6 +55,9 @@ class Admision3dTest extends TestCase
             ->assertViewHas('odontograma3d', false)
             ->assertSee('id="adm-odontograma-tab-2d"', false)
             ->assertSee('id="adm-odontograma-tab-3d"', false)
+            ->assertSee('id="adm-odontograma-tab-radiologia"', false)
+            ->assertSee('id="admision-radiologia-visor"', false)
+            ->assertSee('Estudios radiológicos del paciente')
             ->assertSee('id="adm-odontograma"', false)
             ->assertSee('id="adm-3d-canvas"', false)
             ->assertSee('id="adm-odontograma-vista-3d"', false);

@@ -6943,15 +6943,19 @@
     @stack('styles')
 </head>
 
-<body>
+<body @class(['layout-embedded' => $embeddedLayout ?? false])>
     <div class="app">
+        @unless($embeddedLayout ?? false)
         @include('layouts.partials.sidebar')
 
         {{-- Mantener el fondo dentro del contexto de apilamiento del sidebar. --}}
         <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
+        @endunless
 
         <div class="main-wrapper">
+            @unless($embeddedLayout ?? false)
             @include('layouts.partials.topbar')
+            @endunless
 
             <main class="content">
                 {{-- Mensajes flash --}}
@@ -7008,9 +7012,11 @@
                 @yield('content')
             </main>
 
+            @unless($embeddedLayout ?? false)
             <footer class="system-footer">
                 &copy; {{ date('Y') }} Universidad Pública de El Alto - UTIC | Todos los derechos reservados | Desarrollado por Ronaldo TC
             </footer>
+            @endunless
         </div>
 
     </div>

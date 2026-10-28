@@ -209,8 +209,14 @@ $vistaOdontogramaInicial = ($odontograma3d ?? false) ? '3d' : '2d';
                     <span aria-hidden="true">3D</span>
                     Vista 3D
                 </button>
+                <button type="button" id="adm-odontograma-tab-radiologia" class="admision-view-tab"
+                    role="tab" aria-controls="adm-odontograma-vista-radiologia"
+                    aria-selected="false" tabindex="-1" data-admision-odontograma-vista="radiologia">
+                    <span aria-hidden="true">RX</span>
+                    Radiología
+                </button>
             </div>
-            <p class="admision-view-help">Puede alternar entre ambas vistas; las marcas realizadas se conservan en el mismo odontograma.</p>
+            <p class="admision-view-help">Puede alternar entre las tres vistas; las marcas de las piezas se conservan en el mismo odontograma.</p>
 
             <div id="adm-odontograma-vista-2d" class="admision-view-panel" role="tabpanel"
                 aria-labelledby="adm-odontograma-tab-2d" @if($vistaOdontogramaInicial !== '2d') hidden @endif>
@@ -219,6 +225,18 @@ $vistaOdontogramaInicial = ($odontograma3d ?? false) ? '3d' : '2d';
             <div id="adm-odontograma-vista-3d" class="admision-view-panel" role="tabpanel"
                 aria-labelledby="adm-odontograma-tab-3d" @if($vistaOdontogramaInicial !== '3d') hidden @endif>
                 @include('admisiones.partials.odontograma-3d')
+            </div>
+            <div id="adm-odontograma-vista-radiologia" class="admision-view-panel" role="tabpanel"
+                aria-labelledby="adm-odontograma-tab-radiologia" hidden>
+                <div class="admision-radiologia-layout">
+                    <section class="admision-radiologia-estudios" aria-labelledby="admision-radiologia-titulo">
+                        <h3 id="admision-radiologia-titulo">Estudios radiológicos del paciente</h3>
+                        <p id="admision-radiologia-ayuda">Seleccione un paciente para consultar sus radiografías.</p>
+                        <div id="admision-radiologia-lista" aria-live="polite"></div>
+                    </section>
+                    <iframe id="admision-radiologia-visor" title="Visor del estudio radiológico"
+                        src="about:blank" loading="lazy" hidden></iframe>
+                </div>
             </div>
             <div class="form-group" style="margin-top:18px;">
                 <label for="adm-odontograma-observaciones">Observaciones del odontograma</label>
@@ -298,7 +316,7 @@ $vistaOdontogramaInicial = ($odontograma3d ?? false) ? '3d' : '2d';
 <style>
     .admision-view-switcher {
         display: inline-grid;
-        grid-template-columns: repeat(2, minmax(120px, 1fr));
+        grid-template-columns: repeat(3, minmax(120px, 1fr));
         gap: 4px;
         padding: 4px;
         border: 1px solid var(--line);
@@ -356,11 +374,64 @@ $vistaOdontogramaInicial = ($odontograma3d ?? false) ? '3d' : '2d';
         display: none;
     }
 
+    .admision-radiologia-layout {
+        display: block;
+    }
+
+    .admision-radiologia-estudios h3 {
+        margin: 0 0 8px;
+        font-size: 15px;
+    }
+
+    .admision-radiologia-estudios > p {
+        color: var(--muted);
+        font-size: 12px;
+    }
+
+    #admision-radiologia-lista {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+        gap: 10px;
+        margin-top: 12px;
+    }
+
+    .admision-radiologia-estudio {
+        display: grid;
+        gap: 8px;
+        margin-top: 0;
+        padding: 12px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--surface);
+    }
+
+    .admision-radiologia-estudio p {
+        font-size: 12px;
+        overflow-wrap: anywhere;
+    }
+
+    #admision-radiologia-visor {
+        width: 100%;
+        min-height: 820px;
+        margin-top: 16px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: var(--surface);
+    }
+
+    #admision-radiologia-visor[hidden] {
+        display: none;
+    }
+
     @media (max-width: 520px) {
         .admision-view-switcher {
             display: grid;
             width: 100%;
-            grid-template-columns: 1fr 1fr;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+
+        #admision-radiologia-visor {
+            min-height: 680px;
         }
     }
 </style>
@@ -380,7 +451,7 @@ $vistaOdontogramaInicial = ($odontograma3d ?? false) ? '3d' : '2d';
             boton.tabIndex = activo ? 0 : -1;
         });
 
-        ['2d', '3d'].forEach((tipo) => {
+        ['2d', '3d', 'radiologia'].forEach((tipo) => {
             const panel = document.getElementById(`adm-odontograma-vista-${tipo}`);
             if (panel) panel.hidden = tipo !== vista;
         });
@@ -394,7 +465,12 @@ $vistaOdontogramaInicial = ($odontograma3d ?? false) ? '3d' : '2d';
         boton.addEventListener('keydown', (evento) => {
             if (!['ArrowLeft', 'ArrowRight'].includes(evento.key)) return;
             evento.preventDefault();
-            cambiarVistaOdontograma(boton.dataset.admisionOdontogramaVista === '2d' ? '3d' : '2d', true);
+            const vistas = ['2d', '3d', 'radiologia'];
+            const indice = vistas.indexOf(boton.dataset.admisionOdontogramaVista);
+            const siguiente = evento.key === 'ArrowRight'
+                ? (indice + 1) % vistas.length
+                : (indice - 1 + vistas.length) % vistas.length;
+            cambiarVistaOdontograma(vistas[siguiente], true);
         });
     });
 

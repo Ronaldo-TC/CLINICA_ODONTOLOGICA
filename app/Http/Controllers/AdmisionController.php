@@ -4,11 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\HasCrudAjax;
 use App\Models\Admision;
+use App\Models\Archivo;
 use App\Models\Bitacora;
 use App\Models\Clinica;
 use App\Models\HistoriaClinica;
 use App\Models\MotivoConsulta;
 use App\Models\Paciente;
+use App\Models\Radiologia;
 use App\Models\Remision;
 use App\Models\Tratamiento;
 use App\Models\Usuario;
@@ -17,6 +19,7 @@ use App\Services\ReportePaciente;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -620,6 +623,30 @@ class AdmisionController extends Controller
                 ->orderByDesc('id')
                 ->first(['id'])
             : null;
+        $estudiosRadiologicos = AccesoClinico::radiologias(Radiologia::query(), $request->user())
+            ->where('paciente_id', $paciente->id)
+            ->with([
+                'clinica:id,especialidad',
+                'archivos' => fn (HasMany $query): HasMany => $query
+                    ->orderBy('id')
+                    ->select(['id', 'radiologia_id', 'nombre_original', 'extension']),
+            ])
+            ->orderByDesc('fecha_toma')
+            ->orderByDesc('id')
+            ->get(['id', 'descripcion', 'estado', 'clinica_id', 'fecha_toma'])
+            ->map(fn (Radiologia $estudio): array => [
+                'id' => $estudio->id,
+                'descripcion' => $estudio->descripcion,
+                'estado' => $estudio->estado,
+                'clinica' => $estudio->clinica?->especialidad,
+                'fecha_toma' => $estudio->fecha_toma?->format('d/m/Y H:i'),
+                'visor_url' => route('radiologia.visor', ['radiologia' => $estudio->id, 'modo_admision' => 1]),
+                'archivos' => $estudio->archivos->map(fn (Archivo $archivo): array => [
+                    'id' => $archivo->id,
+                    'nombre' => $archivo->nombre_original,
+                    'extension' => $archivo->extension,
+                ])->values(),
+            ])->values();
 
         return response()->json([
             'id' => $paciente->id,
@@ -633,6 +660,7 @@ class AdmisionController extends Controller
             'edad' => $paciente->edad,
             ...$paciente->only(Paciente::CAMPOS_CONTACTO),
             'historia_clinica' => $historiaClinica ? ['id' => $historiaClinica->id] : null,
+            'estudios_radiologicos' => $estudiosRadiologicos,
             'admision_anterior' => $admisionAnterior ? [
                 'id' => $admisionAnterior->id,
                 'fecha_admision' => $admisionAnterior->fecha_admision?->format('Y-m-d') ?? $admisionAnterior->created_at?->format('Y-m-d'),

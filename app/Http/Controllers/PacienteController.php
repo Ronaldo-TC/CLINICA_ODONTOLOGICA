@@ -52,6 +52,11 @@ class PacienteController extends Controller
                 'admisiones' => fn (Builder $query) => AccesoClinico::admisiones($query, $request->user()),
                 'historiasClinicas' => fn (Builder $query) => AccesoClinico::historias($query, $request->user()),
             ])
+            ->with([
+                'ultimaSolicitudRadiologicaDirecta.recibos:id,solicitud_radiologica_id,cancelado,habilitada',
+                'ultimaSolicitudRadiologicaDirecta.estudio:id,solicitud_radiologica_id,estado',
+                'ultimaSolicitudRadiologicaDirecta.estudio.archivos:id,radiologia_id',
+            ])
             ->orderByDesc('id');
     }
 

@@ -28,8 +28,8 @@
 <div class="card" style="margin-bottom:20px;">
     <div class="card-header"><h2>Estudios radiológicos autorizados · pendientes de pago</h2></div>
     <div class="card-body">
-        <label for="buscar-pago-radiologico">Buscar por CI de estudiante o número de ficha</label>
-        <input id="buscar-pago-radiologico" type="search" class="form-control" placeholder="CI del estudiante/interno o ficha">
+        <label for="buscar-pago-radiologico">Buscar por paciente, CI, estudiante o ficha</label>
+        <input id="buscar-pago-radiologico" type="search" class="form-control" placeholder="Paciente, CI, estudiante o ficha">
     </div>
     <div class="table-wrap"><table>
         <thead><tr><th>Paciente / ficha</th><th>Estudiante</th><th>Clínica</th><th>Concepto exacto</th><th>Costo</th><th>Pagado</th><th>Saldo</th><th>Registrar pago</th></tr></thead>
@@ -37,18 +37,21 @@
         @foreach($solicitudesRadiologicas as $solicitud)
             @php($pagoRadiologico = $solicitud->resumenPago())
             <tr data-pago-radiologico-row>
-                <td>{{ $solicitud->paciente?->nombre_completo }}<br><small>Ficha #{{ $solicitud->historiaClinica?->admision_id }} · CI {{ $solicitud->paciente?->ci }}</small></td>
-                <td>{{ $solicitud->historiaClinica?->estudiante?->nombre_completo }}<br><small>CI {{ $solicitud->historiaClinica?->estudiante?->ci }}</small></td>
+                <td>{{ $solicitud->paciente?->nombre_completo }}<br><small>@if($solicitud->historia_clinica_id) Ficha #{{ $solicitud->historiaClinica?->admision_id }} · @else Solicitud directa de Admisión · @endif CI {{ $solicitud->paciente?->ci }}</small></td>
+                <td>@if($solicitud->historia_clinica_id){{ $solicitud->historiaClinica?->estudiante?->nombre_completo }}<br><small>CI {{ $solicitud->historiaClinica?->estudiante?->ci }}</small>@else Sin aprobación docente @endif</td>
                 <td>{{ $solicitud->clinica?->especialidad }}</td>
                 <td>{{ $solicitud->descripcion }}</td>
-                <td>{{ number_format($pagoRadiologico['autorizado'], 2) }} Bs</td>
+                <td>{{ $solicitud->costo_autorizado === null ? 'Por definir en Caja' : number_format($pagoRadiologico['autorizado'], 2).' Bs' }}</td>
                 <td>{{ number_format($pagoRadiologico['pagado'], 2) }} Bs</td>
-                <td>{{ number_format($pagoRadiologico['saldo'], 2) }} Bs</td>
+                <td>{{ $solicitud->costo_autorizado === null ? 'Por definir en Caja' : number_format($pagoRadiologico['saldo'], 2).' Bs' }}</td>
                 <td>
                     @canany(['cajas.crear', 'cajas.gestionar'])
                     <form action="{{ route('cajas.solicitudes-radiologicas.pago', $solicitud) }}" method="POST" class="actions">
                         @csrf
-                        <input aria-label="Monto a pagar" name="monto" type="number" min="0.01" max="{{ $pagoRadiologico['saldo'] }}" step="0.01" required placeholder="Monto" class="form-control">
+                        @if($solicitud->costo_autorizado === null)
+                        <input aria-label="Costo total autorizado por Caja" name="costo_autorizado" type="number" min="0.01" max="99999999.99" step="0.01" required placeholder="Definir costo" class="form-control">
+                        @endif
+                        <input aria-label="Monto a pagar" name="monto" type="number" min="0.01" max="{{ $solicitud->costo_autorizado === null ? '99999999.99' : $pagoRadiologico['saldo'] }}" step="0.01" required placeholder="Monto a pagar" class="form-control">
                         <select aria-label="Tipo de pago" name="tipo_pago" class="form-control">
                             <option value="Efectivo">Efectivo</option><option value="Transferencia">Transferencia</option><option value="Tarjeta">Tarjeta</option><option value="QR">QR</option>
                         </select>

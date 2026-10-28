@@ -442,7 +442,7 @@ class SolicitudInsumoService
             return $solicitud;
         });
         NotificacionService::aRol(['jefatura-clinicas', 'director'], 'reposicion_creada', 'Reposición #'.$solicitud->id.' solicitada',
-            'Pendiente de validación por Jefatura y posterior aprobación de Dirección.', route('insumos.reposiciones'));
+            'Pendiente de validación por Jefatura y posterior aprobación de Dirección.', $this->reposicionesUrl());
 
         return $solicitud;
     }
@@ -457,20 +457,20 @@ class SolicitudInsumoService
                 $this->requireState($solicitud, ['pendiente']);
                 $solicitud->update(['estado' => 'autorizado', 'jefatura_aprobado_por' => $actor->id, 'fecha_aprobacion_jefatura' => now()]);
                 NotificacionService::aRol('director', 'reposicion_autorizada', 'Reposición #'.$solicitud->id.' validada por Jefatura',
-                    'Revise y autorice el abastecimiento.', route('insumos.reposiciones'));
+                    'Revise y autorice el abastecimiento.', $this->reposicionesUrl());
             } elseif ($accion === 'director') {
                 abort_unless($actor->hasAnyRole(['director', 'admin']), 403);
                 $this->requireState($solicitud, ['autorizado']);
                 abort_if((int) $solicitud->jefatura_aprobado_por === $actor->id, 403, 'Las dos aprobaciones requieren responsables distintos.');
                 $solicitud->update(['estado' => 'aprobado', 'aprobado_por' => $actor->id, 'fecha_aprobacion' => now()]);
                 NotificacionService::a($solicitud->usuario_id, 'reposicion_aprobada', 'Reposición #'.$solicitud->id.' aprobada',
-                    'Registre la recepción cuando llegue el material.', route('insumos.reposiciones'));
+                    'Registre la recepción cuando llegue el material.', $this->reposicionesUrl());
             } elseif ($accion === 'rechazar') {
                 abort_unless($actor->hasAnyRole(['jefatura-clinicas', 'director', 'admin']), 403);
                 $this->requireState($solicitud, ['pendiente', 'autorizado']);
                 $data = Validator::make($input, ['motivo' => ['required', 'string', 'min:5', 'max:2000']])->validate();
                 $solicitud->update(['estado' => 'rechazado', 'rechazado_por' => $actor->id, 'fecha_rechazo' => now(), 'motivo_rechazo' => $data['motivo']]);
-                NotificacionService::a($solicitud->usuario_id, 'reposicion_rechazada', 'Reposición #'.$solicitud->id.' rechazada', $data['motivo'], route('insumos.reposiciones'));
+                NotificacionService::a($solicitud->usuario_id, 'reposicion_rechazada', 'Reposición #'.$solicitud->id.' rechazada', $data['motivo'], $this->reposicionesUrl());
             } elseif ($accion === 'recibir') {
                 abort_unless($actor->hasAnyRole(['insumos', 'director', 'admin']), 403);
                 $this->requireState($solicitud, ['aprobado', 'parcial']);
@@ -499,13 +499,18 @@ class SolicitudInsumoService
                 $completa = $detalles->every(fn (InsumoSolicitadoDetalle $detalle): bool => $this->cents($detalle->pendiente) === 0);
                 $solicitud->update(['estado' => $completa ? 'recibido' : 'parcial', 'recibido_por' => $actor->id, 'fecha_recepcion' => now()]);
                 NotificacionService::aRol(['jefatura-clinicas', 'director'], 'reposicion_recibida', 'Recepción registrada para reposición #'.$solicitud->id,
-                    $completa ? 'Material recibido completamente.' : 'Recepción parcial; quedan materiales pendientes.', route('insumos.reposiciones'));
+                    $completa ? 'Material recibido completamente.' : 'Recepción parcial; quedan materiales pendientes.', $this->reposicionesUrl());
             } else {
                 abort(404);
             }
 
             return $solicitud;
         });
+    }
+
+    private function reposicionesUrl(): string
+    {
+        return route('insumos.index').'#reposiciones';
     }
 
     /** @param array<int, string> $states */

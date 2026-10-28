@@ -48,13 +48,7 @@ class InsumoController extends Controller
 
     public function reposiciones(Request $request): View
     {
-        return view('insumos.reposiciones', [
-            'registros' => $this->consultaReposiciones($request)->paginate(15)->withQueryString(),
-            'insumos' => Insumo::with('clinica')
-                ->whereColumn('cantidad_numerica', '<=', 'stock_minimo')
-                ->orderBy('nombre')
-                ->get(),
-        ]);
+        return $this->index($request);
     }
 
     public function tablaReposiciones(Request $request): JsonResponse
@@ -132,7 +126,7 @@ class InsumoController extends Controller
 
     protected function extraIndexData(Request $request): array
     {
-        return [
+        $data = [
             'clinicas' => Clinica::orderBy('especialidad')->get(['id', 'especialidad', 'modulo']),
             'stats' => [
                 'total' => Insumo::count(),
@@ -140,6 +134,23 @@ class InsumoController extends Controller
                 'agotados' => Insumo::where('cantidad_numerica', '<=', 0)->count(),
             ],
         ];
+
+        if ($request->user()->hasAnyRole(['insumos', 'jefatura-clinicas', 'director', 'admin'])) {
+            $data['reposiciones'] = $this->consultaReposiciones($request)
+                ->paginate(10, ['*'], 'reposiciones_page')
+                ->withQueryString();
+            $data['insumosReposicion'] = Insumo::query()
+                ->with('clinica:id,especialidad')
+                ->whereColumn('cantidad_numerica', '<=', 'stock_minimo')
+                ->whereDoesntHave('detalles.solicitud', function (Builder $query): void {
+                    $query->where('tipo_solicitud', 'reposicion')
+                        ->whereIn('estado', ['pendiente', 'autorizado', 'aprobado', 'parcial']);
+                })
+                ->orderBy('nombre')
+                ->get(['id', 'nombre', 'cantidad', 'cantidad_numerica', 'stock_minimo', 'clinica_id']);
+        }
+
+        return $data;
     }
 
     protected function extraDatosData(Model $model): array

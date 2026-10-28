@@ -68,6 +68,7 @@ function formularioDOM({ solicitar, pacienteInicialId = '', ...configuracion } =
         'adm-paciente-buscar', 'adm-paciente-id', 'wrapPaciente', 'dropdownPaciente', 'datosPacienteResumen',
         'datosPacienteNombre', 'datosPacienteMeta', 'datosPacienteOrigen', 'datosPacienteFicha', 'datosPacienteReporte',
         'datosPacienteHistoria',
+        'admision-radiologia-lista', 'admision-radiologia-ayuda', 'admision-radiologia-visor',
         'cargaPacienteEstado', 'cargaPacienteMensaje', 'btnReintentarPaciente', 'btnGuardarAdmision', 'formAdmisionError', 'formAdmisionErrorText',
     ];
     const elementos = new Map(ids.map(id => [id, new Elemento()]));
@@ -329,6 +330,27 @@ test('el formulario inicial precarga controles, motivo anterior y odontograma si
     assert.equal(pagina.elementos.get('datosPacienteHistoria').href, '/historias/33');
     assert.equal(pagina.elementos.get('btnGuardarAdmision').disabled, false);
     assert.equal(pagina.peticiones[0].opciones.credentials, 'same-origin');
+});
+
+test('el formulario permite consultar estudios realizados con imágenes aunque su estado sea realizado', async () => {
+    const pagina = formularioDOM({ pacienteInicialId: '1', solicitar: async () => ({ ok: true, json: async () => ({
+        id: 1,
+        estudios_radiologicos: [
+            { estado: 'realizado', visor_url: '/radiologias/1/visor?modo_admision=1', archivos: [{ id: 1 }] },
+            { estado: 'pagado', visor_url: '/radiologias/2/visor?modo_admision=1', archivos: [{ id: 2 }] },
+        ],
+    }) }) });
+
+    await pagina.autocompletado.seleccionar(1);
+
+    const estudios = pagina.elementos.get('admision-radiologia-lista').children;
+    const botonRealizado = estudios[0].children[1];
+    const botonPagado = estudios[1].children[1];
+    assert.equal(botonRealizado.disabled, false);
+    assert.equal(botonRealizado.textContent, 'Ver estudio radiológico');
+    assert.equal(botonPagado.disabled, true);
+    await botonRealizado.emitir('click');
+    assert.equal(pagina.elementos.get('admision-radiologia-visor').src, '/radiologias/1/visor?modo_admision=1');
 });
 
 test('cambiar de paciente reinicia la evaluación, firma, consentimientos y derivaciones de la visita', async () => {

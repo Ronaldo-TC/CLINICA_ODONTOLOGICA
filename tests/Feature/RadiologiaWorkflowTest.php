@@ -2,10 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Models\Paciente;
 use App\Models\SolicitudRadiologica;
 use App\Models\Usuario;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Spatie\Permission\Models\Permission;
 use Tests\CreatesClinicalCase;
 use Tests\TestCase;
@@ -26,7 +29,7 @@ class RadiologiaWorkflowTest extends TestCase
             'descripcion' => 'Radiografía periapical pieza 16',
         ])->assertRedirect();
 
-        $request = SolicitudRadiologica::query()->sole();
+        $request = SolicitudRadiologica::query()->where('solicitante_id', $case['student']->id)->latest('id')->firstOrFail();
         $this->assertSame(SolicitudRadiologica::PENDIENTE, $request->estado);
         $this->assertNull($request->costo_autorizado);
 
@@ -61,7 +64,7 @@ class RadiologiaWorkflowTest extends TestCase
             'costo_autorizado' => 100,
         ])->assertRedirect();
 
-        $request = SolicitudRadiologica::query()->sole();
+        $request = SolicitudRadiologica::query()->where('solicitante_id', $case['teacher']->id)->latest('id')->firstOrFail();
         $this->assertSame(SolicitudRadiologica::AUTORIZADA, $request->estado);
 
         $cashier = $this->clinicalUser('cajas');
@@ -111,7 +114,120 @@ class RadiologiaWorkflowTest extends TestCase
         $this->actingAs($otherStudent)->post(route('historias.solicitudes-radiologicas.store', $case['history']), [
             'descripcion' => 'Radiografía solicitada sin asignación',
         ])->assertNotFound();
-        $this->assertDatabaseCount('solicitudes_radiologicas', 0);
+        $this->assertDatabaseMissing('solicitudes_radiologicas', [
+            'solicitante_id' => $otherStudent->id,
+            'descripcion' => 'Radiografía solicitada sin asignación',
+        ]);
+    }
+
+    public function test_admission_request_goes_to_cash_to_set_cost_and_requires_full_payment_before_radiology(): void
+    {
+        Storage::fake('local');
+        $case = $this->clinicalCase();
+        $admission = $this->clinicalUser('admision');
+
+        $this->actingAs($admission)->get(route('pacientes.index'))
+            ->assertOk()
+            ->assertSee('Solicitar radiología')
+            ->assertSee('data-action="solicitar-radiologia"', false)
+            ->assertSee('Enviar a Caja');
+
+        $this->post(route('pacientes.solicitudes-radiologicas.store', $case['admission']->paciente_id), [
+            'descripcion' => 'Radiografía periapical pieza 16',
+        ])->assertRedirect();
+
+        $solicitud = SolicitudRadiologica::query()->where('solicitante_id', $admission->id)->latest('id')->firstOrFail();
+        $this->assertDatabaseHas('solicitudes_radiologicas', [
+            'id' => $solicitud->id,
+            'historia_clinica_id' => null,
+            'paciente_id' => $case['admission']->paciente_id,
+            'solicitante_id' => $admission->id,
+            'estado' => SolicitudRadiologica::AUTORIZADA,
+            'costo_autorizado' => null,
+            'revisado_por' => null,
+        ]);
+        $this->get(route('pacientes.index'))
+            ->assertOk()
+            ->assertSee('Solicitud realizada · pendiente de Caja')
+            ->assertSee('btn-danger', false);
+
+        $cashier = $this->clinicalUser('cajas');
+        $this->permitir($cashier, 'cajas.crear');
+        $this->actingAs($cashier)->get(route('cajas.index'))
+            ->assertOk()
+            ->assertSee('Radiografía periapical pieza 16')
+            ->assertSee('Por definir en Caja')
+            ->assertSee('Definir costo');
+        $this->post(route('cajas.solicitudes-radiologicas.pago', $solicitud), [
+            'costo_autorizado' => 100,
+            'monto' => 60,
+            'tipo_pago' => 'Efectivo',
+        ])->assertRedirect();
+        $this->assertDatabaseHas('solicitudes_radiologicas', ['id' => $solicitud->id, 'costo_autorizado' => 100]);
+        $this->assertSame('parcial', $solicitud->fresh()->resumenPago()['estado']);
+
+        $radiology = $this->clinicalUser('radiologia');
+        $this->permitir($radiology, 'radiologias.gestionar');
+        $this->actingAs($radiology)->post(route('radiologia.solicitudes.realizar', $solicitud))
+            ->assertSessionHasErrors('solicitud');
+        $this->assertDatabaseMissing('radiologias', ['solicitud_radiologica_id' => $solicitud->id]);
+
+        $this->actingAs($cashier)->post(route('cajas.solicitudes-radiologicas.pago', $solicitud), [
+            'monto' => 40,
+            'tipo_pago' => 'Efectivo',
+        ])->assertRedirect();
+        $this->assertSame('pagado', $solicitud->fresh()->resumenPago()['estado']);
+        $this->actingAs($radiology)->post(route('radiologia.solicitudes.realizar', $solicitud))->assertRedirect();
+        $estudio = $solicitud->estudio()->firstOrFail();
+        $archivo = UploadedFile::fake()->createWithContent('resultado.dcm', str_repeat(chr(0), 128).'DICM'.'resultado');
+        $this->post(route('radiologia.archivos.store', $estudio), ['archivos' => [$archivo]])->assertRedirect();
+
+        $this->actingAs($admission)->get(route('pacientes.index'))
+            ->assertOk()
+            ->assertSee('Estudio radiológico disponible')
+            ->assertSee('patients-admission-ready', false);
+        $this->assertDatabaseHas('notificaciones', [
+            'usuario_id' => $admission->id,
+            'tipo' => 'radiografia_nueva',
+        ]);
+    }
+
+    public function test_direct_patient_request_does_not_require_an_accessible_history(): void
+    {
+        $paciente = Paciente::create([
+            'ci' => 'RAD-SIN-HISTORIA',
+            'nombre' => 'Paciente',
+            'apellido_paterno' => 'Sin Historia',
+        ]);
+
+        $this->actingAs($this->clinicalUser('admision'))
+            ->from(route('pacientes.index'))
+            ->post(route('pacientes.solicitudes-radiologicas.store', $paciente), [
+                'descripcion' => 'Radiografía panorámica',
+            ])
+            ->assertRedirect(route('pacientes.index'))
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('solicitudes_radiologicas', [
+            'paciente_id' => $paciente->id,
+            'historia_clinica_id' => null,
+            'docente_id' => null,
+            'estado' => SolicitudRadiologica::AUTORIZADA,
+        ]);
+    }
+
+    public function test_students_cannot_create_direct_patient_requests(): void
+    {
+        $case = $this->clinicalCase();
+
+        $this->actingAs($case['student'])->post(route('pacientes.solicitudes-radiologicas.store', $case['admission']->paciente_id), [
+            'descripcion' => 'Radiografía no autorizada',
+        ])->assertForbidden();
+
+        $this->assertDatabaseMissing('solicitudes_radiologicas', [
+            'solicitante_id' => $case['student']->id,
+            'descripcion' => 'Radiografía no autorizada',
+        ]);
     }
 
     public function test_cash_radiology_and_history_screens_show_the_request_at_the_right_stage(): void
@@ -123,7 +239,7 @@ class RadiologiaWorkflowTest extends TestCase
             'descripcion' => 'Radiografía bitewing pieza 26',
             'costo_autorizado' => 80,
         ])->assertRedirect();
-        $request = SolicitudRadiologica::query()->sole();
+        $request = SolicitudRadiologica::query()->where('solicitante_id', $case['teacher']->id)->latest('id')->firstOrFail();
 
         $cashier = $this->clinicalUser('cajas');
         $this->permitir($cashier, 'cajas.ver');
@@ -131,7 +247,7 @@ class RadiologiaWorkflowTest extends TestCase
         $this->actingAs($cashier)->get(route('cajas.index'))
             ->assertOk()
             ->assertSee('Radiografía bitewing pieza 26')
-            ->assertSee('Buscar por CI de estudiante o número de ficha');
+            ->assertSee('Buscar por paciente, CI, estudiante o ficha');
         $this->actingAs($cashier)->post(route('cajas.solicitudes-radiologicas.pago', $request), [
             'monto' => 80,
             'tipo_pago' => 'Efectivo',

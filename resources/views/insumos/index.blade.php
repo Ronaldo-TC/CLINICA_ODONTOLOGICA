@@ -11,6 +11,13 @@
     </div>
     <div class="toolbar-actions">
         <x-boton-reporte ruta="insumos.reporte" />
+        @if(auth()->user()->hasAnyRole(['insumos', 'admin']))
+        <button type="button" class="btn btn-secondary" id="btnReposicionInsumos"
+            @disabled($insumosReposicion->isEmpty())
+            title="{{ $insumosReposicion->isEmpty() ? 'No hay insumos pendientes de reposición' : 'Crear solicitud de reposición' }}">
+            Reposición de insumos
+        </button>
+        @endif
         @can('insumos.ver')
         <a href="{{ route('solicitudes-insumos.index') }}" class="btn btn-secondary">
             📋 Ver Solicitudes
@@ -113,7 +120,42 @@
     <div id="paginacionWrap">{{ $registros->links() }}</div>
 </div>
 
+@isset($reposiciones)
+<div class="card" id="reposiciones">
+    <div class="card-header">
+        <div>
+            <h2>Reposiciones de insumos</h2>
+            <p class="reposicion-subtitulo">Seguimiento de solicitudes, aprobaciones y recepción de materiales.</p>
+        </div>
+        <span id="reposicion-total" class="badge badge-info">{{ $reposiciones->total() }} solicitudes</span>
+    </div>
+    <div class="card-body reposicion-filtros">
+        <div class="form-group">
+            <label for="reposicion-estado">Filtrar por estado</label>
+            <select id="reposicion-estado" class="form-control">
+                <option value="">Todos los estados</option>
+                @foreach(['pendiente' => 'Pendiente de Jefatura', 'autorizado' => 'Pendiente de Dirección', 'aprobado' => 'Pendiente de recepción', 'parcial' => 'Recepción parcial', 'recibido' => 'Recibida', 'rechazado' => 'Rechazada'] as $estado => $texto)
+                <option value="{{ $estado }}">{{ $texto }}</option>
+                @endforeach
+            </select>
+        </div>
+    </div>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr><th>Solicitud</th><th>Materiales</th><th>Estado</th><th>Aprobaciones</th><th>Acciones</th></tr>
+            </thead>
+            <tbody id="reposicion-filas">@include('insumos.partials.reposiciones', ['registros' => $reposiciones])</tbody>
+        </table>
+    </div>
+    <div id="reposicion-paginacion">{{ $reposiciones->links() }}</div>
+</div>
+@endisset
+
 @include('insumos.partials.modal')
+@isset($reposiciones)
+@include('insumos.partials.modal-reposicion', ['insumos' => $insumosReposicion])
+@endisset
 
 @endsection
 

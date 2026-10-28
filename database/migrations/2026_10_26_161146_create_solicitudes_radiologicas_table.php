@@ -11,11 +11,11 @@ return new class extends Migration
         Schema::create('solicitudes_radiologicas', function (Blueprint $table): void {
 
             $table->id();
-            $table->unsignedBigInteger('historia_clinica_id');
+            $table->unsignedBigInteger('historia_clinica_id')->nullable();
             $table->unsignedBigInteger('paciente_id');
             $table->unsignedBigInteger('clinica_id');
             $table->unsignedBigInteger('solicitante_id');
-            $table->unsignedBigInteger('docente_id');
+            $table->unsignedBigInteger('docente_id')->nullable();
             $table->unsignedBigInteger('revisado_por')->nullable();
             $table->string('estado', 30)->default('pendiente');
             $table->string('descripcion', 150);

@@ -2,11 +2,17 @@
 @section('title', 'Radiografías y visor DICOM')
 @section('content')
 <div class="card">
-    <div class="card-header"><h2>Estudio #{{ $registro->id }} · {{ $registro->descripcion }}</h2><a class="btn btn-secondary" href="{{ route('radiologia.index') }}">Volver</a></div>
+    @unless($modoAdmision)
+    <div class="card-header">
+        <h2>Estudio #{{ $registro->id }} · {{ $registro->descripcion }}</h2>
+        <a class="btn btn-secondary" href="{{ route('radiologia.index') }}">Volver</a>
+    </div>
+    @endunless
     <div class="card-body">
-        <p>{{ $registro->paciente?->nombre_completo }} · {{ $registro->clinica?->especialidad }} · {{ $registro->fecha_toma?->format('d/m/Y') }}</p>
+        <p class="radiologia-estudio-meta">{{ $registro->paciente?->nombre_completo }} · {{ $registro->clinica?->especialidad }} · {{ $registro->fecha_toma?->format('d/m/Y') }}</p>
         @if($errors->any())<div class="alert alert-danger">{{ $errors->first() }}</div>@endif
-        @if(auth()->user()->hasAnyRole(['admin', 'subadmin', 'director', 'radiologia']) && auth()->user()->canAny(['radiologias.editar', 'radiologias.gestionar']))
+
+        @if(!$modoAdmision && auth()->user()->hasAnyRole(['admin', 'subadmin', 'director', 'radiologia']) && auth()->user()->canAny(['radiologias.editar', 'radiologias.gestionar']))
         <form action="{{ route('radiologia.archivos.store', $registro->id) }}" method="POST" enctype="multipart/form-data">
             @csrf
             <label for="estudio-archivos">Radiografías periapicales (JPG/PNG) o serie de tomografía (DICOM .dcm)</label>
@@ -14,9 +20,10 @@
             <button class="btn btn-primary" style="margin-top:10px">Guardar archivos del estudio</button>
         </form>
         @endif
+
         <section id="visor-radiologia" data-imagenes="{{ $imagenes->toJson() }}" aria-label="Visor de radiología">
             <div class="radiologia-visor-heading">
-                <h3>Visor del estudio #{{ $registro->id }}</h3>
+                <h3>{{ $modoAdmision ? $registro->descripcion.' · ' : 'Visor del ' }}estudio #{{ $registro->id }}</h3>
                 <button type="button" class="btn btn-secondary" id="dicom-pantalla" aria-pressed="false">Pantalla completa</button>
             </div>
             <div class="radiologia-visor-layout">
@@ -26,13 +33,13 @@
                     <p>Herramienta del ratón</p>
                     <div class="radiologia-visor-tools">
                         @foreach(['WindowLevel' => 'Contraste', 'Zoom' => 'Zoom', 'Pan' => 'Mover', 'Length' => 'Distancia', 'Angle' => 'Ángulo', 'RectangleROI' => 'Área rectangular', 'EllipticalROI' => 'Área elíptica', 'Probe' => 'Valor de píxel', 'Eraser' => 'Borrar medida'] as $herramienta => $etiqueta)
-                            <button type="button" class="btn btn-sm btn-secondary" data-tool="{{ $herramienta }}" aria-pressed="{{ $herramienta === 'WindowLevel' ? 'true' : 'false' }}" @if(!in_array($herramienta, ['WindowLevel', 'Zoom', 'Pan'])) data-dicom-only @endif>{{ $etiqueta }}</button>
+                        <button type="button" class="btn btn-sm btn-secondary" data-tool="{{ $herramienta }}" aria-pressed="{{ $herramienta === 'WindowLevel' ? 'true' : 'false' }}" @if(!in_array($herramienta, ['WindowLevel', 'Zoom', 'Pan'])) data-dicom-only @endif>{{ $etiqueta }}</button>
                         @endforeach
                     </div>
                     <p>Vista de la imagen</p>
                     <div class="radiologia-visor-tools">
                         @foreach(['acercar' => 'Zoom +', 'alejar' => 'Zoom −', 'ajustar' => 'Ajustar imagen', 'girar-izquierda' => 'Girar −90°', 'girar-derecha' => 'Girar +90°', 'espejo-horizontal' => 'Espejo horizontal', 'espejo-vertical' => 'Espejo vertical', 'invertir' => 'Invertir colores', 'reset' => 'Restablecer'] as $accion => $etiqueta)
-                            <button type="button" class="btn btn-sm btn-secondary" id="dicom-{{ $accion }}" data-view-action>{{ $etiqueta }}</button>
+                        <button type="button" class="btn btn-sm btn-secondary" id="dicom-{{ $accion }}" data-view-action>{{ $etiqueta }}</button>
                         @endforeach
                         <button type="button" class="btn btn-sm btn-secondary" id="dicom-limpiar-medidas" data-dicom-only>Borrar medidas del corte</button>
                     </div>
@@ -74,7 +81,8 @@
                 </div>
             </div>
         </section>
-        <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:20px">
+
+        <div class="radiologia-archivos-resumen" style="display:flex;gap:12px;flex-wrap:wrap;margin-top:20px">
             @foreach($archivos as $archivo)
             <div>
                 @if(in_array($archivo->extension, ['png','jpg','jpeg']))
@@ -88,6 +96,7 @@
     </div>
 </div>
 @endsection
+
 @push('styles')
 <style>
     #visor-radiologia { margin-top: 20px; }
@@ -114,6 +123,15 @@
     #visor-radiologia.is-fullscreen .radiologia-visor-stage { flex: 1; height: auto; }
     body.radiologia-fullscreen { overflow: hidden; }
     body.radiologia-fullscreen .sidebar, body.radiologia-fullscreen .topbar, body.radiologia-fullscreen #sidebarBackdrop { display: none !important; }
+    .layout-embedded { min-height: 100%; background: var(--surface); }
+    .layout-embedded .app { display: block; min-height: 100%; }
+    .layout-embedded .main-wrapper { display: block; min-height: 100%; }
+    .layout-embedded .content { padding: 0 !important; overflow: visible; }
+    .layout-embedded .content > .card { margin: 0; border: 0; border-radius: 0; box-shadow: none; }
+    .layout-embedded .card-body { padding: 14px; }
+    .layout-embedded .radiologia-estudio-meta,
+    .layout-embedded .radiologia-archivos-resumen { display: none !important; }
+    .layout-embedded #visor-radiologia { margin-top: 0; }
     @media(max-width: 700px) {
         .radiologia-visor-layout { display: flex; flex-direction: column-reverse; }
         .radiologia-visor-stage { height: 360px; }
@@ -122,6 +140,7 @@
     }
 </style>
 @endpush
+
 @push('scripts')
 @vite('resources/js/radiologia-visor.js')
 @endpush

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\HistoriaClinica;
+use App\Models\Paciente;
 use App\Models\SolicitudRadiologica;
 use App\Services\AccesoClinico;
 use App\Services\SolicitudRadiologicaWorkflow;
@@ -12,6 +13,21 @@ use Illuminate\Validation\Rule;
 
 class SolicitudRadiologicaController extends Controller
 {
+    public function storeDesdePacientes(Request $request, int $paciente, SolicitudRadiologicaWorkflow $workflow): RedirectResponse
+    {
+        $data = $request->validate([
+            'descripcion' => ['required', 'string', 'max:150'],
+        ]);
+
+        $paciente = AccesoClinico::pacientes(Paciente::query(), $request->user())
+            ->findOrFail($paciente);
+
+        // Solicitud directa: no requiere historia clínica existente.
+        $workflow->crearDesdePacientes($paciente, $request->user(), $data['descripcion']);
+
+        return back()->with('success', 'Solicitud radiológica enviada a Caja para definir el costo y registrar el pago.');
+    }
+
     public function store(Request $request, int $historia, SolicitudRadiologicaWorkflow $workflow): RedirectResponse
     {
         $data = $request->validate([
@@ -70,6 +86,7 @@ class SolicitudRadiologicaController extends Controller
     {
         $data = $request->validate([
             'monto' => ['required', 'numeric', 'min:0.01', 'max:99999999.99', 'decimal:0,2'],
+            'costo_autorizado' => ['nullable', 'numeric', 'min:0.01', 'max:99999999.99', 'decimal:0,2'],
             'tipo_pago' => ['nullable', 'string', 'max:100'],
         ]);
         $registro = SolicitudRadiologica::query()->findOrFail($solicitud);
@@ -79,6 +96,7 @@ class SolicitudRadiologicaController extends Controller
             $request->user(),
             (float) $data['monto'],
             $data['tipo_pago'] ?? null,
+            isset($data['costo_autorizado']) ? (float) $data['costo_autorizado'] : null,
         );
 
         return back()->with('success', 'Pago registrado como recibo #'.$recibo->recibo.'.');

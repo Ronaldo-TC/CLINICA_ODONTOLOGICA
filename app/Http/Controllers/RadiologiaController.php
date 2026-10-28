@@ -6,11 +6,13 @@ use App\Http\Controllers\Concerns\HasCrudAjax;
 use App\Models\Archivo;
 use App\Models\Caja;
 use App\Models\Clinica;
+use App\Models\Notificacion;
 use App\Models\Paciente;
 use App\Models\Radiologia;
 use App\Models\Remision;
 use App\Models\SolicitudRadiologica;
 use App\Services\AccesoClinico;
+use App\Services\NotificacionService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -316,8 +318,9 @@ class RadiologiaController extends Controller
     {
         $registro = $this->radiologiaVisible($request, $radiologia);
         $archivos = $registro->archivos()->orderBy('id')->get();
+        $modoAdmision = $request->boolean('modo_admision');
 
-        return view('radiologia.visor', ['registro' => $registro, 'archivos' => $archivos, 'imagenes' => $archivos->map(fn (Archivo $archivo): array => [
+        return view('radiologia.visor', ['registro' => $registro, 'archivos' => $archivos, 'modoAdmision' => $modoAdmision, 'embeddedLayout' => $modoAdmision, 'imagenes' => $archivos->map(fn (Archivo $archivo): array => [
             'id' => $archivo->id, 'nombre' => $archivo->nombre_original, 'dicom' => $archivo->extension === 'dcm',
             'url' => route('radiologia.archivos.ver', [$registro->id, $archivo->id]),
         ])]);
@@ -333,6 +336,7 @@ class RadiologiaController extends Controller
     public function guardarArchivos(Request $request, int $radiologia): RedirectResponse
     {
         $registro = $this->radiologiaVisible($request, $radiologia);
+        $estabaCompletado = $registro->estado === Radiologia::COMPLETADA;
         $this->exigirPagoEstudio($registro->caja);
         abort_unless(
             $request->user()->hasAnyRole(['admin', 'subadmin', 'director', 'radiologia'])
@@ -372,10 +376,28 @@ class RadiologiaController extends Controller
                         'hash' => $hash, 'usuario_id' => $request->user()->id, 'clinica_id' => $registro->clinica_id,
                     ]);
                 }
+
+                if ($registro->archivos()->exists()) {
+                    $registro->update(['estado' => Radiologia::COMPLETADA]);
+                }
             });
         } catch (\Throwable $exception) {
             Storage::disk('local')->delete($guardados);
             throw $exception;
+        }
+
+        if (! $estabaCompletado && $registro->fresh()->estado === Radiologia::COMPLETADA) {
+            $registro->loadMissing(['solicitudRadiologica', 'paciente']);
+            $solicitanteId = $registro->solicitudRadiologica?->solicitante_id;
+            if ($solicitanteId) {
+                NotificacionService::a(
+                    $solicitanteId,
+                    Notificacion::TIPO_RADIOGRAFIA_NUEVA,
+                    'Estudio radiológico disponible',
+                    'Ya puede revisar el estudio de '.$registro->paciente?->nombre_completo.' en una nueva admisión.',
+                    route('admisiones.create', ['paciente_id' => $registro->paciente_id]),
+                );
+            }
         }
 
         return back()->with('success', 'Archivos del estudio guardados.');

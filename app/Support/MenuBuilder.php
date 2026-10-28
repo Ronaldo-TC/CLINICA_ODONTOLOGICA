@@ -129,9 +129,6 @@ class MenuBuilder
                 'permission' => 'cajas.ver',
             ],
 
-            ['type' => 'link', 'label' => 'Reposición de insumos', 'route' => 'insumos.reposiciones',
-                'icon' => 'package', 'pattern' => 'insumos.reposiciones*', 'role' => ['insumos', 'jefatura-clinicas', 'director', 'admin']],
-
             ['type' => 'label', 'label' => 'Administración'],
             [
                 'type' => 'link', 'label' => 'Mis inscripciones', 'route' => 'especialidades.mis-inscripciones',

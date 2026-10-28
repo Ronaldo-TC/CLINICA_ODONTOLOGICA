@@ -3,16 +3,78 @@
 namespace App\Services;
 
 use App\Models\Caja;
+use App\Models\Clinica;
 use App\Models\HistoriaClinica;
 use App\Models\Notificacion;
+use App\Models\Paciente;
 use App\Models\Radiologia;
 use App\Models\SolicitudRadiologica;
 use App\Models\Usuario;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class SolicitudRadiologicaWorkflow
 {
+    public function crearDesdePacientes(Paciente $paciente, Usuario $actor, string $descripcion): SolicitudRadiologica
+    {
+        if (! $actor->hasAnyRole(['admision', 'admin', 'subadmin', 'director'])
+            || ! $actor->canAny(['admisiones.crear', 'admisiones.gestionar'])) {
+            abort(403);
+        }
+
+        $solicitud = DB::transaction(function () use ($paciente, $actor, $descripcion): SolicitudRadiologica {
+            $paciente = Paciente::query()->lockForUpdate()->findOrFail($paciente->id);
+            $clinica = Clinica::query()->where('especialidad', 'like', 'Radiolog%')->first();
+
+            if (! $clinica) {
+                throw ValidationException::withMessages([
+                    'radiologia' => 'Debe registrar la clínica de Radiología antes de solicitar el estudio.',
+                ]);
+            }
+
+            $solicitudActiva = SolicitudRadiologica::query()
+                ->where('paciente_id', $paciente->id)
+                ->whereNull('historia_clinica_id')
+                ->where('estado', SolicitudRadiologica::AUTORIZADA)
+                ->where(function (Builder $query): void {
+                    $query->whereDoesntHave('estudio')
+                        ->orWhereHas('estudio', fn (Builder $estudio): Builder => $estudio->doesntHave('archivos'));
+                })
+                ->exists();
+
+            if ($solicitudActiva) {
+                throw ValidationException::withMessages([
+                    'radiologia' => 'El paciente ya tiene una solicitud radiológica directa en proceso.',
+                ]);
+            }
+
+            return SolicitudRadiologica::create([
+                'historia_clinica_id' => null,
+                'paciente_id' => $paciente->id,
+                'clinica_id' => $clinica->id,
+                'solicitante_id' => $actor->id,
+                'docente_id' => null,
+                'revisado_por' => null,
+                'estado' => SolicitudRadiologica::AUTORIZADA,
+                'descripcion' => trim($descripcion),
+                'observacion' => null,
+                'costo_autorizado' => null,
+                'fecha_revision' => now(),
+            ]);
+        });
+
+        NotificacionService::aRol(
+            'cajas',
+            Notificacion::TIPO_SOLICITUD_AUTORIZADA,
+            'Solicitud radiológica directa pendiente de cobro',
+            $solicitud->paciente->nombre_completo.' · '.$solicitud->descripcion.'.',
+            route('cajas.index'),
+        );
+
+        return $solicitud;
+    }
+
     public function crear(HistoriaClinica $historia, Usuario $actor, string $descripcion, ?float $costo): SolicitudRadiologica
     {
         $esDocenteResponsable = $actor->hasRole('docente') && (int) $historia->docente_id === (int) $actor->id;
@@ -59,16 +121,11 @@ class SolicitudRadiologicaWorkflow
         return $solicitud;
     }
 
-    public function revisar(
-        SolicitudRadiologica $solicitud,
-        Usuario $actor,
-        string $accion,
-        ?string $observacion,
-        ?float $costo
-    ): SolicitudRadiologica {
+    public function revisar(SolicitudRadiologica $solicitud, Usuario $actor, string $accion, ?string $observacion, ?float $costo): SolicitudRadiologica
+    {
         $solicitud = DB::transaction(function () use ($solicitud, $actor, $accion, $observacion, $costo): SolicitudRadiologica {
             $solicitud = SolicitudRadiologica::query()->with('historiaClinica')->lockForUpdate()->findOrFail($solicitud->id);
-            if (! AccesoClinico::supervisaHistoria($actor, $solicitud->historiaClinica)) {
+            if (! $solicitud->historiaClinica || ! AccesoClinico::supervisaHistoria($actor, $solicitud->historiaClinica)) {
                 abort(403);
             }
             if (! in_array($solicitud->estado, [SolicitudRadiologica::PENDIENTE, SolicitudRadiologica::OBSERVADA], true)) {
@@ -124,9 +181,8 @@ class SolicitudRadiologicaWorkflow
     {
         $solicitud = DB::transaction(function () use ($solicitud, $actor, $descripcion): SolicitudRadiologica {
             $solicitud = SolicitudRadiologica::query()->lockForUpdate()->findOrFail($solicitud->id);
-            if ((int) $solicitud->solicitante_id !== (int) $actor->id
-                || ! AccesoClinico::esEstudiante($actor)
-                || $solicitud->estado !== SolicitudRadiologica::OBSERVADA) {
+            if (! $solicitud->historia_clinica_id || (int) $solicitud->solicitante_id !== (int) $actor->id
+                || ! AccesoClinico::esEstudiante($actor) || $solicitud->estado !== SolicitudRadiologica::OBSERVADA) {
                 abort(403);
             }
 
@@ -153,26 +209,36 @@ class SolicitudRadiologicaWorkflow
         return $solicitud;
     }
 
-    public function registrarPago(
-        SolicitudRadiologica $solicitud,
-        Usuario $actor,
-        float $monto,
-        ?string $tipoPago
-    ): Caja {
-        $recibo = DB::transaction(function () use ($solicitud, $actor, $monto, $tipoPago): Caja {
-            $solicitud = SolicitudRadiologica::query()->with(['historiaClinica.paciente'])->lockForUpdate()->findOrFail($solicitud->id);
-            if ($solicitud->estado !== SolicitudRadiologica::AUTORIZADA || $solicitud->costo_autorizado === null) {
+    public function registrarPago(SolicitudRadiologica $solicitud, Usuario $actor, float $monto, ?string $tipoPago, ?float $costoAutorizado = null): Caja
+    {
+        $recibo = DB::transaction(function () use ($solicitud, $actor, $monto, $tipoPago, $costoAutorizado): Caja {
+            $solicitud = SolicitudRadiologica::query()->with(['historiaClinica', 'paciente'])->lockForUpdate()->findOrFail($solicitud->id);
+            if ($solicitud->estado !== SolicitudRadiologica::AUTORIZADA) {
                 throw ValidationException::withMessages(['solicitud' => 'Solo se puede cobrar un estudio radiológico autorizado.']);
             }
             if ($solicitud->estudio()->exists()) {
                 throw ValidationException::withMessages(['solicitud' => 'El estudio ya fue registrado y no admite nuevos cobros.']);
             }
+            if ($solicitud->costo_autorizado === null) {
+                if ($solicitud->historia_clinica_id !== null) {
+                    throw ValidationException::withMessages(['solicitud' => 'La solicitud clínica debe tener un costo autorizado por el docente.']);
+                }
+                if ($costoAutorizado === null || $costoAutorizado <= 0) {
+                    throw ValidationException::withMessages(['costo_autorizado' => 'Caja debe definir un costo mayor a cero antes de registrar el pago.']);
+                }
+                $solicitud->costo_autorizado = $costoAutorizado;
+            } elseif ($costoAutorizado !== null && $this->centavos($costoAutorizado) !== $this->centavos((float) $solicitud->costo_autorizado)) {
+                throw ValidationException::withMessages(['costo_autorizado' => 'El costo de esta solicitud ya fue definido y no se puede cambiar.']);
+            }
             if ($monto <= 0 || $this->centavos($solicitud->montoPagado()) + $this->centavos($monto) > $this->centavos((float) $solicitud->costo_autorizado)) {
                 throw ValidationException::withMessages(['monto' => 'El pago debe ser mayor a cero y no puede superar el saldo del estudio solicitado.']);
             }
+            $solicitud->save();
 
-            $historia = $solicitud->historiaClinica;
-            $paciente = $historia->paciente;
+            $paciente = $solicitud->paciente;
+            if (! $paciente) {
+                throw ValidationException::withMessages(['paciente' => 'No se encontró el paciente de la solicitud.']);
+            }
             $numeroRecibo = Caja::siguienteNumeroRecibo()
                 ?? throw ValidationException::withMessages(['recibo' => 'Se alcanzó el límite de numeración de recibos. Contacte a un administrador.']);
             $recibo = Caja::create([
@@ -190,7 +256,7 @@ class SolicitudRadiologicaWorkflow
                 'tratamiento_id' => null,
                 'tratamiento_realizado_id' => null,
                 'clinica_id' => $solicitud->clinica_id,
-                'remision_id' => $historia->getAttribute('remision_id'),
+                'remision_id' => $solicitud->historiaClinica?->getAttribute('remision_id'),
                 'usuario_id' => $actor->id,
                 'solicitud_radiologica_id' => $solicitud->id,
             ]);
@@ -207,14 +273,13 @@ class SolicitudRadiologicaWorkflow
             return $recibo;
         });
 
-        $solicitud->loadMissing('historiaClinica');
-        foreach (array_unique([$solicitud->solicitante_id, $solicitud->docente_id]) as $usuarioId) {
+        foreach (array_filter(array_unique([$solicitud->solicitante_id, $solicitud->docente_id])) as $usuarioId) {
             NotificacionService::a(
                 (int) $usuarioId,
                 Notificacion::TIPO_PAGO_RADIOLOGIA,
                 'Pago registrado para el estudio radiológico',
                 'Recibo #'.$recibo->recibo.' · '.$solicitud->descripcion.' · Estado: '.$solicitud->fresh()->resumenPago()['estado'].'.',
-                route('historias.show', $solicitud->historia_clinica_id),
+                $solicitud->historia_clinica_id ? route('historias.show', $solicitud->historia_clinica_id) : route('pacientes.index'),
             );
         }
         if ($solicitud->fresh()->resumenPago()['estado'] === 'pagado') {
@@ -222,7 +287,7 @@ class SolicitudRadiologicaWorkflow
                 'radiologia',
                 Notificacion::TIPO_PAGO_RADIOLOGIA,
                 'Estudio radiológico autorizado y pagado',
-                'Ficha #'.$solicitud->historiaClinica->admision_id.' · '.$solicitud->descripcion.'.',
+                $solicitud->paciente->nombre_completo.' · '.$solicitud->descripcion.'.',
                 route('radiologia.index'),
             );
         }
@@ -238,9 +303,8 @@ class SolicitudRadiologicaWorkflow
                 || ! $actor->canAny(['radiologias.gestionar', 'radiologias.crear'])) {
                 abort(403);
             }
-            if ($solicitud->estado !== SolicitudRadiologica::AUTORIZADA
-                || $solicitud->resumenPago()['estado'] !== 'pagado') {
-                throw ValidationException::withMessages(['solicitud' => 'Radiología requiere autorización docente y pago completo del estudio específico.']);
+            if ($solicitud->estado !== SolicitudRadiologica::AUTORIZADA || $solicitud->resumenPago()['estado'] !== 'pagado') {
+                throw ValidationException::withMessages(['solicitud' => 'Radiología requiere una solicitud habilitada y el pago completo del estudio.']);
             }
             if ($solicitud->estudio()->exists()) {
                 throw ValidationException::withMessages(['solicitud' => 'El estudio radiológico ya fue registrado.']);
@@ -251,12 +315,12 @@ class SolicitudRadiologicaWorkflow
             return Radiologia::create([
                 'descripcion' => mb_substr($solicitud->descripcion, 0, 100),
                 'observacion' => '',
-                'estado' => 'realizado',
+                'estado' => Radiologia::REALIZADA,
                 'usuario_id' => $actor->id,
                 'caja_id' => $recibo->id,
                 'clinica_id' => $solicitud->clinica_id,
                 'paciente_id' => $solicitud->paciente_id,
-                'remision_id' => $solicitud->historiaClinica->getAttribute('remision_id'),
+                'remision_id' => $solicitud->historiaClinica?->getAttribute('remision_id'),
                 'fecha_toma' => now(),
                 'solicitud_radiologica_id' => $solicitud->id,
             ]);

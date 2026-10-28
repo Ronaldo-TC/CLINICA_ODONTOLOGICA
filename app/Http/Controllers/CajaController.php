@@ -100,7 +100,10 @@ class CajaController extends Controller
             'solicitudesRadiologicas' => SolicitudRadiologica::query()
                 ->where('estado', SolicitudRadiologica::AUTORIZADA)
                 ->whereDoesntHave('estudio')
-                ->whereRaw('COALESCE((SELECT SUM(cajas.cancelado) FROM cajas WHERE cajas.solicitud_radiologica_id = solicitudes_radiologicas.id AND cajas.habilitada = 1), 0) < solicitudes_radiologicas.costo_autorizado')
+                ->where(function (Builder $query): void {
+                    $query->whereNull('costo_autorizado')
+                        ->orWhereRaw('COALESCE((SELECT SUM(cajas.cancelado) FROM cajas WHERE cajas.solicitud_radiologica_id = solicitudes_radiologicas.id AND cajas.habilitada = 1), 0) < solicitudes_radiologicas.costo_autorizado');
+                })
                 ->with(['historiaClinica.estudiante', 'paciente', 'clinica', 'recibos' => fn (HasMany $query) => $query->where('habilitada', true)])
                 ->orderBy('created_at')
                 ->limit(100)

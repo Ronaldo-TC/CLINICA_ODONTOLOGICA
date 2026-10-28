@@ -6,6 +6,10 @@
 
 @section('content')
 
+@if($errors->any())
+<div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>
+@endif
+
 <div class="patients-page">
     <section class="patients-welcome" aria-labelledby="patients-welcome-title">
         <div class="patients-welcome__copy">
@@ -103,6 +107,9 @@
 </div>
 
 @include('pacientes.partials.modal')
+@canany(['admisiones.crear', 'admisiones.gestionar'])
+@include('pacientes.partials.modal-radiologia')
+@endcanany
 
 @endsection
 
@@ -703,6 +710,17 @@
             transition: none;
         }
     }
+
+    .patients-radiology-status {
+        display: block;
+        margin-top: 5px;
+        font-weight: 650;
+    }
+
+    .patients-radiology-status.is-pending { color: #b91c1c; }
+    .patients-radiology-status.is-ready { color: #15803d; }
+    .patients-admission-ready { background: #15803d; border-color: #15803d; color: #fff; }
+    .patients-admission-ready:hover { background: #166534; border-color: #166534; color: #fff; }
 </style>
 @endpush
 
@@ -860,6 +878,9 @@
             const nombre = actionBtn.dataset.nombre || 'este paciente';
 
             switch (action) {
+                case 'solicitar-radiologia':
+                    window.PacienteRadiologiaModal?.abrir(id, nombre);
+                    break;
                 case 'editar':
                     abrirEdicion(id);
                     break;
