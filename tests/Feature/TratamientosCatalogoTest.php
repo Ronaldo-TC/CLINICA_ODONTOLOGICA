@@ -459,7 +459,10 @@ class TratamientosCatalogoTest extends TestCase
             ->assertOk()
             ->assertJsonPath('titulo', 'Insumos del tratamiento')
             ->assertJsonPath('html', fn (string $html): bool => str_contains($html, 'data-modo="insumos"')
-                && str_contains($html, 'data-insumo-row'));
+                && str_contains($html, 'data-insumo-row')
+                && str_contains($html, 'Existencia disponible')
+                && str_contains($html, 'data-insumo-stock="10.00"')
+                && str_contains($html, '10,00'));
 
         $this->assertFalse(Schema::hasColumn('tratamientos', 'porcentaje_pg'));
     }

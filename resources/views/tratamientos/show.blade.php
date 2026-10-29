@@ -59,7 +59,7 @@
             @method('PUT')
             <div class="table-wrap">
                 <table>
-                    <thead><tr><th>Asignar</th><th>Insumo</th><th>Unidad</th><th>Cantidad por tratamiento</th></tr></thead>
+                    <thead><tr><th>Asignar</th><th>Insumo</th><th>Existencia disponible</th><th>Cantidad por tratamiento</th></tr></thead>
                     <tbody>
                     @foreach ($insumosDisponibles as $insumo)
                         @php
@@ -68,7 +68,15 @@
                         <tr>
                             <td><input type="checkbox" name="insumos[{{ $loop->index }}][insumo_id]" value="{{ $insumo->id }}" aria-label="Asignar {{ $insumo->nombre }}" @checked($seleccion !== null) data-insumo-check></td>
                             <td><strong>{{ $insumo->nombre }}</strong></td>
-                            <td>{{ $insumo->cantidad ?: 'unidades' }}</td>
+                            <td data-insumo-stock="{{ $insumo->cantidad_numerica }}">
+                                <strong>{{ number_format((float) $insumo->cantidad_numerica, 2, ',', '.') }}</strong>
+                                {{ $insumo->cantidad ?: 'unidades' }}
+                                @if ($insumo->agotado)
+                                    <span class="badge badge-danger">Agotado</span>
+                                @elseif ($insumo->stock_bajo)
+                                    <span class="badge badge-warning">Stock bajo</span>
+                                @endif
+                            </td>
                             <td><input type="number" class="form-control" name="insumos[{{ $loop->index }}][cantidad]" min="0.01" max="99999999.99" step="0.01" required aria-label="Cantidad de {{ $insumo->nombre }}" value="{{ $seleccion === null ? 1 : $seleccion['cantidad'] }}" placeholder="Por definir" @disabled($seleccion === null) data-insumo-cantidad></td>
                         </tr>
                     @endforeach
@@ -81,10 +89,14 @@
         @else
         <div class="table-wrap">
             <table>
-                <thead><tr><th>Insumo</th><th>Cantidad por tratamiento</th><th>Unidad</th></tr></thead>
+                <thead><tr><th>Insumo</th><th>Existencia disponible</th><th>Cantidad por tratamiento</th></tr></thead>
                 <tbody>
                 @forelse ($tratamiento->insumos as $insumo)
-                <tr><td>{{ $insumo->nombre }}</td><td>{{ $insumo->pivot->cantidad === null ? 'Por definir' : number_format($insumo->pivot->cantidad, 2) }}</td><td>{{ $insumo->cantidad ?: 'unidades' }}</td></tr>
+                <tr>
+                    <td>{{ $insumo->nombre }}</td>
+                    <td>{{ number_format((float) $insumo->cantidad_numerica, 2, ',', '.') }} {{ $insumo->cantidad ?: 'unidades' }}</td>
+                    <td>{{ $insumo->pivot->cantidad === null ? 'Por definir' : number_format($insumo->pivot->cantidad, 2) }}</td>
+                </tr>
                 @empty
                 <tr><td colspan="3">Sin insumos asignados.</td></tr>
                 @endforelse

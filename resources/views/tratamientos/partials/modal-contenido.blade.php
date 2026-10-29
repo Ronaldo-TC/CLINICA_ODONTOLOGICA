@@ -36,7 +36,7 @@
         <div class="table-wrap">
             <table>
                 <thead>
-                    <tr><th>Asignar</th><th>Insumo</th><th>Unidad</th><th>Cantidad</th></tr>
+                    <tr><th>Asignar</th><th>Insumo</th><th>Existencia disponible</th><th>Cantidad por tratamiento</th></tr>
                 </thead>
                 <tbody>
                 @foreach ($insumosDisponibles as $insumo)
@@ -50,7 +50,15 @@
                                 data-insumo-check @checked($asignado !== null)>
                         </td>
                         <td><strong>{{ $insumo->nombre }}</strong></td>
-                        <td>{{ $insumo->cantidad ?: 'unidades' }}</td>
+                        <td data-insumo-stock="{{ $insumo->cantidad_numerica }}">
+                            <strong>{{ number_format((float) $insumo->cantidad_numerica, 2, ',', '.') }}</strong>
+                            {{ $insumo->cantidad ?: 'unidades' }}
+                            @if ($insumo->agotado)
+                                <span class="badge badge-danger">Agotado</span>
+                            @elseif ($insumo->stock_bajo)
+                                <span class="badge badge-warning">Stock bajo</span>
+                            @endif
+                        </td>
                         <td>
                             <input type="number" class="form-control" min="0.01" max="99999999.99"
                                 step="0.01" required value="{{ $asignado === null ? 1 : $asignado->pivot->cantidad }}"
