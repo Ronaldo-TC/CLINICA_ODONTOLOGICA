@@ -21,56 +21,48 @@
         $estadoRadiologico = 'Estudio radiológico disponible';
     }
 @endphp
-<tr data-id="{{ $paciente->id }}">
-    <td>
-        @if ($paciente->ci)
-        <code>{{ $paciente->ci }}</code>
-        @else
-        <span style="color:var(--muted);">—</span>
-        @endif
-    </td>
+<tr class="patient-row" data-id="{{ $paciente->id }}">
+    <td colspan="7">
+        <article class="patient-card">
+            <div class="patient-card__identity">
+                <div class="avatar patient-card__avatar">{{ $paciente->iniciales }}</div>
+                <div class="patient-card__identity-copy">
+                    <strong class="patient-card__name">{{ $paciente->nombre_completo }}</strong>
+                    <div class="patient-card__details">
+                        <span class="patient-card__ci">CI {{ $paciente->ci ?: 'no registrado' }}</span>
+                        <span class="patient-card__separator" aria-hidden="true"></span>
+                        <span>{{ $paciente->genero ?: 'Género no registrado' }}</span>
+                        <span class="patient-card__separator" aria-hidden="true"></span>
+                        <span>{{ $paciente->edad !== null ? $paciente->edad.' años' : 'Edad no registrada' }}</span>
+                    </div>
+                    @if($estadoRadiologico)
+                    <small class="patients-radiology-status {{ $estudioDisponible ? 'is-ready' : 'is-pending' }}">
+                        {{ $estadoRadiologico }}
+                    </small>
+                    @endif
+                </div>
+            </div>
 
-    <td>
-        <div style="display:flex;align-items:center;gap:10px;">
-            <div class="avatar" style="width:32px;height:32px;font-size:12px;">{{ $paciente->iniciales }}</div>
-            <strong>{{ $paciente->nombre_completo }}</strong>
-        </div>
-        @if($estadoRadiologico)
-        <small class="patients-radiology-status {{ $estudioDisponible ? 'is-ready' : 'is-pending' }}">
-            {{ $estadoRadiologico }}
-        </small>
-        @endif
-    </td>
+            <div class="patient-card__metrics" aria-label="Resumen clínico">
+                <div class="patient-card__metric">
+                    <span class="patient-card__metric-icon">{{ $paciente->admisiones_count ?? 0 }}</span>
+                    <span><strong>Admisiones</strong><small>registradas</small></span>
+                </div>
+                <div class="patient-card__metric">
+                    <span class="patient-card__metric-icon">{{ $paciente->historias_clinicas_count ?? 0 }}</span>
+                    <span><strong>Historias</strong><small>clínicas</small></span>
+                </div>
+            </div>
 
-    <td>
-        @if ($paciente->genero)
-        <span class="badge badge-muted">{{ $paciente->genero }}</span>
-        @else
-        <span style="color:var(--muted);">—</span>
-        @endif
-    </td>
-
-    <td class="table-value">
-        @if ($paciente->edad !== null)
-        {{ $paciente->edad }} años
-        @else
-        <span style="color:var(--muted);">—</span>
-        @endif
-    </td>
-
-    <td><span class="badge badge-info">{{ $paciente->admisiones_count ?? 0 }}</span></td>
-    <td><span class="badge badge-info">{{ $paciente->historias_clinicas_count ?? 0 }}</span></td>
-
-    <td>
-        <div class="actions">
+            <div class="actions patient-card__actions">
             @canany(['admisiones.crear', 'admisiones.gestionar'])
             <a href="{{ route('admisiones.create', ['paciente_id' => $paciente->id]) }}"
-                class="btn btn-sm {{ $estudioDisponible ? 'patients-admission-ready' : ($solicitudEnProceso ? 'btn-danger' : 'btn-primary') }}">
+                class="btn btn-sm patient-card__main-action {{ $estudioDisponible ? 'patients-admission-ready' : ($solicitudEnProceso ? 'btn-danger' : 'btn-primary') }}">
                 <x-icono nombre="ficha" /> Nueva admisión
             </a>
 
             @if(! $solicitudEnProceso)
-            <button type="button" class="btn btn-sm btn-secondary" data-action="solicitar-radiologia"
+            <button type="button" class="btn btn-sm btn-secondary patient-card__radiology-action" data-action="solicitar-radiologia"
                 data-id="{{ $paciente->id }}" data-nombre="{{ $paciente->nombre_completo }}">
                 {{ $estudioDisponible ? 'Solicitar otra radiología' : 'Solicitar radiología' }}
             </button>
@@ -78,29 +70,32 @@
             @endcanany
 
             @can('pacientes.editar')
-            <button type="button" class="btn btn-sm btn-secondary" data-action="editar" data-id="{{ $paciente->id }}">
-                <x-icono nombre="editar" /> Editar
+            <button type="button" class="btn btn-sm btn-secondary patient-card__edit" data-action="editar"
+                data-id="{{ $paciente->id }}" aria-label="Editar {{ $paciente->nombre_completo }}" title="Editar">
+                <x-icono nombre="editar" /> <span class="sr-only">Editar</span>
             </button>
             @endcan
 
             @can('pacientes.eliminar')
-            <button type="button" class="btn btn-sm btn-danger" data-action="eliminar" data-id="{{ $paciente->id }}"
-                data-nombre="{{ $paciente->nombre_completo }}">
-                <x-icono nombre="eliminar" /> Eliminar
+            <button type="button" class="btn btn-sm patient-card__delete" data-action="eliminar" data-id="{{ $paciente->id }}"
+                data-nombre="{{ $paciente->nombre_completo }}" aria-label="Eliminar {{ $paciente->nombre_completo }}" title="Eliminar">
+                <x-icono nombre="eliminar" /> <span class="sr-only">Eliminar</span>
             </button>
             @endcan
-        </div>
+            </div>
+        </article>
     </td>
 </tr>
 @empty
-<tr>
+<tr class="patient-row">
     <td colspan="7">
-        <div class="empty-state">
+        <div class="patients-empty">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
                 <circle cx="12" cy="7" r="4" />
             </svg>
-            <p>No hay pacientes registrados</p>
+            <strong>No hay pacientes registrados</strong>
+            <p>Pruebe modificando los filtros o registre un paciente nuevo.</p>
         </div>
     </td>
 </tr>

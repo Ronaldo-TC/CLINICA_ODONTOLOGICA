@@ -259,7 +259,7 @@ class InsumoController extends Controller
 
     protected function afterStore(Model $model): void
     {
-        $model->tratamientos()->attach($this->tratamientoSeleccionadoId, ['cantidad' => 1]);
+        $model->tratamientos()->attach($this->tratamientoSeleccionadoId);
     }
 
     protected function beforeUpdate(Model $model, array $data): array
@@ -289,7 +289,7 @@ class InsumoController extends Controller
             return;
         }
 
-        $asignacion = [$this->tratamientoSeleccionadoId => ['cantidad' => 1]];
+        $asignacion = [$this->tratamientoSeleccionadoId];
         if ($asignados->count() > 1) {
             $model->tratamientos()->syncWithoutDetaching($asignacion);
         } else {
@@ -616,7 +616,7 @@ class InsumoController extends Controller
                 'id' => $tratamiento->id, 'nombre' => $tratamiento->nombre,
                 'insumos' => $tratamiento->insumos->where('clinica_id', $historia->clinica_id)->map(fn ($insumo): array => [
                     'id' => $insumo->id, 'nombre' => $insumo->nombre, 'unidad' => $insumo->cantidad,
-                    'stock' => $insumo->cantidad_numerica, 'cantidad' => $insumo->pivot->cantidad,
+                    'stock' => $insumo->cantidad_numerica,
                 ])->values(),
             ]),
         ]);

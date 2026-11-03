@@ -26,7 +26,7 @@
 <form action="{{ route('tratamientos.insumos', $tratamiento) }}" data-tratamiento-config-form data-modo="insumos">
     <div class="modal-body">
         <p style="color:var(--muted); margin-bottom:18px;">
-            Seleccione los materiales de <strong>{{ $tratamiento->clinica->especialidad }}</strong> y la cantidad prevista para cada tratamiento.
+            Seleccione los insumos de <strong>{{ $tratamiento->clinica->especialidad }}</strong>. La cantidad corresponde a la existencia general registrada en Insumos.
         </p>
         @if ($insumosDisponibles->isEmpty())
         <div class="empty-state">
@@ -36,7 +36,7 @@
         <div class="table-wrap">
             <table>
                 <thead>
-                    <tr><th>Asignar</th><th>Insumo</th><th>Existencia disponible</th><th>Cantidad por tratamiento</th></tr>
+                    <tr><th>Asignar</th><th>Insumo</th><th>Cantidad registrada</th></tr>
                 </thead>
                 <tbody>
                 @foreach ($insumosDisponibles as $insumo)
@@ -58,13 +58,6 @@
                             @elseif ($insumo->stock_bajo)
                                 <span class="badge badge-warning">Stock bajo</span>
                             @endif
-                        </td>
-                        <td>
-                            <input type="number" class="form-control" min="0.01" max="99999999.99"
-                                step="0.01" required value="{{ $asignado === null ? 1 : $asignado->pivot->cantidad }}"
-                                placeholder="Por definir"
-                                aria-label="Cantidad de {{ $insumo->nombre }}"
-                                data-insumo-cantidad @disabled($asignado === null)>
                         </td>
                     </tr>
                 @endforeach
@@ -117,16 +110,15 @@
         <h4 style="margin-bottom:12px;">Insumos asignados</h4>
         <div class="table-wrap">
             <table>
-                <thead><tr><th>Insumo</th><th>Cantidad</th><th>Unidad</th></tr></thead>
+                <thead><tr><th>Insumo</th><th>Cantidad registrada</th></tr></thead>
                 <tbody>
                 @forelse ($tratamiento->insumos as $insumo)
                 <tr>
                     <td>{{ $insumo->nombre }}</td>
-                    <td>{{ $insumo->pivot->cantidad === null ? 'Por definir' : number_format($insumo->pivot->cantidad, 2) }}</td>
-                    <td>{{ $insumo->cantidad ?: 'unidades' }}</td>
+                    <td>{{ number_format((float) $insumo->cantidad_numerica, 2, ',', '.') }} {{ $insumo->cantidad ?: 'unidades' }}</td>
                 </tr>
                 @empty
-                <tr><td colspan="3">Sin insumos asignados.</td></tr>
+                <tr><td colspan="2">Sin insumos asignados.</td></tr>
                 @endforelse
                 </tbody>
             </table>

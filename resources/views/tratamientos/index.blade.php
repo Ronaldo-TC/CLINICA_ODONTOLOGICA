@@ -344,7 +344,6 @@
                 .filter(($row) => $row.querySelector('[data-insumo-check]').checked)
                 .map(($row) => ({
                     insumo_id: Number($row.querySelector('[data-insumo-check]').value),
-                    cantidad: $row.querySelector('[data-insumo-cantidad]').value,
                 }));
 
             return { insumos };
@@ -364,12 +363,6 @@
                 $alert.style.display = 'block';
             }
         }
-
-        $modalConfiguracion?.addEventListener('change', (event) => {
-            const $check = event.target.closest('[data-insumo-check]');
-            if (!$check) return;
-            $check.closest('[data-insumo-row]').querySelector('[data-insumo-cantidad]').disabled = !$check.checked;
-        });
 
         $modalConfiguracion?.addEventListener('submit', async (event) => {
             const $form = event.target.closest('[data-tratamiento-config-form]');

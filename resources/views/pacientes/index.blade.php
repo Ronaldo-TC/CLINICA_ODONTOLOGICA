@@ -707,6 +707,8 @@
         .patient-card__actions {
             grid-column: auto;
             grid-row: auto;
+            flex-direction: row;
+            align-items: center;
             justify-content: flex-start;
             padding-top: 11px;
             border-top: 1px solid var(--line);
@@ -714,6 +716,14 @@
 
         .patient-card__actions .btn-primary {
             flex: 1;
+        }
+
+        .patient-card__actions .patient-card__main-action {
+            flex: 1 1 100%;
+        }
+
+        .patient-card__actions .patient-card__radiology-action {
+            flex: 1 1 auto;
         }
 
         .patients-pagination {

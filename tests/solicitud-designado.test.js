@@ -52,7 +52,7 @@ function response(clinic = 1) {
     return {ok: true, json: async () => ({
         clinicas: [{id: 1, nombre: 'Clínica A'}, {id: 2, nombre: 'Clínica B'}],
         historia: {id: clinic * 10, ficha: clinic * 100, clinica_id: clinic, paciente: 'Paciente', docente: 'Docente ' + clinic},
-        tratamientos: [{id: clinic * 20, nombre: 'Tratamiento ' + clinic, insumos: [{id: clinic * 30, nombre: 'Insumo ' + clinic, unidad: 'unidades', stock: 10, cantidad: clinic + 1}]}],
+        tratamientos: [{id: clinic * 20, nombre: 'Tratamiento ' + clinic, insumos: [{id: clinic * 30, nombre: 'Insumo ' + clinic, unidad: 'unidades', stock: 10}]}],
     })};
 }
 
@@ -122,7 +122,7 @@ test('editar conserva cantidades originales solo para su atención y tratamiento
     assert.equal(ui.elements['designado-pieza'].value, 16);
     ui.elements['designado-clinica'].value = '2';
     await ui.elements['designado-clinica'].emit('change');
-    assert.equal(ui.inputs()[0].value, '3');
+    assert.equal(ui.inputs()[0].value, '1');
     assert.equal(ui.elements['designado-pieza'].value, '');
 });
 
@@ -155,7 +155,7 @@ test('solicitar nuevamente preselecciona el tratamiento y crea solicitudes indep
         ui.document.listeners.get('click')({target: button});
         await new Promise(resolve => setImmediate(resolve));
         assert.equal(ui.elements['designado-tratamiento'].value, '20');
-        assert.equal(ui.inputs()[0].value, '2');
+        assert.equal(ui.inputs()[0].value, '1');
         ui.inputs()[0].value = '3';
         await ui.form.emit('submit');
         assert.equal(ui.elements.modalSolicitudDesignado.classList.contains('open'), false);

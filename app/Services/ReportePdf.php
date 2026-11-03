@@ -32,7 +32,16 @@ class ReportePdf
             ->withBrowsershot(function (Browsershot $browser): void {
                 $browser->timeout(60)
                     ->setNodeModulePath(base_path('node_modules'))
-                    ->blockUrls(['http://', 'https://']);
+                    ->blockUrls(['http://', 'https://'])
+                    ->noSandbox();
+
+                // FIX crashpad_handler: directorio escribible para Chrome
+                $crashpadDir = $this->crashpadDir();
+                $browser->setEnvironmentOptions([
+                    'XDG_CONFIG_HOME' => $crashpadDir,
+                    'XDG_CACHE_HOME' => $crashpadDir,
+                    'HOME' => $crashpadDir,
+                ]);
 
                 if ($chromePath = $this->chromePath()) {
                     $browser->setChromePath($chromePath);
@@ -50,6 +59,28 @@ class ReportePdf
         }
 
         return $pdf->name($nombre)->download()->headers($cabeceras)->toResponse($request);
+    }
+
+    /**
+     * Directorio escribible para que Chrome/Crashpad guarde su base de datos.
+     * Sin esto, Chrome falla con "chrome_crashpad_handler: --database is required"
+     * cuando corre bajo www-data en un servidor sin $HOME válido.
+     */
+    private function crashpadDir(): string
+    {
+        // 1) Preferido: storage/app/chromium (escribible por www-data en producción)
+        $dir = storage_path('app/chromium');
+
+        if (! is_dir($dir) && ! @mkdir($dir, 0775, true) && ! is_dir($dir)) {
+            // 2) Fallback: /tmp/.chromium
+            $dir = rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR.'.chromium';
+            if (! is_dir($dir) && ! @mkdir($dir, 0775, true) && ! is_dir($dir)) {
+                // 3) Último recurso: /tmp directo
+                $dir = sys_get_temp_dir();
+            }
+        }
+
+        return $dir;
     }
 
     private function chromePath(): ?string

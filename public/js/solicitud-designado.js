@@ -29,13 +29,13 @@
         if (!tratamiento?.insumos.length) {
             const row = tbody.insertRow();
             const cell = row.insertCell();
-            cell.colSpan = 5;
+            cell.colSpan = 4;
             cell.textContent = tratamiento ? 'Este tratamiento todavía no tiene insumos configurados.' : 'Seleccione un tratamiento.';
             return;
         }
         tratamiento.insumos.forEach(insumo => {
             const row = tbody.insertRow();
-            [insumo.nombre, insumo.unidad || 'unidades', insumo.stock, insumo.cantidad ?? 'Por definir'].forEach(value => {
+            [insumo.nombre, insumo.unidad || 'unidades', insumo.stock].forEach(value => {
                 row.insertCell().textContent = String(value);
             });
             const input = document.createElement('input');
@@ -49,9 +49,7 @@
             const mismaAtencion = Number(edicion?.registro?.historia_clinica_id) === Number(historia?.id)
                 && Number(edicion?.registro?.tratamiento_id) === Number(tratamiento.id);
             const previo = mismaAtencion ? edicion?.detalles?.find(item => Number(item.insumo_id) === Number(insumo.id)) : null;
-            const cantidadConfigurada = Number(insumo.cantidad);
-            const cantidadSugerida = Number.isFinite(cantidadConfigurada) && cantidadConfigurada > 0 ? cantidadConfigurada : 1;
-            input.value = previo ? String(previo.cantidad_solicitada) : String(Math.min(cantidadSugerida, Number(insumo.stock)));
+            input.value = previo ? String(previo.cantidad_solicitada) : String(Math.min(1, Number(insumo.stock)));
             row.insertCell().appendChild(input);
         });
     }

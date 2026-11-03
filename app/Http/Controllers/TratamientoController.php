@@ -258,18 +258,13 @@ class TratamientoController extends Controller
             $tratamiento = Tratamiento::query()->lockForUpdate()->findOrFail($tratamiento->id);
             $data = $request->validate([
                 'insumos' => ['present', 'array'],
-                'insumos.*' => ['array:insumo_id,cantidad'],
+                'insumos.*' => ['array:insumo_id'],
                 'insumos.*.insumo_id' => ['required', 'integer', 'distinct', Rule::exists('insumos', 'id')->where('clinica_id', $tratamiento->clinica_id)],
-                'insumos.*.cantidad' => ['required', 'numeric', 'min:0.01', 'max:99999999.99', 'decimal:0,2'],
             ], [
                 'insumos.*.insumo_id.exists' => 'Todos los insumos deben pertenecer a la misma clínica del tratamiento.',
                 'insumos.*.insumo_id.distinct' => 'No puede repetir un insumo en el tratamiento.',
-                'insumos.*.cantidad.min' => 'La cantidad debe ser mayor que cero.',
             ]);
-            $asignaciones = [];
-            foreach ($data['insumos'] as $insumo) {
-                $asignaciones[$insumo['insumo_id']] = ['cantidad' => $insumo['cantidad']];
-            }
+            $asignaciones = collect($data['insumos'])->pluck('insumo_id')->all();
             $tratamiento->insumos()->sync($asignaciones);
         });
 
