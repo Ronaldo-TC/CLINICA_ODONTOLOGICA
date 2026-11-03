@@ -2495,6 +2495,429 @@
         }
 
         /* ============================================================
+           PORTAL ESTUDIANTIL · PACIENTES E HISTORIAS
+           ============================================================ */
+        .student-patients-page {
+            display: grid;
+            gap: 20px;
+        }
+
+        .student-patients-hero {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 24px;
+            padding: 24px 26px;
+            border: 1px solid rgba(6, 182, 212, 0.24);
+            border-radius: var(--radius-xl);
+            background:
+                radial-gradient(circle at 100% 0, rgba(6, 182, 212, 0.15), transparent 38%),
+                linear-gradient(135deg, var(--surface), rgba(236, 254, 255, 0.68));
+            box-shadow: var(--shadow-soft);
+        }
+
+        .student-patients-hero--referrals {
+            border-color: rgba(217, 70, 239, 0.2);
+            background:
+                radial-gradient(circle at 100% 0, rgba(217, 70, 239, 0.12), transparent 38%),
+                linear-gradient(135deg, var(--surface), rgba(253, 244, 255, 0.68));
+        }
+
+        .student-patients-hero__main {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            min-width: 0;
+        }
+
+        .student-patients-hero__icon {
+            display: grid;
+            place-items: center;
+            width: 54px;
+            height: 54px;
+            flex: 0 0 auto;
+            border-radius: 17px;
+            background: linear-gradient(135deg, var(--cyan), var(--teal));
+            color: #fff;
+            box-shadow: 0 10px 22px rgba(8, 145, 178, 0.2);
+        }
+
+        .student-patients-hero--referrals .student-patients-hero__icon {
+            background: linear-gradient(135deg, var(--fuchsia), #a21caf);
+        }
+
+        .student-patients-hero__icon svg {
+            width: 26px;
+            height: 26px;
+        }
+
+        .student-patients-hero__eyebrow {
+            display: block;
+            margin-bottom: 4px;
+            color: var(--teal);
+            font: 700 10.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+        }
+
+        .student-patients-hero h1 {
+            margin: 0;
+            color: var(--ink);
+            font: 700 clamp(22px, 3vw, 29px)/1.15 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            letter-spacing: -0.025em;
+        }
+
+        .student-patients-hero p {
+            max-width: 680px;
+            margin: 7px 0 0;
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .student-patients-hero__aside {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 12px;
+            flex: 0 0 auto;
+        }
+
+        .student-patients-total {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            min-width: 86px;
+        }
+
+        .student-patients-total strong {
+            color: var(--ink);
+            font: 700 25px/1 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        }
+
+        .student-patients-total span {
+            margin-top: 5px;
+            color: var(--muted);
+            font-size: 11px;
+            white-space: nowrap;
+        }
+
+        .student-patient-filters {
+            display: grid;
+            grid-template-columns: minmax(240px, 2fr) minmax(190px, 1fr) auto;
+            align-items: end;
+            gap: 14px;
+            padding: 18px;
+            border: 1px solid var(--line);
+            border-radius: var(--radius-lg);
+            background: var(--surface);
+            box-shadow: 0 2px 8px rgba(24, 37, 45, 0.04);
+        }
+
+        .student-patient-filters .form-group {
+            margin: 0;
+        }
+
+        .student-patient-search {
+            position: relative;
+        }
+
+        .student-patient-search > svg {
+            position: absolute;
+            z-index: 1;
+            top: 50%;
+            left: 14px;
+            width: 17px;
+            height: 17px;
+            color: var(--muted);
+            transform: translateY(-50%);
+            pointer-events: none;
+        }
+
+        .student-patient-search .form-control {
+            padding-left: 42px;
+        }
+
+        .student-patient-filters__actions .actions {
+            flex-wrap: nowrap;
+        }
+
+        .student-patient-filter-status {
+            margin: -10px 4px 0;
+            color: var(--danger);
+            font-size: 12px;
+        }
+
+        .student-patient-filter-status:empty {
+            display: none;
+        }
+
+        .student-patient-table {
+            overflow: hidden;
+            border: 1px solid var(--line);
+            border-radius: var(--radius-xl);
+            background: var(--surface);
+            box-shadow: 0 3px 12px rgba(24, 37, 45, 0.05);
+        }
+
+        .student-patient-table .table-wrap {
+            border-radius: 0;
+        }
+
+        .student-patient-table table {
+            min-width: 1040px;
+        }
+
+        .student-patient-table thead th {
+            padding: 14px 16px;
+            background: var(--surface-soft);
+        }
+
+        .student-patient-table tbody td {
+            padding: 16px;
+            vertical-align: top;
+        }
+
+        .student-table-patient {
+            display: flex;
+            align-items: flex-start;
+            gap: 11px;
+            min-width: 220px;
+        }
+
+        .student-table-patient__icon {
+            display: grid;
+            place-items: center;
+            width: 38px;
+            height: 38px;
+            flex: 0 0 auto;
+            border-radius: 12px;
+            background: var(--info-bg);
+            color: var(--teal);
+        }
+
+        .student-table-patient__icon--referral {
+            background: rgba(217, 70, 239, 0.1);
+            color: #a21caf;
+        }
+
+        .student-table-patient__icon svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        .student-table-patient > div {
+            min-width: 0;
+        }
+
+        .student-table-patient strong,
+        .student-table-patient span,
+        .student-table-patient small {
+            display: block;
+        }
+
+        .student-table-patient strong {
+            margin-bottom: 4px;
+            color: var(--ink);
+            font-size: 13.5px;
+        }
+
+        .student-table-patient span {
+            color: var(--teal);
+            font-size: 11.5px;
+            font-weight: 600;
+        }
+
+        .student-table-patient small {
+            margin-top: 4px;
+            color: var(--muted);
+            line-height: 1.45;
+        }
+
+        .student-table-stack {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 6px;
+            min-width: 170px;
+            max-width: 260px;
+        }
+
+        .student-table-stack strong {
+            color: var(--ink);
+            font-size: 12.5px;
+        }
+
+        .student-table-stack span {
+            color: var(--muted);
+            font-size: 11.5px;
+            line-height: 1.4;
+        }
+
+        .student-table-stack b {
+            color: var(--ink);
+            font-weight: 600;
+        }
+
+        .student-table-activity {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            min-width: 120px;
+        }
+
+        .student-table-activity span {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--muted);
+            font-size: 11.5px;
+            white-space: nowrap;
+        }
+
+        .student-table-activity svg {
+            width: 14px;
+            height: 14px;
+            color: var(--teal);
+        }
+
+        .student-table-main-actions {
+            display: grid;
+            gap: 7px;
+            min-width: 170px;
+        }
+
+        .student-table-main-actions .btn {
+            justify-content: flex-start;
+            width: 100%;
+        }
+
+        .student-table-pending {
+            padding: 7px 9px;
+            border: 1px dashed var(--line);
+            border-radius: var(--radius-sm);
+            color: var(--muted);
+            font-size: 11px;
+            line-height: 1.35;
+            text-align: center;
+        }
+
+        .student-table-more {
+            position: relative;
+            margin-top: 8px;
+        }
+
+        .student-table-more summary {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 32px;
+            padding: 6px 10px;
+            border: 1px solid var(--line);
+            border-radius: var(--radius-sm);
+            background: var(--surface);
+            color: var(--ink);
+            font-size: 11.5px;
+            font-weight: 600;
+            cursor: pointer;
+            list-style: none;
+        }
+
+        .student-table-more summary::-webkit-details-marker {
+            display: none;
+        }
+
+        .student-table-more summary::after {
+            margin-left: 7px;
+            content: '⌄';
+            color: var(--muted);
+        }
+
+        .student-table-more[open] summary {
+            border-color: var(--cyan);
+            color: var(--teal);
+        }
+
+        .student-table-more__actions {
+            display: grid;
+            gap: 6px;
+            margin-top: 7px;
+            padding: 8px;
+            border: 1px solid var(--line);
+            border-radius: var(--radius-sm);
+            background: var(--surface-soft);
+        }
+
+        .student-table-more__actions .btn {
+            justify-content: flex-start;
+            width: 100%;
+            white-space: normal;
+        }
+
+        .student-patient-pagination {
+            margin-top: 16px;
+            padding: 14px 18px;
+            border: 1px solid var(--line);
+            border-radius: var(--radius-lg);
+            background: var(--surface);
+        }
+
+        @media (max-width: 900px) {
+            .student-patients-hero {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .student-patients-hero__aside {
+                justify-content: space-between;
+                width: 100%;
+            }
+
+            .student-patients-total {
+                align-items: flex-start;
+            }
+
+            .student-patient-filters {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .student-patient-filters__actions {
+                grid-column: 1 / -1;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .student-patients-hero {
+                padding: 19px;
+            }
+
+            .student-patients-hero__main {
+                align-items: flex-start;
+            }
+
+            .student-patients-hero__icon {
+                width: 44px;
+                height: 44px;
+                border-radius: 13px;
+            }
+
+            .student-patients-hero__aside,
+            .student-patient-filters {
+                align-items: stretch;
+                grid-template-columns: 1fr;
+                flex-direction: column;
+            }
+
+            .student-patient-filters__actions {
+                grid-column: auto;
+            }
+
+            .student-patient-filters__actions .actions {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+        /* ============================================================
            EMPTY STATE
            ============================================================ */
         .empty-state {

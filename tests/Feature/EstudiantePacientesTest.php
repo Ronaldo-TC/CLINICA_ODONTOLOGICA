@@ -30,6 +30,7 @@ class EstudiantePacientesTest extends TestCase
             ->assertSee('Mis Historias Clínicas')->assertSee('Mis Pacientes Admitidos')
             ->assertDontSee('Mis Pacientes Designados')
             ->assertSee('Pacientes derivados')->assertSee('Esterilización')->assertSee('data-estudiante-filtros', false)
+            ->assertSee('Ver ficha')->assertSee(route('admisiones.show', $case['admission']->id), false)
             ->assertDontSee('Paciente ajeno');
     }
 
@@ -79,6 +80,8 @@ class EstudiantePacientesTest extends TestCase
             ->assertOk()->assertJsonPath('total', 1);
 
         $this->assertStringContainsString(route('estudiante.historia', $case['history']->id), $response->json('tabla'));
+        $this->assertStringContainsString(route('admisiones.show', $case['admission']->id), $response->json('tabla'));
+        $this->assertStringContainsString('Ver ficha', $response->json('tabla'));
     }
 
     public function test_admitted_patients_include_own_admissions_and_exclude_cases_only_referred_to_student(): void
