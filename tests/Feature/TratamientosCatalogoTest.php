@@ -294,8 +294,9 @@ class TratamientosCatalogoTest extends TestCase
         $this->getJson(route('insumos.tratamientos-por-clinica', $clinic))->assertOk()
             ->assertJsonCount(1)->assertJsonPath('0.id', $treatment->id);
         $this->getJson(route('insumos.tratamientos-por-clinica', 999999999))->assertNotFound();
-        $this->get(route('insumos.index'))->assertOk()->assertSee('Insumo para el tratamiento')
-            ->assertSee('Medida Volumétrica')->assertSee('name="tratamiento_id"', false)
+        $this->get(route('insumos.index'))->assertOk()->assertSee('Tratamientos que utilizan este insumo')
+            ->assertSee('Medida Volumétrica')->assertSee('id="insumo-tratamiento-list"', false)
+            ->assertSee('La cantidad y el stock mínimo se registran una sola vez')
             ->assertDontSee('name="insumo_tratamiento_id"', false)
             ->assertDontSee('name="costo_unitario"', false)
             ->assertDontSee('Costo unitario');
@@ -307,13 +308,13 @@ class TratamientosCatalogoTest extends TestCase
         $this->paidTreatment($case);
         $this->actingAs($this->clinicalUser('insumos'));
         $data = [
-            'clinica_id' => $case['clinic']->id, 'tratamiento_id' => $case['treatment']->id,
+            'clinica_id' => $case['clinic']->id, 'tratamiento_ids' => [$case['treatment']->id],
             'nombre' => 'Resina clínica', 'cantidad_numerica' => 25.5, 'cantidad' => 'ml', 'stock_minimo' => 3,
         ];
 
         $id = $this->postJson(route('insumos.store'), $data)->assertCreated()->json('id');
 
-        $this->assertDatabaseHas('insumos', ['id' => $id, ...collect($data)->except('tratamiento_id')->all()]);
+        $this->assertDatabaseHas('insumos', ['id' => $id, ...collect($data)->except('tratamiento_ids')->all()]);
         $this->assertDatabaseHas('insumo_tratamiento', ['insumo_id' => $id, 'tratamiento_id' => $case['treatment']->id]);
         $this->assertNull(Insumo::findOrFail($id)->tratamientos()->firstOrFail()->pivot->cantidad);
         $this->getJson(route('insumos.datos', $id))->assertOk()->assertJsonPath('registro.cantidad', 'ml')
@@ -334,6 +335,33 @@ class TratamientosCatalogoTest extends TestCase
         $this->assertSame('25.50', Insumo::findOrFail($id)->cantidad_numerica);
     }
 
+    public function test_registering_one_material_links_multiple_treatments_to_the_same_stock(): void
+    {
+        $clinic = $this->clinic();
+        $first = $this->treatment($clinic, 'Operatoria');
+        $second = $this->treatment($clinic, 'Endodoncia');
+        $this->actingAs($this->clinicalUser('insumos'));
+
+        $id = $this->postJson(route('insumos.store'), [
+            'clinica_id' => $clinic->id,
+            'tratamiento_ids' => [$first->id, $second->id],
+            'nombre' => 'Anestesia compartida',
+            'cantidad_numerica' => 40,
+            'cantidad' => 'cartuchos',
+            'stock_minimo' => 8,
+        ])->assertCreated()->json('id');
+
+        $this->assertSame(1, Insumo::query()->where('nombre', 'Anestesia compartida')->count());
+        $this->assertDatabaseHas('insumos', [
+            'id' => $id,
+            'cantidad_numerica' => 40,
+            'stock_minimo' => 8,
+        ]);
+        $this->assertDatabaseHas('insumo_tratamiento', ['insumo_id' => $id, 'tratamiento_id' => $first->id]);
+        $this->assertDatabaseHas('insumo_tratamiento', ['insumo_id' => $id, 'tratamiento_id' => $second->id]);
+        $this->assertSame(2, Insumo::findOrFail($id)->tratamientos()->count());
+    }
+
     public function test_new_material_requires_a_treatment_from_the_selected_clinic(): void
     {
         $clinic = $this->clinic();
@@ -342,9 +370,10 @@ class TratamientosCatalogoTest extends TestCase
         $this->actingAs($this->clinicalUser('insumos'));
 
         $this->postJson(route('insumos.store'), $data)->assertUnprocessable()
-            ->assertJsonValidationErrors('tratamiento_id')->assertJsonPath('errors.tratamiento_id.0', 'Debe seleccionar el tratamiento para el insumo.');
-        $this->postJson(route('insumos.store'), [...$data, 'tratamiento_id' => $foreign->id])->assertUnprocessable()
-            ->assertJsonValidationErrors('tratamiento_id')->assertJsonPath('errors.tratamiento_id.0', 'El tratamiento debe pertenecer a la clínica seleccionada.');
+            ->assertJsonValidationErrors('tratamiento_ids')->assertJsonPath('errors.tratamiento_ids.0', 'Debe seleccionar al menos un tratamiento para el insumo.');
+        $this->postJson(route('insumos.store'), [...$data, 'tratamiento_ids' => [$foreign->id]])->assertUnprocessable()
+            ->assertJsonValidationErrors('tratamiento_ids.0')
+            ->assertJsonFragment(['Todos los tratamientos deben pertenecer a la clínica seleccionada.']);
         $this->assertDatabaseMissing('insumos', ['clinica_id' => $clinic->id, 'nombre' => 'Material sin vínculo']);
         $this->assertDatabaseMissing('insumos_tratamiento', ['clinica_id' => $clinic->id]);
     }
@@ -356,7 +385,7 @@ class TratamientosCatalogoTest extends TestCase
         $second = $this->treatment($clinic, 'Segundo');
         $material = $this->material($clinic);
         $first->insumos()->attach($material);
-        $data = [...$material->only(['nombre', 'clinica_id', 'cantidad', 'cantidad_numerica', 'stock_minimo']), 'tratamiento_id' => $second->id];
+        $data = [...$material->only(['nombre', 'clinica_id', 'cantidad', 'cantidad_numerica', 'stock_minimo']), 'tratamiento_ids' => [$second->id]];
         $this->actingAs($this->clinicalUser('insumos'));
 
         $this->putJson(route('insumos.update', $material), $data)->assertOk();
@@ -370,7 +399,7 @@ class TratamientosCatalogoTest extends TestCase
         $this->assertDatabaseHas('insumos', ['id' => $material->id, 'insumo_tratamiento_id' => $material->insumo_tratamiento_id]);
     }
 
-    public function test_editing_shared_material_preserves_all_existing_treatments(): void
+    public function test_editing_shared_material_replaces_its_treatment_links_and_preserves_global_stock(): void
     {
         $clinic = $this->clinic();
         $first = $this->treatment($clinic, 'Primero');
@@ -381,14 +410,14 @@ class TratamientosCatalogoTest extends TestCase
         $data = $material->only(['nombre', 'clinica_id', 'cantidad', 'cantidad_numerica', 'stock_minimo']);
         $this->actingAs($this->clinicalUser('insumos'));
 
-        $this->putJson(route('insumos.update', $material), [...$data, 'tratamiento_id' => null])->assertOk();
-        $this->assertSame(2, $material->tratamientos()->count());
-        $this->putJson(route('insumos.update', $material), [...$data, 'tratamiento_id' => $third->id])->assertOk();
+        $this->putJson(route('insumos.update', $material), [...$data, 'tratamiento_ids' => [$second->id, $third->id]])->assertOk();
 
-        $this->assertSame(3, $material->tratamientos()->count());
-        $this->assertDatabaseHas('insumo_tratamiento', ['insumo_id' => $material->id, 'tratamiento_id' => $first->id]);
+        $this->assertSame(2, $material->tratamientos()->count());
+        $this->assertDatabaseMissing('insumo_tratamiento', ['insumo_id' => $material->id, 'tratamiento_id' => $first->id]);
         $this->assertDatabaseHas('insumo_tratamiento', ['insumo_id' => $material->id, 'tratamiento_id' => $second->id]);
         $this->assertDatabaseHas('insumo_tratamiento', ['insumo_id' => $material->id, 'tratamiento_id' => $third->id]);
+        $this->assertSame('10.00', $material->fresh()->cantidad_numerica);
+        $this->assertSame('1.00', $material->fresh()->stock_minimo);
     }
 
     public function test_non_stock_staff_cannot_create_material_even_with_create_permission(): void

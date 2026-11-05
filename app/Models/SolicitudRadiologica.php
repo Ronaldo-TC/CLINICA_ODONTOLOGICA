@@ -76,6 +76,11 @@ class SolicitudRadiologica extends Model
         return $this->hasMany(Caja::class, 'solicitud_radiologica_id');
     }
 
+    public function cajaDetalles(): HasMany
+    {
+        return $this->hasMany(CajaDetalle::class, 'solicitud_radiologica_id');
+    }
+
     public function estudio(): HasOne
     {
         return $this->hasOne(Radiologia::class, 'solicitud_radiologica_id');
@@ -83,11 +88,14 @@ class SolicitudRadiologica extends Model
 
     public function montoPagado(): float
     {
-        if ($this->relationLoaded('recibos')) {
-            return (float) $this->recibos->where('habilitada', true)->sum('cancelado');
-        }
+        $pagosDirectos = $this->relationLoaded('recibos')
+            ? (float) $this->recibos->where('habilitada', true)->sum('cancelado')
+            : (float) $this->recibos()->where('habilitada', true)->sum('cancelado');
+        $pagosConsolidados = $this->relationLoaded('cajaDetalles')
+            ? (float) $this->cajaDetalles->filter(fn (CajaDetalle $detalle): bool => (bool) $detalle->caja?->habilitada)->sum('pagado')
+            : (float) $this->cajaDetalles()->whereHas('caja', fn ($query) => $query->where('habilitada', true))->sum('pagado');
 
-        return (float) $this->recibos()->where('habilitada', true)->sum('cancelado');
+        return $pagosDirectos + $pagosConsolidados;
     }
 
     /** @return array{estado: string, autorizado: float, pagado: float, saldo: float} */

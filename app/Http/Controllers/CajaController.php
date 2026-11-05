@@ -11,6 +11,7 @@ use App\Models\SolicitudRadiologica;
 use App\Models\Tratamiento;
 use App\Models\TratamientoRealizado;
 use App\Models\Usuario;
+use App\Services\CobroPlanClinico;
 use App\Services\NotificacionService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -110,9 +111,9 @@ class CajaController extends Controller
                 ->whereDoesntHave('estudio')
                 ->where(function (Builder $query): void {
                     $query->whereNull('costo_autorizado')
-                        ->orWhereRaw('COALESCE((SELECT SUM(cajas.cancelado) FROM cajas WHERE cajas.solicitud_radiologica_id = solicitudes_radiologicas.id AND cajas.habilitada = 1), 0) < solicitudes_radiologicas.costo_autorizado');
+                        ->orWhereRaw('COALESCE((SELECT SUM(cajas.cancelado) FROM cajas WHERE cajas.solicitud_radiologica_id = solicitudes_radiologicas.id AND cajas.habilitada = 1 AND cajas.deleted_at IS NULL), 0) + COALESCE((SELECT SUM(caja_detalles.pagado) FROM caja_detalles INNER JOIN cajas AS recibos_plan ON recibos_plan.id = caja_detalles.caja_id WHERE caja_detalles.solicitud_radiologica_id = solicitudes_radiologicas.id AND caja_detalles.deleted_at IS NULL AND recibos_plan.habilitada = 1 AND recibos_plan.deleted_at IS NULL), 0) < solicitudes_radiologicas.costo_autorizado');
                 })
-                ->with(['historiaClinica.estudiante', 'paciente', 'clinica', 'recibos' => fn (HasMany $query) => $query->where('habilitada', true)])
+                ->with(['historiaClinica.estudiante', 'paciente', 'clinica', 'cajaDetalles.caja', 'recibos' => fn (HasMany $query) => $query->where('habilitada', true)])
                 ->orderBy('created_at')
                 ->limit(100)
                 ->get(),
@@ -372,29 +373,77 @@ class CajaController extends Controller
         $data = $request->validate(['ficha' => ['required', 'integer', 'min:1'], 'clinica_id' => ['nullable', 'integer', 'exists:clinicas,id']]);
         $historias = HistoriaClinica::query()->where('admision_id', $data['ficha'])
             ->when($request->filled('clinica_id'), fn (Builder $query) => $query->where('clinica_id', $data['clinica_id']))
-            ->with(['paciente', 'estudiante', 'clinica', 'tratamientosRealizados' => fn ($query) => $query->whereIn('estado', ['autorizado', 'en_proceso'])->whereNotNull('autorizado_por'), 'tratamientosRealizados.tratamiento'])
+            ->with([
+                'paciente',
+                'estudiante',
+                'clinica',
+                'tratamientosRealizados' => fn ($query) => $query->whereIn('estado', ['autorizado', 'en_proceso'])->whereNotNull('autorizado_por'),
+                'tratamientosRealizados.tratamiento',
+                'solicitudesRadiologicas' => fn ($query) => $query->where('estado', SolicitudRadiologica::AUTORIZADA)->whereNotNull('costo_autorizado'),
+            ])
             ->orderByDesc('id')->get();
         abort_if($historias->isEmpty(), 404, 'No hay pacientes designados con esta ficha en la clínica seleccionada.');
         $estudianteIds = $historias->pluck('estudiante_id')->unique();
         $clinicaIds = $historias->pluck('clinica_id')->unique();
-        $atenciones = $historias->flatMap->tratamientosRealizados;
-        $pagos = Caja::query()->whereIn('tratamiento_realizado_id', $atenciones->pluck('id'))->where('habilitada', true)
-            ->select('tratamiento_realizado_id')->selectRaw('SUM(cancelado) as total')->groupBy('tratamiento_realizado_id')->pluck('total', 'tratamiento_realizado_id');
+        $atencionesJson = $historias->flatMap(function (HistoriaClinica $historia): array {
+            return $historia->tratamientosRealizados->map(function (TratamientoRealizado $atencion) use ($historia): array {
+                $pago = $atencion->resumenPago();
+
+                return [
+                    'tipo' => 'tratamiento', 'id' => $atencion->id, 'clinica_id' => $historia->clinica_id, 'clinica' => $historia->clinica->especialidad,
+                    'tratamiento_id' => $atencion->tratamiento_id, 'tratamiento' => $atencion->tratamiento->nombre,
+                    'concepto' => $atencion->tratamiento->nombre, 'estudiante' => $historia->estudiante->nombre_completo,
+                    'paciente' => $historia->paciente->nombre_completo, 'costo' => $pago['costo'],
+                    'cancelado_anterior' => $pago['pagado'], 'saldo' => $pago['saldo'],
+                ];
+            })->all();
+        })->values();
+        $radiologiasJson = $historias->flatMap(function (HistoriaClinica $historia): array {
+            return $historia->solicitudesRadiologicas->map(function (SolicitudRadiologica $solicitud) use ($historia): array {
+                $pago = $solicitud->resumenPago();
+
+                return [
+                    'tipo' => 'radiologia', 'id' => $solicitud->id, 'clinica_id' => $solicitud->clinica_id,
+                    'clinica' => $historia->clinica->especialidad, 'tratamiento_id' => null,
+                    'tratamiento' => 'Radiología: '.$solicitud->descripcion, 'concepto' => 'Radiología: '.$solicitud->descripcion,
+                    'estudiante' => $historia->estudiante->nombre_completo, 'paciente' => $historia->paciente->nombre_completo,
+                    'costo' => $pago['autorizado'], 'cancelado_anterior' => $pago['pagado'], 'saldo' => $pago['saldo'],
+                ];
+            })->filter(fn (array $item): bool => $item['saldo'] > 0)->all();
+        })->values();
 
         return response()->json([
             'ficha' => (int) $data['ficha'],
             'paciente' => $historias->first()->paciente->nombre_completo,
             'estudiante' => $estudianteIds->count() === 1 ? $historias->first()->estudiante?->nombre_completo : null,
             'clinica_id' => $clinicaIds->count() === 1 ? (int) $clinicaIds->first() : null,
-            'atenciones' => $historias->flatMap(function (HistoriaClinica $historia) use ($pagos): array {
-                return $historia->tratamientosRealizados->map(fn (TratamientoRealizado $atencion): array => [
-                    'id' => $atencion->id, 'clinica_id' => $historia->clinica_id, 'clinica' => $historia->clinica->especialidad,
-                    'tratamiento_id' => $atencion->tratamiento_id, 'tratamiento' => $atencion->tratamiento->nombre,
-                    'estudiante' => $historia->estudiante->nombre_completo, 'paciente' => $historia->paciente->nombre_completo,
-                    'costo' => $atencion->costo_cobrado, 'cancelado_anterior' => $pagos->get($atencion->id, '0.00'),
-                    'saldo' => round((float) $atencion->costo_cobrado - (float) $pagos->get($atencion->id, 0), 2),
-                ])->all();
-            })->values(),
+            'atenciones' => $atencionesJson,
+            'radiologias' => $radiologiasJson,
+            'items' => $atencionesJson->where('saldo', '>', 0)->concat($radiologiasJson)->values(),
+        ]);
+    }
+
+    public function storeCarrito(Request $request, CobroPlanClinico $cobro): JsonResponse
+    {
+        $data = $request->validate([
+            'ficha' => ['required', 'integer', 'min:1'],
+            'tipo_pago' => ['nullable', 'string', 'max:100'],
+            'items' => ['required', 'array', 'min:1', 'max:50'],
+            'items.*.tipo' => ['required', Rule::in(['tratamiento', 'radiologia'])],
+            'items.*.id' => ['required', 'integer', 'min:1'],
+        ]);
+
+        $unicos = collect($data['items'])->unique(fn (array $item): string => $item['tipo'].'-'.$item['id']);
+        if ($unicos->count() !== count($data['items'])) {
+            throw ValidationException::withMessages(['items' => 'No puede cobrar el mismo servicio dos veces en un recibo.']);
+        }
+
+        $recibo = $cobro->cobrar($data['ficha'], $data['items'], $request->user(), $data['tipo_pago'] ?? null);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Pago único registrado correctamente.',
+            'registro' => $recibo,
         ]);
     }
 
@@ -404,7 +453,11 @@ class CajaController extends Controller
 
         $caja->load([
             'clinica:id,especialidad,modulo',
-            'detalles:id,caja_id,concepto,cantidad,precio_unitario,monto',
+            'detalles:id,caja_id,tratamiento_realizado_id,solicitud_radiologica_id,concepto,cantidad,precio_unitario,monto,pagado',
+            'detalles.tratamientoRealizado.historiaClinica.estudiante:id,ci,nombre_completo',
+            'detalles.tratamientoRealizado.historiaClinica.paciente:id,ci,nombre,apellido_paterno,apellido_materno',
+            'detalles.solicitudRadiologica.historiaClinica.estudiante:id,ci,nombre_completo',
+            'detalles.solicitudRadiologica.historiaClinica.paciente:id,ci,nombre,apellido_paterno,apellido_materno',
             'solicitudRadiologica.historiaClinica.estudiante:id,ci,nombre_completo',
             'solicitudRadiologica.historiaClinica.paciente:id,ci,nombre,apellido_paterno,apellido_materno',
             'tratamiento:id,nombre',
@@ -414,7 +467,9 @@ class CajaController extends Controller
         ]);
 
         $historia = $caja->solicitudRadiologica?->historiaClinica
-            ?? $caja->tratamientoRealizado?->historiaClinica;
+            ?? $caja->tratamientoRealizado?->historiaClinica
+            ?? $caja->detalles->first()?->tratamientoRealizado?->historiaClinica
+            ?? $caja->detalles->first()?->solicitudRadiologica?->historiaClinica;
         $concepto = $caja->solicitudRadiologica?->descripcion
             ?: ($caja->tratamiento?->nombre
                 ?: ($caja->detalles->first()?->concepto ?: $caja->descripcion));

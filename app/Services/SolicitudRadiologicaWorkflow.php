@@ -263,6 +263,8 @@ class SolicitudRadiologicaWorkflow
 
             $recibo->detalles()->create([
                 'tratamiento_realizado_id' => null,
+                'solicitud_radiologica_id' => $solicitud->id,
+                'clinica_id' => $solicitud->clinica_id,
                 'concepto' => 'Estudio radiológico: '.$solicitud->descripcion,
                 'cantidad' => 1,
                 'precio_unitario' => $monto,
@@ -310,7 +312,14 @@ class SolicitudRadiologicaWorkflow
                 throw ValidationException::withMessages(['solicitud' => 'El estudio radiológico ya fue registrado.']);
             }
 
-            $recibo = $solicitud->recibos()->where('habilitada', true)->orderByDesc('id')->firstOrFail();
+            $recibo = Caja::query()
+                ->where('habilitada', true)
+                ->where(function (Builder $query) use ($solicitud): void {
+                    $query->where('solicitud_radiologica_id', $solicitud->id)
+                        ->orWhereHas('detalles', fn (Builder $detalle): Builder => $detalle->where('solicitud_radiologica_id', $solicitud->id));
+                })
+                ->orderByDesc('id')
+                ->firstOrFail();
 
             return Radiologia::create([
                 'descripcion' => mb_substr($solicitud->descripcion, 0, 100),

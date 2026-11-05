@@ -21,6 +21,37 @@
     </div>
 </div>
 
+@php
+    $tratamientosPendientesPlan = $registro->tratamientosRealizados->filter(fn ($tratamiento) => in_array($tratamiento->estado, ['pendiente', 'propuesta'], true) && ! $tratamiento->estaAutorizado());
+    $radiologiasPendientesPlan = $solicitudesRadiologicas->whereIn('estado', ['pendiente', 'observada']);
+    $insumosPendientesPlan = $solicitudes->where('estado', 'pendiente');
+@endphp
+@if($puedeAutorizarTratamientos && ($tratamientosPendientesPlan->isNotEmpty() || $radiologiasPendientesPlan->isNotEmpty() || $insumosPendientesPlan->isNotEmpty()))
+<div class="card" style="margin-top:20px; border-color:var(--primary);">
+    <div class="card-header"><h2>Aprobar plan clínico completo</h2><span class="badge badge-warning">Pendiente del docente</span></div>
+    <div class="card-body">
+        <p>Una sola confirmación autoriza los tratamientos, los estudios radiológicos y sus solicitudes de insumos. Después Caja podrá cobrar los servicios en un único recibo.</p>
+        <form action="{{ route('historias.aprobar-plan-clinico', $registro) }}" method="POST" class="form-grid">
+            @csrf
+            <div class="form-group">
+                <strong>{{ $tratamientosPendientesPlan->count() }} tratamiento(s)</strong>
+                @foreach($tratamientosPendientesPlan as $tratamiento)<small style="display:block;">{{ $tratamiento->tratamiento?->nombre }} · Bs {{ number_format((float) $tratamiento->costo_cobrado, 2) }}</small>@endforeach
+            </div>
+            <div class="form-group">
+                <strong>{{ $insumosPendientesPlan->count() }} solicitud(es) de insumos</strong>
+                <small style="display:block;">Se podrán revisar ahora; la entrega seguirá bloqueada hasta el pago completo.</small>
+            </div>
+            @foreach($radiologiasPendientesPlan as $radiologiaPendiente)
+                <label class="form-group">Costo de “{{ $radiologiaPendiente->descripcion }}” (Bs)
+                    <input class="form-control" name="radiologias[{{ $radiologiaPendiente->id }}]" type="number" min="0.01" max="99999999.99" step="0.01" required>
+                </label>
+            @endforeach
+            <div class="form-group" style="grid-column:1 / -1;"><button class="btn btn-primary" type="submit">Aprobar todo el plan clínico</button></div>
+        </form>
+    </div>
+</div>
+@endif
+
 @canany(['radiologias.ver', 'radiologias.gestionar'])
 <div class="card" id="radiologia" style="margin-top:20px;">
     <div class="card-header"><h2>Radiología · solicitudes y resultados</h2></div>

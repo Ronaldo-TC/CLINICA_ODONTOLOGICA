@@ -1,0 +1,142 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Caja;
+use App\Models\Insumo;
+use App\Models\InsumoSolicitado;
+use App\Models\InsumoTratamiento;
+use App\Models\SolicitudRadiologica;
+use App\Models\TratamientoRealizado;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Tests\CreatesClinicalCase;
+use Tests\TestCase;
+
+class PlanClinicoWorkflowTest extends TestCase
+{
+    use CreatesClinicalCase;
+    use DatabaseTransactions;
+
+    public function test_teacher_approves_the_plan_and_cash_charges_treatments_and_radiology_once(): void
+    {
+        $case = $this->clinicalCase();
+        $case['student']->givePermissionTo(['historias.ver', 'solicitudes-insumos.crear', 'radiologias.crear', 'radiologias.ver']);
+        $case['teacher']->givePermissionTo(['historias.ver', 'atenciones.autorizar']);
+
+        $tratamiento = TratamientoRealizado::query()->create([
+            'historia_clinica_id' => $case['history']->id,
+            'tratamiento_id' => $case['treatment']->id,
+            'clinica_id' => $case['clinic']->id,
+            'pieza_dental' => '16',
+            'estado' => 'pendiente',
+            'costo_cobrado' => 100,
+        ]);
+        $radiologia = SolicitudRadiologica::query()->create([
+            'historia_clinica_id' => $case['history']->id,
+            'paciente_id' => $case['history']->paciente_id,
+            'clinica_id' => $case['clinic']->id,
+            'solicitante_id' => $case['student']->id,
+            'docente_id' => $case['teacher']->id,
+            'estado' => SolicitudRadiologica::PENDIENTE,
+            'descripcion' => 'Radiografía periapical pieza 16',
+        ]);
+        $tipo = InsumoTratamiento::query()->create([
+            'nombre' => 'Material del plan',
+            'descripcion' => 'Material clínico',
+            'clinica_id' => $case['clinic']->id,
+        ]);
+        $insumo = Insumo::query()->create([
+            'nombre' => 'Guantes del plan',
+            'cantidad_numerica' => 20,
+            'cantidad' => 'unidades',
+            'stock_minimo' => 2,
+            'insumo_tratamiento_id' => $tipo->id,
+            'clinica_id' => $case['clinic']->id,
+        ]);
+
+        $solicitudId = $this->actingAs($case['student'])->postJson(route('solicitudes-insumos.store'), [
+            'clinica_id' => $case['clinic']->id,
+            'insumo_tratamiento_id' => $tipo->id,
+            'tratamiento_realizado_id' => $tratamiento->id,
+            'detalles' => [['insumo_id' => $insumo->id, 'cantidad_solicitada' => 2]],
+        ])->assertCreated()->json('id');
+
+        $this->get(route('estudiante.historia', $case['history']))
+            ->assertOk()
+            ->assertSee('Agregar estudio al plan');
+        $this->actingAs($case['teacher'])->get(route('historias.show', $case['history']))
+            ->assertOk()
+            ->assertSee('Aprobar todo el plan clínico');
+
+        $this->actingAs($case['teacher'])->post(route('historias.aprobar-plan-clinico', $case['history']), [
+            'radiologias' => [$radiologia->id => 60],
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('tratamientos_realizados', [
+            'id' => $tratamiento->id,
+            'estado' => 'autorizado',
+            'autorizado_por' => $case['teacher']->id,
+        ]);
+        $this->assertDatabaseHas('solicitudes_radiologicas', [
+            'id' => $radiologia->id,
+            'estado' => SolicitudRadiologica::AUTORIZADA,
+            'costo_autorizado' => 60,
+        ]);
+        $this->assertDatabaseHas('insumos_solicitados', [
+            'id' => $solicitudId,
+            'estado' => InsumoSolicitado::ESTADO_AUTORIZADO,
+            'docente_id' => $case['teacher']->id,
+        ]);
+
+        $warehouse = $this->clinicalUser('admin');
+        $warehouse->givePermissionTo(['solicitudes-insumos.aprobar', 'solicitudes-insumos.entregar']);
+        $this->actingAs($warehouse)->postJson(route('solicitudes-insumos.aprobar', $solicitudId))->assertOk();
+        $detalle = InsumoSolicitado::findOrFail($solicitudId)->detalles()->firstOrFail();
+        $this->postJson(route('solicitudes-insumos.entregar', $solicitudId), [
+            'detalles' => [['detalle_id' => $detalle->id, 'cantidad_entregada' => 2]],
+        ])->assertUnprocessable()->assertJsonValidationErrors('pago');
+
+        $cashier = $this->clinicalUser('cajas');
+        $cashier->givePermissionTo(['cajas.ver', 'cajas.crear']);
+        $this->actingAs($cashier)->getJson(route('cajas.buscar-ficha', ['ficha' => $case['admission']->id]))
+            ->assertOk()
+            ->assertJsonCount(2, 'items')
+            ->assertJsonFragment(['tipo' => 'tratamiento', 'id' => $tratamiento->id])
+            ->assertJsonFragment(['tipo' => 'radiologia', 'id' => $radiologia->id]);
+
+        $response = $this->postJson(route('cajas.carrito.store'), [
+            'ficha' => $case['admission']->id,
+            'tipo_pago' => 'QR',
+            'items' => [
+                ['tipo' => 'tratamiento', 'id' => $tratamiento->id],
+                ['tipo' => 'radiologia', 'id' => $radiologia->id],
+            ],
+        ])->assertOk()->assertJsonPath('registro.cancelado', '160.00');
+
+        $recibo = Caja::query()->findOrFail($response->json('registro.id'));
+        $this->assertSame('plan_clinico', $recibo->tipo);
+        $this->assertCount(2, $recibo->detalles);
+        $this->assertSame('pagado', $tratamiento->fresh()->resumenPago()['estado']);
+        $this->assertSame('pagado', $radiologia->fresh()->resumenPago()['estado']);
+        $this->get(route('cajas.recibo', $recibo))
+            ->assertOk()
+            ->assertSee('Plan clínico consolidado')
+            ->assertSee($case['treatment']->nombre)
+            ->assertSee($radiologia->descripcion);
+
+        $this->actingAs($warehouse)->postJson(route('solicitudes-insumos.entregar', $solicitudId), [
+            'detalles' => [['detalle_id' => $detalle->id, 'cantidad_entregada' => 2]],
+        ])->assertOk();
+        $this->assertSame(InsumoSolicitado::ESTADO_ENTREGADO, InsumoSolicitado::findOrFail($solicitudId)->estado);
+    }
+
+    public function test_other_teacher_cannot_approve_the_plan(): void
+    {
+        $case = $this->clinicalCase();
+        $otherTeacher = $this->clinicalUser('docente');
+        $otherTeacher->givePermissionTo('atenciones.autorizar');
+
+        $this->actingAs($otherTeacher)->post(route('historias.aprobar-plan-clinico', $case['history']))
+            ->assertNotFound();
+    }
+}

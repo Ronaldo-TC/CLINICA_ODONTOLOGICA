@@ -104,9 +104,9 @@
             <thead>
                 <tr>
                     <th>Nombre</th>
-                    <th>Tratamiento</th>
+                    <th>Tratamientos</th>
                     <th>Clínica</th>
-                    <th>Stock</th>
+                    <th>Stock general</th>
                     <th>Estado</th>
                     <th>Acciones</th>
                 </tr>

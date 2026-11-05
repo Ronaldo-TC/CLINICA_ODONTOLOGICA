@@ -2292,6 +2292,83 @@
             margin-top: 2px;
         }
 
+        .insumo-treatment-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .insumo-treatment-list {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+            max-height: 220px;
+            padding: 10px;
+            overflow-y: auto;
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            background: var(--surface);
+        }
+
+        .insumo-treatment-list.is-invalid {
+            border-color: var(--danger);
+        }
+
+        .insumo-treatment-list.is-disabled {
+            background: var(--surface-soft);
+            color: var(--muted);
+        }
+
+        .insumo-treatment-option {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+            padding: 10px 12px;
+            border: 1px solid var(--line);
+            border-radius: 9px;
+            background: var(--surface);
+            cursor: pointer;
+            transition: border-color var(--transition-fast), background-color var(--transition-fast);
+        }
+
+        .insumo-treatment-option:hover {
+            border-color: var(--cyan);
+            background: var(--surface-soft);
+        }
+
+        .insumo-treatment-option:has(input:checked) {
+            border-color: var(--teal);
+            background: var(--surface-soft);
+        }
+
+        .insumo-treatment-option input {
+            flex: 0 0 auto;
+            width: 17px;
+            height: 17px;
+            margin: 0;
+        }
+
+        .insumo-treatment-option span {
+            min-width: 0;
+            overflow-wrap: anywhere;
+        }
+
+        .insumo-treatment-empty {
+            grid-column: 1 / -1;
+            margin: 0;
+            padding: 14px;
+            color: var(--muted);
+            text-align: center;
+        }
+
+        @media (max-width: 640px) {
+            .insumo-treatment-list {
+                grid-template-columns: 1fr;
+            }
+        }
+
         /* ============================================================
            BOTONES
            ============================================================ */
@@ -7312,6 +7389,280 @@
         .modal-footer .btn,
         .modal-dynamic__footer .btn {
             min-height: 42px;
+        }
+
+        .solicitud-list-row > td {
+            vertical-align: middle;
+        }
+
+        .solicitud-list-id {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 4px;
+        }
+
+        .solicitud-list-id code {
+            padding: 4px 8px;
+            border-radius: 7px;
+            background: var(--surface-soft);
+            color: var(--teal-dark);
+            font-weight: 700;
+        }
+
+        .solicitud-list-main {
+            display: grid;
+            gap: 3px;
+            min-width: 180px;
+        }
+
+        .solicitud-list-main strong {
+            line-height: 1.35;
+        }
+
+        .solicitud-list-main small,
+        .solicitud-list-meta {
+            color: var(--muted);
+            line-height: 1.45;
+        }
+
+        .solicitud-list-attention {
+            display: grid;
+            gap: 6px;
+            min-width: 170px;
+        }
+
+        .solicitud-list-attention .badge {
+            width: fit-content;
+        }
+
+        .solicitud-list-status {
+            display: grid;
+            gap: 5px;
+            min-width: 160px;
+        }
+
+        .solicitud-list-status .badge {
+            width: fit-content;
+            white-space: normal;
+            text-align: left;
+            line-height: 1.35;
+        }
+
+        .solicitud-list-actions {
+            min-width: 210px;
+        }
+
+        .solicitud-list-actions .actions {
+            justify-content: flex-end;
+        }
+
+        .solicitud-detail-modal {
+            max-width: 1040px !important;
+        }
+
+        .solicitud-detail-title {
+            display: grid;
+            gap: 3px;
+            min-width: 0;
+        }
+
+        .solicitud-detail-title-row,
+        .solicitud-detail-section-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+        }
+
+        .solicitud-detail-title-row h3,
+        .solicitud-detail-section-heading h4 {
+            margin: 0;
+        }
+
+        .solicitud-detail-eyebrow {
+            color: var(--muted);
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+        }
+
+        .solicitud-detail-body {
+            display: grid;
+            gap: 22px;
+        }
+
+        .solicitud-detail-loading {
+            display: grid;
+            min-height: 280px;
+            place-items: center;
+            align-content: center;
+            gap: 12px;
+            color: var(--muted);
+        }
+
+        .solicitud-detail-loading p {
+            margin: 0;
+        }
+
+        .solicitud-detail-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 10px;
+            margin-bottom: 22px;
+        }
+
+        .solicitud-detail-field,
+        .solicitud-detail-responsibles article {
+            display: grid;
+            align-content: start;
+            gap: 5px;
+            min-width: 0;
+            padding: 14px;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            background: var(--surface-soft);
+        }
+
+        .solicitud-detail-field > span,
+        .solicitud-detail-responsibles article > span {
+            color: var(--muted);
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .solicitud-detail-field strong,
+        .solicitud-detail-responsibles strong {
+            overflow-wrap: anywhere;
+            line-height: 1.35;
+        }
+
+        .solicitud-detail-field small,
+        .solicitud-detail-responsibles small,
+        .solicitud-detail-section-heading small {
+            color: var(--muted);
+        }
+
+        .solicitud-progress {
+            margin-bottom: 22px;
+            padding: 16px;
+            border: 1px solid var(--line);
+            border-radius: 14px;
+        }
+
+        .solicitud-progress-steps {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 8px;
+            margin-top: 16px;
+        }
+
+        .solicitud-progress-step {
+            position: relative;
+            display: grid;
+            gap: 5px;
+            padding: 12px 12px 12px 38px;
+            border-radius: 10px;
+            background: var(--surface-soft);
+            color: var(--muted);
+        }
+
+        .solicitud-progress-step::before {
+            content: '';
+            position: absolute;
+            top: 13px;
+            left: 13px;
+            width: 14px;
+            height: 14px;
+            border: 2px solid var(--line);
+            border-radius: 50%;
+            background: var(--surface);
+        }
+
+        .solicitud-progress-step.is-complete {
+            background: var(--success-bg);
+            color: var(--ink);
+        }
+
+        .solicitud-progress-step.is-complete::before {
+            border-color: var(--success);
+            background: var(--success);
+            box-shadow: inset 0 0 0 3px var(--surface);
+        }
+
+        .solicitud-progress-step.is-current {
+            outline: 1px solid var(--cyan);
+            background: var(--info-bg);
+            color: var(--ink);
+        }
+
+        .solicitud-progress-step.is-current::before {
+            border-color: var(--cyan);
+            background: var(--cyan);
+        }
+
+        .solicitud-progress-step strong {
+            font-size: 12px;
+        }
+
+        .solicitud-progress-step small {
+            color: inherit;
+            line-height: 1.35;
+        }
+
+        .solicitud-rejection {
+            display: grid;
+            gap: 5px;
+            margin-bottom: 22px;
+        }
+
+        .solicitud-detail-table-wrap {
+            margin-top: 12px;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+        }
+
+        .solicitud-detail-table th,
+        .solicitud-detail-table td {
+            white-space: nowrap;
+        }
+
+        .solicitud-detail-table th:first-child,
+        .solicitud-detail-table td:first-child {
+            min-width: 180px;
+            white-space: normal;
+        }
+
+        .solicitud-detail-table td.is-pending {
+            color: var(--danger);
+            font-weight: 700;
+        }
+
+        .solicitud-detail-responsibles {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+            margin-top: 18px;
+        }
+
+        @media (max-width: 760px) {
+            .solicitud-detail-grid,
+            .solicitud-progress-steps,
+            .solicitud-detail-responsibles {
+                grid-template-columns: 1fr;
+            }
+
+            .solicitud-detail-title-row,
+            .solicitud-detail-section-heading {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .solicitud-list-actions .actions {
+                justify-content: flex-start;
+            }
         }
 
         .modal-asignacion-remision {

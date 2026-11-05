@@ -19,7 +19,12 @@
     const saldo = document.getElementById('caja-saldo');
     const error = document.getElementById('formCajaErrorText');
     const save = document.getElementById('btnGuardarCaja');
+    const carritoPanel = document.getElementById('caja-carrito-panel');
+    const carritoItems = document.getElementById('caja-carrito-items');
+    const carritoTotal = document.getElementById('caja-carrito-total');
     let atenciones = [];
+    let servicios = [];
+    const seleccionados = new Set();
     let designacion = null;
     let requestSequence = 0;
     let debounce = null;
@@ -37,11 +42,62 @@
 
     function limpiarAtencion() {
         atenciones = [];
+        servicios = [];
+        seleccionados.clear();
         designacion = null;
         atencion.replaceChildren(new Option('Busque primero la ficha', ''));
         paciente.value = estudiante.value = costo.value = form.tratamiento_id.value = '';
         anterior.value = '0.00';
+        carritoItems.innerHTML = '<tr><td colspan="5">Busque una ficha para cargar el plan aprobado.</td></tr>';
+        carritoTotal.textContent = 'Total: Bs 0.00';
         resumen();
+    }
+
+    function actualizarCarrito() {
+        const totalCentavos = servicios
+            .filter(item => seleccionados.has(item.tipo + '-' + item.id))
+            .reduce((suma, item) => suma + Math.round(Number(item.saldo) * 100), 0);
+        carritoTotal.textContent = 'Total: Bs ' + (totalCentavos / 100).toFixed(2);
+        save.disabled = seleccionados.size === 0;
+    }
+
+    function renderizarCarrito() {
+        carritoItems.replaceChildren();
+        seleccionados.clear();
+        if (!servicios.length) {
+            const row = document.createElement('tr');
+            const cell = document.createElement('td');
+            cell.colSpan = 5;
+            cell.textContent = 'No hay tratamientos ni estudios radiológicos autorizados con saldo pendiente.';
+            row.append(cell);
+            carritoItems.append(row);
+            actualizarCarrito();
+            return;
+        }
+        servicios.forEach(item => {
+            const row = document.createElement('tr');
+            const selectCell = document.createElement('td');
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.checked = true;
+            seleccionados.add(item.tipo + '-' + item.id);
+            checkbox.setAttribute('aria-label', 'Agregar ' + item.concepto);
+            checkbox.addEventListener('change', () => {
+                const key = item.tipo + '-' + item.id;
+                checkbox.checked ? seleccionados.add(key) : seleccionados.delete(key);
+                actualizarCarrito();
+            });
+            selectCell.append(checkbox);
+            [item.tipo === 'radiologia' ? 'Radiología' : 'Tratamiento', item.concepto, item.clinica, Number(item.saldo).toFixed(2)]
+                .forEach(value => {
+                    const cell = document.createElement('td');
+                    cell.textContent = value || '—';
+                    row.append(cell);
+                });
+            row.prepend(selectCell);
+            carritoItems.append(row);
+        });
+        actualizarCarrito();
     }
 
     function elegirAtencion() {
@@ -80,15 +136,16 @@
             if (sequence !== requestSequence) return;
             if (!response.ok) throw new Error(result.message || 'No se encontró la ficha.');
             atenciones = result.atenciones;
+            servicios = result.items || result.atenciones || [];
             designacion = {paciente: result.paciente, estudiante: result.estudiante};
             paciente.value = designacion.paciente;
             estudiante.value = designacion.estudiante || '';
             if (result.clinica_id) clinica.value = String(result.clinica_id);
             atencion.replaceChildren(new Option('Seleccione un tratamiento autorizado', ''));
             atenciones.forEach(item => atencion.add(new Option(item.tratamiento + ' · ' + item.estudiante + ' · Saldo: ' + Number(item.saldo).toFixed(2) + ' Bs', item.id)));
-            error.textContent = atenciones.length ? '' : 'La ficha no tiene tratamientos autorizados en esta clínica. El docente debe autorizar el tratamiento.';
+            error.textContent = servicios.length ? '' : 'La ficha no tiene tratamientos ni estudios radiológicos autorizados con saldo pendiente.';
             if (atenciones.length === 1) { atencion.value = String(atenciones[0].id); elegirAtencion(); }
-            save.disabled = !atencion.value;
+            renderizarCarrito();
         } catch (failure) {
             if (sequence === requestSequence) error.textContent = failure.message;
         }
@@ -223,12 +280,17 @@
         error.textContent = '';
         save.disabled = true;
         limpiarAtencion();
+        carritoPanel.hidden = false;
+        document.querySelectorAll('.caja-edicion').forEach(element => { element.hidden = true; });
+        atencion.required = false;
+        form.cancelado.required = false;
     }
 
     window.CajaModal = {
         abrirCrear() {
             reset();
-            document.getElementById('modalCajaTitulo').textContent = 'Nuevo recibo';
+            document.getElementById('modalCajaTitulo').textContent = 'Cobro único del plan clínico';
+            save.textContent = 'Registrar pago total';
             open();
         },
         abrirEdicion(data) {
@@ -246,8 +308,13 @@
             form.habilitada.checked = !!caja.habilitada;
             clinica.disabled = ficha.readOnly = atencion.disabled = true;
             buscarPaciente.disabled = true;
+            carritoPanel.hidden = true;
+            document.querySelectorAll('.caja-edicion').forEach(element => { element.hidden = false; });
+            atencion.required = true;
+            form.cancelado.required = true;
             elegirAtencion();
             save.disabled = false;
+            save.textContent = 'Guardar cambios';
             document.getElementById('modalCajaTitulo').textContent = 'Editar recibo #' + caja.recibo;
             open();
         },
@@ -314,11 +381,21 @@
         save.disabled = true;
         try {
             const body = new FormData(form);
-            body.set('tratamiento_realizado_id', atencion.value);
-            body.set('clinica_id', clinica.value);
-            body.set('habilitada', form.habilitada.checked ? '1' : '0');
-            if (id.value) body.set('_method', 'PUT');
-            const response = await fetch(id.value ? form.dataset.update.replace('__ID__', id.value) : form.dataset.store, {
+            let target = form.dataset.cart;
+            if (id.value) {
+                body.set('tratamiento_realizado_id', atencion.value);
+                body.set('clinica_id', clinica.value);
+                body.set('habilitada', form.habilitada.checked ? '1' : '0');
+                body.set('_method', 'PUT');
+                target = form.dataset.update.replace('__ID__', id.value);
+            } else {
+                body.set('ficha', ficha.value);
+                servicios.filter(item => seleccionados.has(item.tipo + '-' + item.id)).forEach((item, index) => {
+                    body.set(`items[${index}][tipo]`, item.tipo);
+                    body.set(`items[${index}][id]`, item.id);
+                });
+            }
+            const response = await fetch(target, {
                 method: 'POST', headers: {Accept: 'application/json'}, body,
             });
             const result = await response.json();

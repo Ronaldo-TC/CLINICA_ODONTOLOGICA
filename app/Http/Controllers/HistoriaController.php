@@ -18,6 +18,7 @@ use App\Models\SolicitudRadiologica;
 use App\Models\Tratamiento;
 use App\Models\Usuario;
 use App\Services\AccesoClinico;
+use App\Services\AprobacionPlanClinico;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -79,13 +80,14 @@ class HistoriaController extends Controller
             && (AccesoClinico::esAdministrador($usuario)
                 || (AccesoClinico::supervisaHistoria($usuario, $registro)
                     && Especialidad::query()->where('usuario_id', $usuario->id)->where('clinica_id', $registro->clinica_id)->where('habilitado', true)->exists()));
-        $solicitudesRadiologicas = $usuario->canAny(['radiologias.ver', 'radiologias.gestionar'])
+        $solicitudesRadiologicas = ($puedeAutorizarTratamientos || $usuario->canAny(['radiologias.ver', 'radiologias.gestionar']))
             ? AccesoClinico::solicitudesRadiologicas(SolicitudRadiologica::query(), $usuario)
                 ->where('historia_clinica_id', $registro->id)
                 ->with([
                     'solicitante',
                     'revisor',
                     'recibos' => fn (HasMany $recibos) => $recibos->where('habilitada', true),
+                    'cajaDetalles.caja',
                     'estudio' => fn (HasOne $estudio) => $estudio->withCount('archivos'),
                 ])
                 ->orderByDesc('id')->get()
@@ -105,7 +107,7 @@ class HistoriaController extends Controller
                 || ($usuario->hasRole('docente') && (int) $registro->docente_id === (int) $usuario->id));
         $puedeRevisarRadiologia = ! $cerrada && $usuario->canAny(['radiologias.revisar', 'radiologias.gestionar'])
             && AccesoClinico::supervisaHistoria($usuario, $registro);
-        $solicitudes = $usuario->canAny(['solicitudes-insumos.ver', 'solicitudes-insumos.gestionar', 'insumos.gestionar'])
+        $solicitudes = ($puedeAutorizarTratamientos || $usuario->canAny(['solicitudes-insumos.ver', 'solicitudes-insumos.gestionar', 'insumos.gestionar']))
             ? AccesoClinico::solicitudes(InsumoSolicitado::query(), $usuario)
                 ->where(function (Builder $query) use ($registro, $tratamientoIds): void {
                     $query->where('historia_clinica_id', $registro->id)
@@ -379,6 +381,21 @@ class HistoriaController extends Controller
         $registro->update(['autorizado' => true, 'estado_revision' => true, 'estado' => 'abierta']);
 
         return back()->with('success', 'Historia autorizada para proponer tratamientos.');
+    }
+
+    public function aprobarPlanClinico(Request $request, int $historia, AprobacionPlanClinico $aprobacion): RedirectResponse
+    {
+        $data = $request->validate([
+            'radiologias' => ['nullable', 'array', 'max:50'],
+            'radiologias.*' => ['required', 'numeric', 'min:0.01', 'max:99999999.99', 'decimal:0,2'],
+        ]);
+        $registro = AccesoClinico::historias(HistoriaClinica::query(), $request->user())->findOrFail($historia);
+        $resultado = $aprobacion->aprobar($registro, $request->user(), $data['radiologias'] ?? []);
+
+        return back()->with(
+            'success',
+            "Plan aprobado: {$resultado['tratamientos']} tratamiento(s), {$resultado['radiologias']} estudio(s) y {$resultado['insumos']} solicitud(es) de insumos.",
+        );
     }
 
     /* ============================================================
@@ -709,10 +726,20 @@ class HistoriaController extends Controller
                     ->where(fn (Builder $query) => $query->where('historia_clinica_id', $registro->id)->orWhereIn('tratamiento_realizado_id', $tratamientoIds))
                     ->with(['detalles.insumo', 'detalles.consumos', 'tratamientoRealizado.tratamiento', 'tratamiento'])->orderByDesc('id')->get()
                 : collect(),
-            'pagos' => Caja::where('habilitada', true)->where(function (Builder $query) use ($tratamientoIds): void {
+            'solicitudesRadiologicas' => $request->user()->canAny(['radiologias.ver', 'radiologias.crear', 'radiologias.gestionar'])
+                ? SolicitudRadiologica::query()
+                    ->where('historia_clinica_id', $registro->id)
+                    ->with(['estudio', 'cajaDetalles.caja', 'recibos' => fn (HasMany $query) => $query->where('habilitada', true)])
+                    ->orderByDesc('id')
+                    ->get()
+                : collect(),
+            'pagos' => Caja::where('habilitada', true)->where(function (Builder $query) use ($tratamientoIds, $registro): void {
                 $query->whereIn('tratamiento_realizado_id', $tratamientoIds)
-                    ->orWhereHas('detalles', fn (Builder $detalle) => $detalle->whereIn('tratamiento_realizado_id', $tratamientoIds));
-            })->orderByDesc('id')->get(),
+                    ->orWhereIn('solicitud_radiologica_id', SolicitudRadiologica::query()->where('historia_clinica_id', $registro->id)->select('id'))
+                    ->orWhereHas('detalles', fn (Builder $detalle) => $detalle
+                        ->whereIn('tratamiento_realizado_id', $tratamientoIds)
+                        ->orWhereIn('solicitud_radiologica_id', SolicitudRadiologica::query()->where('historia_clinica_id', $registro->id)->select('id')));
+            })->with('detalles')->orderByDesc('id')->get(),
             'esterilizaciones' => $request->user()->canAny(['esterilizaciones.ver', 'esterilizaciones.gestionar'])
                 ? Esterilizacion::with('ultimoCiclo')->where('estudiante_id', $request->user()->id)->where('clinica_id', $registro->clinica_id)
                     ->where('habilitada', true)

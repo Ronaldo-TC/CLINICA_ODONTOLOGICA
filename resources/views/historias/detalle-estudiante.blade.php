@@ -17,7 +17,7 @@
             <p>Docente asignado: <strong>{{ $registro->docente?->nombre_completo }}</strong></p>
             <p>Motivo de consulta: {{ $registro->admision?->motivo_consulta ?: 'Sin especificar' }}</p>
             <div class="actions">
-                <a class="btn btn-sm btn-secondary" href="#archivos">Documentos</a><a class="btn btn-sm btn-secondary" href="#tratamientos">Tratamientos y avances</a><a class="btn btn-sm btn-secondary" href="#pagos">Caja</a>
+                <a class="btn btn-sm btn-secondary" href="#archivos">Documentos</a><a class="btn btn-sm btn-secondary" href="#tratamientos">Tratamientos y avances</a><a class="btn btn-sm btn-secondary" href="#radiologia">Radiología</a><a class="btn btn-sm btn-secondary" href="#pagos">Caja</a>
                 @canany(['solicitudes-insumos.ver', 'solicitudes-insumos.gestionar', 'insumos.gestionar'])<a class="btn btn-sm btn-secondary" href="#insumos">Insumos</a>@endcanany
                 @canany(['esterilizaciones.ver', 'esterilizaciones.gestionar'])<a class="btn btn-sm btn-secondary" href="#esterilizacion">Esterilización</a>@endcanany
                 @canany(['admisiones.ver', 'admisiones.gestionar'])<a class="btn btn-sm btn-secondary" href="{{ route('admisiones.show', $registro->admision_id) }}">Ficha de admisión y odontograma</a>@endcanany
@@ -25,9 +25,10 @@
             <ol>
                 <li>Adjunta la historia y completa la documentación del paciente.</li>
                 <li>Espera la revisión de tu docente para proponer tratamientos.</li>
-                <li>Envía la propuesta; el docente debe autorizarla y el paciente debe registrar su pago en Caja.</li>
+                <li>Agrega tratamientos, radiología e insumos al plan; el docente puede aprobar todo en una sola revisión.</li>
+                <li>Caja cobra los tratamientos y estudios radiológicos seleccionados en un solo recibo.</li>
                 <li>Registra los avances de atención y espera su autorización docente.</li>
-                <li>Solicita los insumos configurados para el tratamiento de tu clínica; el docente autoriza y el encargado aprueba o rechaza la entrega.</li>
+                <li>Puedes solicitar insumos antes del pago; Insumos solo podrá entregarlos cuando Caja registre el pago completo.</li>
                 <li>Solicita la esterilización de forma independiente y entrega el instrumental directamente al área.</li>
                 <li>Finaliza el tratamiento; el docente confirma la culminación.</li>
             </ol>
@@ -158,6 +159,50 @@
         </div>
     </div>
 
+    @canany(['radiologias.ver', 'radiologias.crear', 'radiologias.gestionar'])
+    <div class="card" id="radiologia" style="margin-top:16px">
+        <div class="card-header"><h2>Estudios radiológicos</h2></div>
+        <div class="card-body">
+            <p>Agrega el estudio que necesita el paciente. Tu docente lo revisará junto con los tratamientos e insumos del plan clínico.</p>
+            @if($registro->autorizado && !$cerrada)
+                <form data-estudiante-form action="{{ route('historias.solicitudes-radiologicas.store', $registro) }}" method="POST" class="form-grid">
+                    @csrf
+                    <label class="form-group" style="grid-column:1 / -1;">Estudio y motivo
+                        <input class="form-control" name="descripcion" maxlength="150" required placeholder="Ej.: Radiografía periapical de la pieza 16">
+                    </label>
+                    <div><button class="btn btn-primary" type="submit">Agregar estudio al plan</button></div>
+                    <p data-form-error role="alert"></p>
+                </form>
+            @endif
+        </div>
+        @forelse($solicitudesRadiologicas as $solicitudRadiologica)
+            @php($pagoRadiologico = $solicitudRadiologica->resumenPago())
+            <div class="card-body" style="border-top:1px solid var(--line);">
+                <h3>#{{ $solicitudRadiologica->id }} · {{ $solicitudRadiologica->descripcion }}</h3>
+                <p><span class="badge badge-info">{{ ucfirst($solicitudRadiologica->estado) }}</span>
+                    @if($solicitudRadiologica->costo_autorizado !== null)
+                        · Costo Bs {{ number_format($pagoRadiologico['autorizado'], 2) }} · Pagado Bs {{ number_format($pagoRadiologico['pagado'], 2) }} · Saldo Bs {{ number_format($pagoRadiologico['saldo'], 2) }}
+                    @else
+                        · Pendiente de costo y aprobación docente
+                    @endif
+                </p>
+                @if($solicitudRadiologica->observacion)<p class="alert alert-warning">Observación docente: {{ $solicitudRadiologica->observacion }}</p>@endif
+                @if($solicitudRadiologica->estado === 'observada' && !$cerrada)
+                    <form data-estudiante-form action="{{ route('solicitudes-radiologicas.reenviar', $solicitudRadiologica) }}" method="POST" class="form-grid">
+                        @csrf
+                        <label class="form-group">Corregir solicitud<input class="form-control" name="descripcion" maxlength="150" required value="{{ $solicitudRadiologica->descripcion }}"></label>
+                        <div><button class="btn btn-primary" type="submit">Corregir y reenviar</button></div>
+                        <p data-form-error role="alert"></p>
+                    </form>
+                @endif
+                @if($solicitudRadiologica->estudio)<a class="btn btn-sm btn-secondary" href="{{ route('radiologia.visor', $solicitudRadiologica->estudio) }}">Ver resultado radiológico</a>@endif
+            </div>
+        @empty
+            <div class="card-body"><p>No hay estudios radiológicos solicitados para esta historia.</p></div>
+        @endforelse
+    </div>
+    @endcanany
+
     <div class="card" id="pagos" style="margin-top:16px">
         <div class="card-header">
             <h2>Caja · Pagos de los tratamientos</h2>
@@ -196,7 +241,7 @@
             <h2>Insumos de este paciente</h2>
         </div>
         <div class="card-body">
-            <p>Selecciona una de las clínicas asignadas para este paciente y luego el tratamiento para ver sus insumos. Puedes solicitar cuantas veces necesites, incluso si tienes solicitudes pendientes. El docente de la clínica seleccionada autoriza la solicitud y el encargado de insumos aprueba o rechaza antes de entregar.</p>
+            <p>Selecciona un tratamiento que ya propusiste y agrega los insumos necesarios. No necesitas pagar para solicitarlos: el docente los autoriza con el plan y el encargado puede revisarlos, pero la entrega se habilita únicamente después del pago completo en Caja.</p>
             @if(!$cerrada) @canany(['solicitudes-insumos.crear', 'solicitudes-insumos.gestionar', 'insumos.gestionar'])<button class="btn btn-primary" type="button" data-solicitar-designado data-historia="{{ $registro->id }}">Solicitar insumos por tratamiento</button>@endcanany @endif
         </div>
         @forelse($solicitudes as $solicitud)

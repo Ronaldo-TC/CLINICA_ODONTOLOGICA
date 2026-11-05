@@ -56,9 +56,8 @@ class SolicitudInsumoService
             } elseif ((int) $tratamiento->clinica_id !== (int) $data['clinica_id']) {
                 $this->invalid('clinica_id', 'Seleccione la clínica del tratamiento autorizado.');
             }
-            $this->exigirPago($tratamiento);
-            if (! in_array($tratamiento->estado, ['autorizado', 'en_proceso'], true)) {
-                $this->invalid('tratamiento_realizado_id', 'El tratamiento debe estar autorizado y en curso.');
+            if (! in_array($tratamiento->estado, ['pendiente', 'propuesta', 'autorizado', 'en_proceso'], true)) {
+                $this->invalid('tratamiento_realizado_id', 'El tratamiento debe formar parte de un plan clínico vigente.');
             }
             abort_unless($actor->hasAnyRole(['admin', 'subadmin', 'director']) || (int) $tratamiento->historiaClinica?->estudiante_id === $actor->id || $this->isSupervisor($actor, $tratamiento, $sesion), 403, 'No puedes solicitar insumos para este tratamiento.');
 
@@ -107,7 +106,7 @@ class SolicitudInsumoService
         });
 
         $supervisor = $saved->sesionAtencion?->docente_id ?? $saved->tratamientoRealizado?->historiaClinica?->docente_id;
-        NotificacionService::a($supervisor, Notificacion::TIPO_SOLICITUD_CREADA, 'Solicitud de insumos #'.$saved->id, 'Revise los materiales previstos para el tratamiento pagado.', $this->url($saved));
+        NotificacionService::a($supervisor, Notificacion::TIPO_SOLICITUD_CREADA, 'Solicitud de insumos #'.$saved->id, 'Revise los materiales previstos para el plan clínico.', $this->url($saved));
 
         return $saved;
     }
@@ -141,13 +140,12 @@ class SolicitudInsumoService
             }
             $catalogo = Tratamiento::query()->findOrFail($data['tratamiento_id']);
             $atencion = TratamientoRealizado::query()->where('historia_clinica_id', $historia->id)
-                ->where('tratamiento_id', $catalogo->id)->whereIn('estado', ['autorizado', 'en_proceso'])
+                ->where('tratamiento_id', $catalogo->id)->whereIn('estado', ['pendiente', 'propuesta', 'autorizado', 'en_proceso'])
                 ->when(! empty($data['pieza']), fn ($query) => $query->where('pieza_dental', (string) $data['pieza']))
                 ->orderByDesc('id')->lockForUpdate()->first();
-            if (! $atencion || ! $atencion->estaAutorizado()) {
-                $this->invalid('tratamiento_id', 'El docente debe autorizar el tratamiento del paciente antes de solicitar sus insumos.');
+            if (! $atencion) {
+                $this->invalid('tratamiento_id', 'Primero proponga el tratamiento del paciente para asociar sus insumos.');
             }
-            $this->exigirPago($atencion);
             $materiales = $catalogo->insumos()->where('clinica_id', $historia->clinica_id)->get()->keyBy('id');
             foreach ($data['detalles'] as $index => $detalle) {
                 $insumo = $materiales->get($detalle['insumo_id']);
@@ -263,12 +261,10 @@ class SolicitudInsumoService
             $solicitud = InsumoSolicitado::query()->lockForUpdate()->findOrFail($solicitud->id);
             $this->exigirSolicitudClinica($solicitud);
             $this->requireState($solicitud, [InsumoSolicitado::ESTADO_APROBADO, InsumoSolicitado::ESTADO_PARCIAL]);
-            $this->clinicalModels($solicitud);
-            if ($solicitud->sesion_atencion_id) {
-                $this->clinicalModels($solicitud);
-            } elseif ($solicitud->historia_clinica_id) {
+            $this->clinicalModels($solicitud, true);
+            if (! $solicitud->sesion_atencion_id && $solicitud->historia_clinica_id) {
                 $this->exigirHistoriaVigente($solicitud->historiaClinica);
-            } else {
+            } elseif (! $solicitud->sesion_atencion_id) {
                 $this->invalid('historia_clinica_id', 'La solicitud debe estar vinculada a un paciente designado.');
             }
             if ($solicitud->historia_clinica_id && ! $solicitud->sesion_atencion_id && ! $solicitud->aprobado_por) {
@@ -326,7 +322,7 @@ class SolicitudInsumoService
             if (! $solicitud->sesion_atencion_id && ! empty($input['sesion_atencion_id'])) {
                 $solicitud->sesion_atencion_id = $input['sesion_atencion_id'];
             }
-            [$tratamiento, $sesion] = $this->clinicalModels($solicitud);
+            [$tratamiento, $sesion] = $this->clinicalModels($solicitud, true);
             if (! $sesion) {
                 $this->invalid('sesion_atencion_id', 'Seleccione el avance autorizado donde se utilizaron los materiales.');
             }
@@ -378,13 +374,15 @@ class SolicitudInsumoService
     }
 
     /** @return array{TratamientoRealizado, ?SesionAtencion} */
-    private function clinicalModels(InsumoSolicitado $solicitud): array
+    private function clinicalModels(InsumoSolicitado $solicitud, bool $requierePago = false): array
     {
         if (! $solicitud->tratamiento_realizado_id) {
-            $this->invalid('tratamiento_realizado_id', 'Vincule la solicitud con el tratamiento autorizado y pagado del paciente.');
+            $this->invalid('tratamiento_realizado_id', 'Vincule la solicitud con un tratamiento del plan clínico.');
         }
         $tratamiento = TratamientoRealizado::query()->with('historiaClinica')->lockForUpdate()->findOrFail($solicitud->tratamiento_realizado_id);
-        $this->exigirPago($tratamiento);
+        if ($requierePago) {
+            $this->exigirPago($tratamiento);
+        }
         $this->exigirHistoriaVigente($tratamiento->historiaClinica);
         $sesion = $solicitud->sesion_atencion_id ? SesionAtencion::query()->lockForUpdate()->findOrFail($solicitud->sesion_atencion_id) : null;
         if ($sesion) {
@@ -400,7 +398,7 @@ class SolicitudInsumoService
     private function exigirPago(TratamientoRealizado $tratamiento): void
     {
         if (! $tratamiento->estaAutorizado() || $tratamiento->resumenPago()['estado'] !== 'pagado') {
-            $this->invalid('pago', 'El tratamiento debe estar autorizado y completamente pagado en Cajas.');
+            $this->invalid('pago', 'Caja debe registrar el pago completo del tratamiento antes de entregar sus insumos.');
         }
     }
 

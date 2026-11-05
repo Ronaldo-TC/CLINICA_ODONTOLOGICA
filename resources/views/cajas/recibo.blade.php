@@ -36,6 +36,9 @@
         .concept { margin-top:8px; padding:12px; border:1px solid var(--line); border-radius:8px; background:var(--soft); }
         .concept span { display:block; margin-bottom:3px; color:var(--muted); font-size:11px; text-transform:uppercase; }
         .concept strong { overflow-wrap:anywhere; }
+        .items { width:100%; margin-top:10px; border-collapse:collapse; }
+        .items th, .items td { padding:7px 8px; border-bottom:1px solid var(--line); text-align:left; }
+        .items th:last-child, .items td:last-child { text-align:right; }
         .amount { margin:20px 0; padding:15px; border:2px solid var(--brand); border-radius:10px; text-align:center; }
         .amount span { display:block; color:var(--muted); font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.7px; }
         .amount strong { display:block; margin-top:2px; color:var(--brand); font-size:30px; }
@@ -101,10 +104,20 @@
             <div class="grid">
                 <div class="field"><span>Clínica / especialidad</span><strong>{{ $caja->clinica?->especialidad ?: '—' }}</strong></div>
                 <div class="field"><span>Forma de pago</span><strong>{{ $caja->tipo_pago ?: 'No especificada' }}</strong></div>
-                <div class="field"><span>Tipo</span><strong>{{ $caja->tipo === 'radiologia' ? 'Estudio radiológico' : 'Tratamiento clínico' }}</strong></div>
+                <div class="field"><span>Tipo</span><strong>{{ $caja->tipo === 'radiologia' ? 'Estudio radiológico' : ($caja->tipo === 'plan_clinico' ? 'Plan clínico consolidado' : 'Tratamiento clínico') }}</strong></div>
                 <div class="field"><span>Responsable de caja</span><strong>{{ $caja->usuario?->nombre_completo ?: '—' }}</strong></div>
             </div>
             <div class="concept"><span>Concepto</span><strong>{{ $concepto }}</strong></div>
+            @if($caja->detalles->count() > 1)
+                <table class="items" aria-label="Servicios incluidos en el recibo">
+                    <thead><tr><th>Servicio incluido</th><th>Importe</th></tr></thead>
+                    <tbody>
+                        @foreach($caja->detalles as $detalle)
+                            <tr><td>{{ $detalle->concepto }}</td><td>Bs {{ number_format((float) $detalle->pagado, 2) }}</td></tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            @endif
         </section>
 
         <div class="amount"><span>Importe recibido</span><strong>Bs {{ number_format((float) $caja->cancelado, 2) }}</strong></div>

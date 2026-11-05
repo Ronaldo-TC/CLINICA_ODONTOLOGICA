@@ -46,17 +46,20 @@
                         <span class="form-error" data-error-for="clinica_id"></span>
                     </div>
 
-                    {{-- Tratamiento de la clínica --}}
-                    <div class="form-group">
-                        <label for="insumo-tratamiento">
-                            Insumo para el tratamiento <span class="req">*</span>
-                        </label>
-                        <select id="insumo-tratamiento" name="tratamiento_id"
-                            class="form-control" required disabled>
-                            <option value="">Primero seleccione una clínica</option>
-                        </select>
-                        <span class="form-error" data-error-for="tratamiento_id"></span>
-                        <small id="insumo-tratamientos-actuales" style="color:var(--muted);"></small>
+                    {{-- Tratamientos de la clínica --}}
+                    <div class="form-group" style="grid-column: 1 / -1;">
+                        <div class="insumo-treatment-heading">
+                            <label id="insumo-tratamientos-label">
+                                Tratamientos que utilizan este insumo <span class="req">*</span>
+                            </label>
+                            <small id="insumo-tratamientos-actuales" class="form-hint" aria-live="polite">0 seleccionados</small>
+                        </div>
+                        <div id="insumo-tratamiento-list" class="insumo-treatment-list is-disabled"
+                            role="group" aria-labelledby="insumo-tratamientos-label" aria-disabled="true">
+                            <p class="insumo-treatment-empty">Primero seleccione una clínica.</p>
+                        </div>
+                        <span class="form-error" data-error-for="tratamiento_ids"></span>
+                        <small class="form-hint">Seleccione todos los tratamientos en los que se puede solicitar. La cantidad y el stock mínimo se registran una sola vez y se comparten entre ellos.</small>
                     </div>
 
                     {{-- Nombre --}}

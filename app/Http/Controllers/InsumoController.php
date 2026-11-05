@@ -44,7 +44,10 @@ class InsumoController extends Controller
 
     protected int $perPage = 15;
 
-    private ?int $tratamientoSeleccionadoId = null;
+    /** @var list<int> */
+    private array $tratamientosSeleccionadosIds = [];
+
+    private bool $sincronizarTratamientos = false;
 
     public function reposiciones(Request $request): View
     {
@@ -183,7 +186,11 @@ class InsumoController extends Controller
             'cantidad' => ['nullable', 'string', 'max:100'],
             'stock_minimo' => ['required', 'numeric', 'min:0'],
             'insumo_tratamiento_id' => ['nullable', 'integer', Rule::exists('insumos_tratamiento', 'id')->where('clinica_id', request('clinica_id'))],
-            'tratamiento_id' => [$id === null ? 'required' : 'nullable', 'integer', Rule::exists('tratamientos', 'id')->where('clinica_id', request('clinica_id'))],
+            'tratamiento_ids' => $id === null
+                ? ['required_without:tratamiento_id', 'array', 'min:1']
+                : ['sometimes', 'array', 'min:1'],
+            'tratamiento_ids.*' => ['required', 'integer', 'distinct', Rule::exists('tratamientos', 'id')->where('clinica_id', request('clinica_id'))],
+            'tratamiento_id' => [$id === null ? 'required_without:tratamiento_ids' : 'nullable', 'integer', Rule::exists('tratamientos', 'id')->where('clinica_id', request('clinica_id'))],
             'clinica_id' => ['required', 'integer', 'exists:clinicas,id'],
         ];
     }
@@ -196,7 +203,11 @@ class InsumoController extends Controller
             'cantidad_numerica.required' => 'La cantidad es obligatoria.',
             'stock_minimo.required' => 'El stock mínimo es obligatorio.',
             'insumo_tratamiento_id.exists' => 'El tipo de insumo debe pertenecer a la clínica seleccionada.',
-            'tratamiento_id.required' => 'Debe seleccionar el tratamiento para el insumo.',
+            'tratamiento_ids.required_without' => 'Debe seleccionar al menos un tratamiento para el insumo.',
+            'tratamiento_ids.min' => 'Debe seleccionar al menos un tratamiento para el insumo.',
+            'tratamiento_ids.*.exists' => 'Todos los tratamientos deben pertenecer a la clínica seleccionada.',
+            'tratamiento_ids.*.distinct' => 'No puede seleccionar el mismo tratamiento más de una vez.',
+            'tratamiento_id.required_without' => 'Debe seleccionar el tratamiento para el insumo.',
             'tratamiento_id.exists' => 'El tratamiento debe pertenecer a la clínica seleccionada.',
             'clinica_id.required' => 'Debe seleccionar una clínica.',
         ];
@@ -247,19 +258,40 @@ class InsumoController extends Controller
         return $data;
     }
 
+    /**
+     * @param  array<string, mixed>  $data
+     * @return list<int>
+     */
+    private function extraerTratamientosSeleccionados(array &$data): array
+    {
+        $tratamientos = $data['tratamiento_ids'] ?? [];
+
+        if ($tratamientos === [] && ! empty($data['tratamiento_id'])) {
+            $tratamientos = [$data['tratamiento_id']];
+        }
+
+        unset($data['tratamiento_ids'], $data['tratamiento_id']);
+
+        return collect($tratamientos)
+            ->map(fn (int|string $tratamientoId): int => (int) $tratamientoId)
+            ->unique()
+            ->values()
+            ->all();
+    }
+
     protected function beforeStore(array $data): array
     {
         abort_unless(request()->user()->hasAnyRole(['admin', 'subadmin', 'insumos']), 403);
 
-        $this->tratamientoSeleccionadoId = (int) $data['tratamiento_id'];
-        unset($data['tratamiento_id']);
+        $this->tratamientosSeleccionadosIds = $this->extraerTratamientosSeleccionados($data);
+        $this->sincronizarTratamientos = true;
 
         return $this->normalizarStrings($data);
     }
 
     protected function afterStore(Model $model): void
     {
-        $model->tratamientos()->attach($this->tratamientoSeleccionadoId);
+        $model->tratamientos()->sync($this->tratamientosSeleccionadosIds);
     }
 
     protected function beforeUpdate(Model $model, array $data): array
@@ -272,24 +304,31 @@ class InsumoController extends Controller
             $data['insumo_tratamiento_id'] = $model->insumo_tratamiento_id;
         }
 
-        $this->tratamientoSeleccionadoId = ! empty($data['tratamiento_id']) ? (int) $data['tratamiento_id'] : null;
-        unset($data['tratamiento_id']);
+        $this->sincronizarTratamientos = array_key_exists('tratamiento_ids', $data);
+        $this->tratamientosSeleccionadosIds = $this->extraerTratamientosSeleccionados($data);
 
         return $this->normalizarStrings($data);
     }
 
     protected function afterUpdate(Model $model): void
     {
-        if ($this->tratamientoSeleccionadoId === null) {
+        if ($this->sincronizarTratamientos) {
+            $model->tratamientos()->sync($this->tratamientosSeleccionadosIds);
+
+            return;
+        }
+
+        $tratamientoSeleccionadoId = $this->tratamientosSeleccionadosIds[0] ?? null;
+        if ($tratamientoSeleccionadoId === null) {
             return;
         }
 
         $asignados = $model->tratamientos()->get();
-        if ($asignados->contains('id', $this->tratamientoSeleccionadoId)) {
+        if ($asignados->contains('id', $tratamientoSeleccionadoId)) {
             return;
         }
 
-        $asignacion = [$this->tratamientoSeleccionadoId];
+        $asignacion = [$tratamientoSeleccionadoId];
         if ($asignados->count() > 1) {
             $model->tratamientos()->syncWithoutDetaching($asignacion);
         } else {
@@ -468,10 +507,10 @@ class InsumoController extends Controller
 
         $query = InsumoSolicitado::query()
             ->with([
-                'estudiante:id,nombre_completo',
+                'estudiante:id,ci,nombre_completo',
                 'docente:id,nombre_completo',
                 'clinica:id,especialidad',
-                'detalles.insumo:id,nombre,cantidad,cantidad_numerica', 'detalles.consumos', 'sesionAtencion', 'tratamientoRealizado.tratamiento', 'tratamientoRealizado.historiaClinica',
+                'detalles.insumo:id,nombre,cantidad,cantidad_numerica', 'detalles.consumos', 'sesionAtencion', 'tratamientoRealizado.tratamiento', 'tratamientoRealizado.historiaClinica.paciente',
                 'historiaClinica.paciente', 'tratamiento', 'encargado',
             ])
             ->withCount(['detalles', 'entregas'])
@@ -485,8 +524,23 @@ class InsumoController extends Controller
         $q = $this->consultaSolicitudes($request);
 
         if ($buscar = trim((string) $request->input('buscar'))) {
-            $q->where(function ($x) use ($buscar) {
-                $x->whereHas('estudiante', fn ($e) => $e->where('nombre_completo', 'like', "%{$buscar}%"))
+            $q->where(function (Builder $query) use ($buscar): void {
+                $query->where('id', ctype_digit($buscar) ? (int) $buscar : -1)
+                    ->orWhereHas('estudiante', fn (Builder $estudiante) => $estudiante
+                        ->where('nombre_completo', 'like', "%{$buscar}%")
+                        ->orWhere('ci', 'like', "%{$buscar}%"))
+                    ->orWhereHas('historiaClinica.paciente', fn (Builder $paciente) => $paciente
+                        ->where('nombre', 'like', "%{$buscar}%")
+                        ->orWhere('apellido_paterno', 'like', "%{$buscar}%")
+                        ->orWhere('apellido_materno', 'like', "%{$buscar}%")
+                        ->orWhere('ci', 'like', "%{$buscar}%"))
+                    ->orWhereHas('tratamientoRealizado.historiaClinica.paciente', fn (Builder $paciente) => $paciente
+                        ->where('nombre', 'like', "%{$buscar}%")
+                        ->orWhere('apellido_paterno', 'like', "%{$buscar}%")
+                        ->orWhere('apellido_materno', 'like', "%{$buscar}%")
+                        ->orWhere('ci', 'like', "%{$buscar}%"))
+                    ->orWhereHas('tratamiento', fn (Builder $tratamiento) => $tratamiento->where('nombre', 'like', "%{$buscar}%"))
+                    ->orWhereHas('tratamientoRealizado.tratamiento', fn (Builder $tratamiento) => $tratamiento->where('nombre', 'like', "%{$buscar}%"))
                     ->orWhere('pieza', 'like', "%{$buscar}%");
             });
         }
@@ -540,6 +594,8 @@ class InsumoController extends Controller
                 'insumo_nombre' => $d->insumo?->nombre,
                 'cantidad_solicitada' => (float) $d->cantidad_solicitada,
                 'cantidad_entregada' => (float) $d->cantidad_entregada,
+                'cantidad_utilizada' => (float) $d->consumos->sum('cantidad_usada'),
+                'cantidad_pendiente' => max(0, (float) $d->cantidad_solicitada - (float) $d->cantidad_entregada),
                 'stock_actual' => (float) ($d->insumo?->cantidad_numerica ?? 0),
                 'unidad' => $d->insumo?->cantidad,
             ]),

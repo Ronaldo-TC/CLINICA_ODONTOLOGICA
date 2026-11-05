@@ -244,6 +244,9 @@ Route::middleware(['auth.session'])->group(function () {
     Route::post('/solicitudes-radiologicas/{solicitud}/reenviar', [SolicitudRadiologicaController::class, 'reenviar'])
         ->middleware('permission:radiologias.crear|radiologias.gestionar')
         ->name('solicitudes-radiologicas.reenviar');
+    Route::post('/historias/{historia}/aprobar-plan-clinico', [HistoriaController::class, 'aprobarPlanClinico'])
+        ->middleware('permission:atenciones.autorizar|atenciones.gestionar')
+        ->name('historias.aprobar-plan-clinico');
     Route::post('/cajas/solicitudes-radiologicas/{solicitud}/pago', [SolicitudRadiologicaController::class, 'pagar'])
         ->middleware('permission:cajas.crear|cajas.gestionar')
         ->name('cajas.solicitudes-radiologicas.pago');
@@ -529,6 +532,7 @@ Route::middleware(['auth.session'])->group(function () {
 
         Route::middleware('permission:cajas.crear|cajas.gestionar')->group(function () {
             Route::post('/', 'store')->name('store');
+            Route::post('/carrito', 'storeCarrito')->name('carrito.store');
         });
 
         Route::middleware('permission:cajas.editar|cajas.gestionar')->group(function () {

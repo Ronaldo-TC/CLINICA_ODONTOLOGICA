@@ -73,7 +73,7 @@
         <div class="form-grid">
             <div class="form-group">
                 <label>Buscar</label>
-                <input type="text" id="filtro-buscar" class="form-control" placeholder="Estudiante o pieza..." autocomplete="off">
+                <input type="text" id="filtro-buscar" class="form-control" placeholder="N.º, CI, estudiante, paciente o tratamiento..." autocomplete="off">
             </div>
             <div class="form-group">
                 <label>Estado</label>
@@ -115,14 +115,12 @@
         <table>
             <thead>
                 <tr>
-                    <th>#</th>
-                    <th>Estudiante</th>
-                    <th>Clínica</th>
-                    <th>Pieza</th>
-                    <th>Items</th>
+                    <th>Solicitud</th>
+                    <th>Solicitante y paciente</th>
+                    <th>Atención</th>
+                    <th>Insumos</th>
                     <th>Estado</th>
-                    <th>Docente</th>
-                    <th>Fecha</th>
+                    <th>Responsables</th>
                     <th>Acciones</th>
                 </tr>
             </thead>
@@ -138,6 +136,7 @@
 @include('solicitudes-insumos.partials.modal')
 @include('solicitudes-insumos.partials.modal-designado')
 @include('solicitudes-insumos.partials.modal-entregar')
+@include('solicitudes-insumos.partials.modal-detalle')
 
 @endsection
 
@@ -166,6 +165,10 @@
         const $status = document.getElementById('crud-status');
         const $statusText = document.getElementById('crud-status-text');
         const $totalLabel = document.getElementById('crud-total-label');
+        const $detalleModal = document.getElementById('modalDetalleSolicitud');
+        const $detalleCargando = document.getElementById('detalleSolicitudCargando');
+        const $detalleError = document.getElementById('detalleSolicitudError');
+        const $detalleContenido = document.getElementById('detalleSolicitudContenido');
 
         const $filtroBuscar = document.getElementById('filtro-buscar');
         const $filtroEstado = document.getElementById('filtro-estado');
@@ -255,7 +258,7 @@
                 setStatus('idle');
             } catch (err) {
                 console.error('[Solicitudes] Error:', err);
-                $tbody.innerHTML = `<tr><td colspan="9"><div class="empty-state"><p>Error al cargar.</p></div></td></tr>`;
+                $tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><p>Error al cargar.</p></div></td></tr>`;
                 setStatus('error', 'Error');
             } finally {
                 $tbody?.classList.remove('loading');
@@ -305,6 +308,9 @@
             const id = actionBtn.dataset.id;
 
             switch (action) {
+                case 'ver':
+                    await abrirDetalle(id);
+                    break;
                 case 'editar':
                     abrirEdicion(id);
                     break;
@@ -324,6 +330,198 @@
                     await abrirEntregar(id);
                     break;
             }
+        });
+
+        function asignarTexto(id, value, fallback = '—') {
+            const element = document.getElementById(id);
+            if (element) element.textContent = value || fallback;
+        }
+
+        function formatearCantidad(value) {
+            return new Intl.NumberFormat('es-BO', {maximumFractionDigits: 2}).format(Number(value || 0));
+        }
+
+        function formatearFecha(value) {
+            if (!value) return '';
+            const date = new Date(value);
+            if (Number.isNaN(date.getTime())) return '';
+
+            return new Intl.DateTimeFormat('es-BO', {
+                day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
+            }).format(date);
+        }
+
+        function nombrePaciente(paciente) {
+            if (!paciente) return 'Sin paciente vinculado';
+
+            return paciente.nombre_completo
+                || [paciente.nombre, paciente.apellido_paterno, paciente.apellido_materno].filter(Boolean).join(' ')
+                || 'Sin paciente vinculado';
+        }
+
+        function configurarEstado(estado) {
+            const estados = {
+                pendiente: {label: 'Pendiente de docente', color: 'warning', next: 'El docente debe revisar la solicitud.', completed: 0, current: 1},
+                autorizado: {label: 'Pendiente de Insumos', color: 'info', next: 'El área de Insumos debe aprobar la solicitud.', completed: 1, current: 2},
+                aprobado: {label: 'Aprobada por Insumos', color: 'success', next: 'La solicitud está lista para entregar.', completed: 2, current: 3},
+                parcial: {label: 'Entrega parcial', color: 'info', next: 'Aún existen cantidades pendientes de entrega.', completed: 2, current: 3},
+                entregado: {label: 'Entregada', color: 'success', next: 'El proceso de entrega está completado.', completed: 3, current: -1},
+                rechazado: {label: 'Rechazada', color: 'danger', next: 'La solicitud requiere corrección antes de continuar.', completed: 0, current: -1},
+                cancelado: {label: 'Cancelada', color: 'muted', next: 'El proceso fue cancelado.', completed: 0, current: -1},
+            };
+
+            return estados[estado] || {label: estado || 'Sin estado', color: 'muted', next: 'Solicitud en seguimiento.', completed: 0, current: -1};
+        }
+
+        function renderizarPasos(registro, estado) {
+            const pasos = [
+                ['Solicitud', formatearFecha(registro.created_at) || 'Registrada'],
+                ['Docente', formatearFecha(registro.fecha_autorizacion) || 'Pendiente de autorización'],
+                ['Insumos', formatearFecha(registro.fecha_aprobacion) || 'Pendiente de aprobación'],
+                ['Entrega', registro.estado === 'entregado' ? 'Entrega completada' : (registro.estado === 'parcial' ? 'Entrega parcial' : 'Pendiente de entrega')],
+            ];
+            const container = document.getElementById('detalleSolicitudPasos');
+            container.replaceChildren(...pasos.map(([title, description], index) => {
+                const step = document.createElement('article');
+                step.className = 'solicitud-progress-step';
+                if (index <= estado.completed) step.classList.add('is-complete');
+                if (index === estado.current) step.classList.add('is-current');
+                const strong = document.createElement('strong');
+                strong.textContent = title;
+                const small = document.createElement('small');
+                small.textContent = description;
+                step.append(strong, small);
+
+                return step;
+            }));
+        }
+
+        function celdaTexto(value, className = '') {
+            const cell = document.createElement('td');
+            if (className) cell.className = className;
+            cell.textContent = value;
+
+            return cell;
+        }
+
+        function renderizarInsumos(detalles) {
+            const tbody = document.getElementById('detalleSolicitudInsumos');
+            const rows = detalles.map(detalle => {
+                const row = document.createElement('tr');
+                const nameCell = document.createElement('td');
+                const name = document.createElement('strong');
+                name.textContent = detalle.insumo_nombre || 'Insumo';
+                const unit = document.createElement('small');
+                unit.className = 'solicitud-list-meta';
+                unit.textContent = detalle.unidad ? `Unidad: ${detalle.unidad}` : 'Sin unidad registrada';
+                nameCell.append(name, document.createElement('br'), unit);
+
+                const pendingCell = celdaTexto(formatearCantidad(detalle.cantidad_pendiente));
+                if (Number(detalle.cantidad_pendiente) > 0) {
+                    pendingCell.classList.add('is-pending');
+                }
+
+                row.append(
+                    nameCell,
+                    celdaTexto(formatearCantidad(detalle.cantidad_solicitada)),
+                    celdaTexto(formatearCantidad(detalle.cantidad_entregada)),
+                    celdaTexto(formatearCantidad(detalle.cantidad_utilizada)),
+                    pendingCell,
+                    celdaTexto(formatearCantidad(detalle.stock_actual)),
+                );
+
+                return row;
+            });
+
+            if (!rows.length) {
+                const row = document.createElement('tr');
+                const cell = celdaTexto('La solicitud no tiene insumos registrados.');
+                cell.colSpan = 6;
+                cell.className = 'empty-state';
+                row.append(cell);
+                rows.push(row);
+            }
+
+            tbody.replaceChildren(...rows);
+            asignarTexto('detalleSolicitudTotalInsumos', `${detalles.length} ${detalles.length === 1 ? 'insumo' : 'insumos'}`);
+        }
+
+        function poblarDetalle(data) {
+            const registro = data.registro;
+            const historia = registro.historia_clinica || registro.tratamiento_realizado?.historia_clinica;
+            const tratamiento = registro.tratamiento || registro.tratamiento_realizado?.tratamiento;
+            const estado = configurarEstado(registro.estado);
+            const estadoBadge = document.getElementById('detalleSolicitudEstado');
+
+            asignarTexto('detalleSolicitudTitulo', `Solicitud #${registro.id}`);
+            estadoBadge.textContent = estado.label;
+            estadoBadge.className = `badge badge-${estado.color}`;
+            asignarTexto('detalleSolicitudEstudiante', registro.estudiante?.nombre_completo);
+            asignarTexto('detalleSolicitudEstudianteCi', registro.estudiante?.ci ? `CI ${registro.estudiante.ci}` : '', '');
+            asignarTexto('detalleSolicitudPaciente', nombrePaciente(historia?.paciente));
+            asignarTexto('detalleSolicitudFicha', historia?.admision_id ? `Ficha #${historia.admision_id}` : 'Sin ficha vinculada');
+            asignarTexto('detalleSolicitudClinica', registro.clinica?.especialidad);
+            asignarTexto('detalleSolicitudTratamiento', tratamiento?.nombre || 'Sin tratamiento vinculado');
+            asignarTexto('detalleSolicitudPieza', registro.pieza ? `Pieza ${registro.pieza}` : 'Sin pieza específica');
+            asignarTexto('detalleSolicitudFecha', formatearFecha(registro.created_at) || 'Sin fecha registrada');
+            asignarTexto('detalleSolicitudSiguientePaso', estado.next);
+            asignarTexto('detalleSolicitudDocente', registro.docente?.nombre_completo || 'Pendiente');
+            asignarTexto('detalleSolicitudFechaAutorizacion', formatearFecha(registro.fecha_autorizacion) || 'Sin autorización registrada');
+            asignarTexto('detalleSolicitudEncargado', registro.encargado?.nombre_completo || 'Pendiente');
+            asignarTexto('detalleSolicitudFechaAprobacion', formatearFecha(registro.fecha_aprobacion) || 'Sin aprobación registrada');
+
+            const rechazo = document.getElementById('detalleSolicitudRechazo');
+            rechazo.style.display = registro.motivo_rechazo ? 'grid' : 'none';
+            asignarTexto('detalleSolicitudMotivoRechazo', registro.motivo_rechazo, 'Sin motivo registrado');
+            renderizarPasos(registro, estado);
+            renderizarInsumos(data.detalles || []);
+
+            document.getElementById('detalleSolicitudPagina').href = `${BASE}/${registro.id}`;
+            $detalleCargando.style.display = 'none';
+            $detalleError.style.display = 'none';
+            $detalleContenido.style.display = 'block';
+        }
+
+        function cerrarDetalle() {
+            $detalleModal.classList.remove('open');
+            document.body.classList.remove('modal-open');
+            document.body.style.overflow = '';
+        }
+
+        async function abrirDetalle(id) {
+            $detalleCargando.style.display = 'grid';
+            $detalleError.style.display = 'none';
+            $detalleContenido.style.display = 'none';
+            asignarTexto('detalleSolicitudTitulo', `Solicitud #${id}`);
+            document.getElementById('detalleSolicitudEstado').className = 'badge badge-muted';
+            asignarTexto('detalleSolicitudEstado', 'Cargando');
+            document.getElementById('detalleSolicitudPagina').href = `${BASE}/${id}`;
+            $detalleModal.classList.add('open');
+            document.body.classList.add('modal-open');
+            document.body.style.overflow = 'hidden';
+
+            try {
+                const response = await fetch(URLS.datos(id), {
+                    headers: {'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest'},
+                    credentials: 'same-origin',
+                });
+                const data = await response.json();
+                if (!response.ok || !data.success) throw new Error(data.message || 'No se pudo cargar la solicitud.');
+                poblarDetalle(data);
+            } catch (error) {
+                $detalleCargando.style.display = 'none';
+                $detalleContenido.style.display = 'none';
+                $detalleError.textContent = error.message || 'No se pudo cargar la solicitud.';
+                $detalleError.style.display = 'flex';
+            }
+        }
+
+        $detalleModal?.addEventListener('click', event => {
+            if (event.target === $detalleModal || event.target.closest('[data-detalle-close]')) cerrarDetalle();
+        });
+
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && $detalleModal?.classList.contains('open')) cerrarDetalle();
         });
 
         async function abrirEdicion(id) {
