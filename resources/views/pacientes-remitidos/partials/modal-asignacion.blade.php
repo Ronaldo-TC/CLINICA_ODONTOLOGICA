@@ -1,5 +1,5 @@
 <div class="modal-backdrop" id="modalAsignacionRemision" aria-hidden="true">
-    <div class="modal modal-lg" role="dialog" aria-modal="true" aria-labelledby="modalAsignacionRemisionTitulo">
+    <div class="modal modal-lg modal-asignacion-remision" role="dialog" aria-modal="true" aria-labelledby="modalAsignacionRemisionTitulo">
         <div class="modal-header">
             <h3 id="modalAsignacionRemisionTitulo">Asignar estudiante</h3>
             <button type="button" class="modal-close" data-asignacion-close aria-label="Cerrar">
@@ -18,3 +18,5 @@
         </div>
     </div>
 </div>
+
+@include('pacientes-remitidos.partials.modal-asignacion-script')

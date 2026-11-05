@@ -191,6 +191,7 @@
 </section>
 </div>
 
+@include('pacientes-remitidos.partials.modal-asignacion')
 
 @endsection
 
@@ -932,6 +933,10 @@
         }
 
         window.addEventListener('admision:guardada', () => {
+            cargarTabla(1);
+        });
+
+        window.addEventListener('remision:asignada', () => {
             cargarTabla(1);
         });
 

@@ -6,10 +6,12 @@ use App\Http\Controllers\Concerns\HasCrudAjax;
 use App\Models\Clinica;
 use App\Models\Esterilizacion;
 use App\Models\EsterilizacionCiclo;
-use App\Models\Remision;
+use App\Models\Notificacion;
 use App\Models\Usuario;
 use App\Services\AccesoClinico;
+use App\Services\NotificacionService;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -27,9 +29,9 @@ class EsterilizacionController extends Controller
 
     protected string $viewPrefix = 'esterilizacion';
 
-    protected string $resourceName = 'Esterilización';
+    protected string $resourceName = 'Solicitud de esterilización';
 
-    protected string $pluralName = 'Esterilizaciones';
+    protected string $pluralName = 'Solicitudes de esterilización';
 
     protected string $permissionPrefix = 'esterilizaciones';
 
@@ -39,26 +41,31 @@ class EsterilizacionController extends Controller
        QUERIES
        ============================================================ */
 
-    protected function buildIndexQuery(Request $request)
+    protected function buildIndexQuery(Request $request): Builder
     {
         return AccesoClinico::esterilizaciones(Esterilizacion::query(), $request->user())
             ->with([
                 'clinica:id,especialidad,modulo',
-                'estudiante:id,nombre_completo,habilitado',
+                'estudiante:id,ci,nombre_completo,habilitado',
                 'usuario:id,nombre_completo',
+                'listoPor:id,nombre_completo',
                 'ultimoCiclo',
             ])
             ->orderByDesc('id');
     }
 
-    protected function buildTablaQuery(Request $request)
+    protected function buildTablaQuery(Request $request): Builder
     {
         $q = $this->buildIndexQuery($request);
 
         if ($buscar = trim((string) $request->input('buscar'))) {
-            $q->where(function ($x) use ($buscar) {
+            $q->where(function (Builder $x) use ($buscar): void {
                 $x->where('info', 'like', "%{$buscar}%")
-                    ->orWhere('descripcion', 'like', "%{$buscar}%");
+                    ->orWhere('descripcion', 'like', "%{$buscar}%")
+                    ->orWhereHas('estudiante', function (Builder $estudiante) use ($buscar): void {
+                        $estudiante->where('nombre_completo', 'like', "%{$buscar}%")
+                            ->orWhere('ci', 'like', "%{$buscar}%");
+                    });
             });
         }
 
@@ -67,7 +74,24 @@ class EsterilizacionController extends Controller
         }
 
         if (($estado = $request->input('estado')) !== null && $estado !== '') {
-            $q->where('habilitada', (int) $estado);
+            match ($estado) {
+                'pendiente_recepcion' => $q->whereNull('fecha_entrega')->whereNull('fecha_recojo'),
+                'en_proceso' => $q->whereNotNull('fecha_entrega')->whereNull('fecha_recojo')
+                    ->whereNull('fecha_lista_recojo')
+                    ->where(function (Builder $proceso): void {
+                        $proceso->whereDoesntHave('ultimoCiclo')
+                            ->orWhereHas('ultimoCiclo', fn (Builder $ciclo): Builder => $ciclo->where('estado', '!=', 'liberado'));
+                    }),
+                'listo_recojo' => $q->whereNull('fecha_recojo')
+                    ->where(function (Builder $listo): void {
+                        $listo->whereNotNull('fecha_lista_recojo')
+                            ->orWhereHas('ultimoCiclo', fn (Builder $ciclo): Builder => $ciclo->where('estado', 'liberado'));
+                    }),
+                'entregado' => $q->whereNotNull('fecha_recojo'),
+                'deshabilitado', '0' => $q->where('habilitada', false),
+                '1' => $q->where('habilitada', true),
+                default => $q,
+            };
         }
 
         if ($desde = $request->input('desde')) {
@@ -90,7 +114,6 @@ class EsterilizacionController extends Controller
         return [
             'estudianteActual' => AccesoClinico::esEstudiante($request->user())
                 ? $request->user()->only(['id', 'nombre_completo']) : null,
-            'docentes' => Usuario::where('habilitado', true)->whereHas('roles', fn ($q) => $q->whereIn('name', ['docente', 'jefe-catedra']))->orderBy('nombre_completo')->get(['id', 'nombre_completo']),
             'clinicas' => Clinica::orderBy('especialidad')->get(['id', 'especialidad', 'modulo']),
         ];
     }
@@ -113,16 +136,19 @@ class EsterilizacionController extends Controller
     protected function validationRules(?int $id): array
     {
         return [
-            'remision_id' => ['nullable', 'integer', 'exists:remisiones,id'],
-            'docente_id' => ['required', 'integer', 'exists:usuarios,id'],
-            'cantidad_sobres' => ['required', 'integer', 'min:0', 'max:1000'],
-            'cantidad_paquetes' => ['required', 'integer', 'min:0', 'max:1000'],
+            'remision_id' => ['prohibited'],
+            'docente_id' => ['prohibited'],
+            'cantidad_sobres' => ['required', 'integer', 'min:1', 'max:1000'],
+            'cantidad_paquetes' => ['prohibited'],
             'habilitada' => ['nullable', 'boolean'],
             'info' => ['nullable', 'string', 'max:200'],
             'descripcion' => ['nullable', 'string', 'max:200'],
             'fecha_entrega' => ['prohibited'],
+            'fecha_lista_recojo' => ['prohibited'],
             'fecha_recojo' => ['prohibited'],
-            'estudiante_id' => ['nullable', 'integer', 'exists:usuarios,id'],
+            'lista_por' => ['prohibited'],
+            'recogido_por' => ['prohibited'],
+            'estudiante_id' => ['required', 'integer', 'exists:usuarios,id'],
             'clinica_id' => ['required', 'integer', 'exists:clinicas,id'],
         ];
     }
@@ -130,11 +156,11 @@ class EsterilizacionController extends Controller
     protected function validationMessages(): array
     {
         return [
-            'cantidad_sobres.required' => 'La cantidad de sobres es obligatoria.',
-            'cantidad_paquetes.required' => 'La cantidad de paquetes es obligatoria.',
+            'cantidad_sobres.required' => 'Indique la cantidad de sobres que entregará.',
+            'cantidad_sobres.min' => 'La solicitud debe incluir al menos un sobre.',
+            'cantidad_sobres.max' => 'La cantidad de sobres no puede ser mayor a 1000.',
             'clinica_id.required' => 'Debe seleccionar una clínica.',
-            'usuario_id.required' => 'Debe seleccionar un responsable.',
-            'fecha_recojo.after_or_equal' => 'La fecha de recojo debe ser igual o posterior a la entrega.',
+            'estudiante_id.required' => 'Debe seleccionar al estudiante o interno solicitante.',
         ];
     }
 
@@ -158,27 +184,23 @@ class EsterilizacionController extends Controller
         if (AccesoClinico::esEstudiante(request()->user())) {
             $data['estudiante_id'] = request()->user()->id;
         }
-        if (! empty($data['remision_id'])) {
-            $remision = AccesoClinico::remisiones(Remision::query(), request()->user())
-                ->where('habilitado', true)->findOrFail($data['remision_id']);
-            foreach (['estudiante_id', 'docente_id', 'clinica_id'] as $campo) {
-                if ((int) $remision->$campo !== (int) ($data[$campo] ?? 0)) {
-                    throw ValidationException::withMessages([$campo => 'El control debe corresponder a la asignación del paciente.']);
-                }
-            }
+        $estudiante = Usuario::find($data['estudiante_id']);
+        if (! $estudiante?->habilitado || ! $estudiante->hasAnyRole(['estudiante', 'interno'])
+            || ! $estudiante->especialidades()->where('clinicas.id', $data['clinica_id'])->wherePivot('habilitado', true)->exists()) {
+            throw ValidationException::withMessages(['estudiante_id' => 'Seleccione un estudiante o interno habilitado en la clínica.']);
         }
-        foreach (['estudiante' => ['estudiante', 'interno'], 'docente' => ['docente', 'jefe-catedra']] as $tipo => $roles) {
-            $persona = Usuario::find($data[$tipo.'_id'] ?? null);
-            if (! $persona?->habilitado || ! $persona->hasAnyRole($roles) || ! $persona->especialidades()->where('clinicas.id', $data['clinica_id'])->wherePivot('habilitado', true)->exists()) {
-                throw ValidationException::withMessages([$tipo.'_id' => 'Seleccione personal habilitado de la especialidad.']);
-            }
-        }
-        if ($data['cantidad_sobres'] + $data['cantidad_paquetes'] < 1) {
-            throw ValidationException::withMessages(['cantidad_sobres' => 'Registre al menos un sobre o paquete.']);
-        }
+        $data['remision_id'] = null;
+        $data['docente_id'] = null;
+        $data['cantidad_sobres'] = (int) $data['cantidad_sobres'];
+        $data['cantidad_paquetes'] = 0;
         $data['autorizado'] = false;
+        $data['fecha_autorizacion'] = null;
+        $data['firma_docente'] = null;
         $data['fecha_entrega'] = null;
+        $data['fecha_lista_recojo'] = null;
         $data['fecha_recojo'] = null;
+        $data['lista_por'] = null;
+        $data['recogido_por'] = null;
         $data = $this->normalizarStrings($data);
         $data['habilitada'] = request()->boolean('habilitada', true) ? 1 : 0;
         $data['usuario_id'] = request()->user()->id;
@@ -186,10 +208,25 @@ class EsterilizacionController extends Controller
         return $data;
     }
 
+    protected function afterStore(Model $model): void
+    {
+        $model->loadMissing(['estudiante:id,nombre_completo', 'clinica:id,especialidad']);
+
+        NotificacionService::aRol(
+            ['esterilizacion', 'admin', 'subadmin'],
+            Notificacion::TIPO_SOLICITUD_CREADA,
+            'Nueva solicitud de esterilización #'.$model->id,
+            ($model->estudiante?->nombre_completo ?? 'Un estudiante').' solicitó el servicio para '
+                .$model->cantidad_sobres.' sobres en '.($model->clinica?->especialidad ?? 'una clínica').'.',
+            route('esterilizacion.control', $model->id),
+            request()->user()?->id,
+        );
+    }
+
     protected function beforeUpdate($model, array $data): array
     {
         $model = Esterilizacion::lockForUpdate()->findOrFail($model->id);
-        abort_if($model->autorizado || $model->fecha_entrega || $model->fecha_recojo, 422, 'El control autorizado se conserva; registre entrega y recojo desde su ficha.');
+        abort_if($model->fecha_entrega || $model->fecha_lista_recojo || $model->fecha_preparacion || $model->fecha_recojo || $model->ciclos()->exists(), 422, 'La solicitud ya inició su procesamiento y debe conservarse.');
         $data = $this->beforeStore($data);
         $data = $this->normalizarStrings($data);
         $data['habilitada'] = request()->boolean('habilitada', (bool) $model->habilitada) ? 1 : 0;
@@ -206,16 +243,16 @@ class EsterilizacionController extends Controller
     public function control(Request $request, int $esterilizacion): View
     {
         $registro = $this->findOrFail($esterilizacion);
-        $registro->load(['receptor', 'preparador', 'entregador', 'recogedor',
-            'ciclos.operador', 'ciclos.revisor', 'ciclos.responsableLiberacion']);
+        $registro->load(['receptor', 'listoPor', 'recogedor', 'ultimoCiclo.responsableLiberacion']);
+        $puedeGestionar = $request->user()->can('esterilizaciones.gestionar')
+            && $request->user()->hasAnyRole(['admin', 'subadmin', 'director', 'esterilizacion']);
 
         return view('esterilizacion.control', [
             'registro' => $registro,
             'cicloActual' => $registro->ultimoCiclo,
-            'puedeAutorizar' => ($request->user()->hasAnyRole(['docente', 'jefe-catedra']) && (int) $registro->docente_id === $request->user()->id)
-                || AccesoClinico::supervisaClinica($request->user(), $registro->clinica_id),
-            'puedeGestionar' => $request->user()->can('esterilizaciones.gestionar')
-                && $request->user()->hasAnyRole(['admin', 'subadmin', 'director', 'esterilizacion']),
+            'puedeGestionar' => $puedeGestionar,
+            'puedeConfirmarRecojo' => AccesoClinico::esEstudiante($request->user())
+                && (int) $registro->estudiante_id === (int) $request->user()->id,
         ]);
     }
 
@@ -262,26 +299,70 @@ class EsterilizacionController extends Controller
     public function movimiento(Request $request, int $esterilizacion): RedirectResponse
     {
         $this->autorizarServicio($request);
-        $data = $request->validate(['accion' => ['required', Rule::in(['recibir', 'entregar'])]]);
-        DB::transaction(function () use ($request, $esterilizacion, $data): void {
+        $request->validate(['accion' => ['required', Rule::in(['recibir'])]]);
+        DB::transaction(function () use ($request, $esterilizacion): void {
             $registro = $this->registroBloqueado($esterilizacion);
             $this->validarControlActivo($registro);
-            if ($data['accion'] === 'recibir') {
-                abort_if($registro->fecha_entrega, 422, 'La recepción ya se registró.');
-                $material = $this->validarMaterialRecibido($request, $registro);
-                $registro->update($material + ['fecha_entrega' => today(), 'hora_entrega' => now()->format('H:i:s'), 'recibido_por' => $request->user()->id]);
-            } else {
-                abort_unless($registro->fecha_entrega && ! $registro->fecha_recojo, 422, 'Registre primero la recepción; el recojo no puede repetirse.');
-                $ciclo = $registro->ultimoCiclo;
-                abort_unless($ciclo?->estado === 'liberado' && $ciclo->fecha_liberacion && $ciclo->controlesConformes(), 422, 'El material debe tener un ciclo revisado y liberado antes del recojo.');
-                abort_unless($registro->estudiante?->habilitado, 422, 'El estudiante debe estar habilitado para recoger el material.');
-                $request->validate(['confirmar_recojo' => ['required', 'accepted']]);
-                $registro->update(['fecha_recojo' => today(), 'hora_recojo' => now()->format('H:i:s'),
-                    'entregado_por' => $request->user()->id, 'recogido_por' => $registro->estudiante_id]);
-            }
+            abort_if($registro->fecha_entrega, 422, 'La recepción ya se registró.');
+            $material = $this->validarMaterialRecibido($request, $registro);
+            $registro->update($material + [
+                'fecha_entrega' => today(),
+                'hora_entrega' => now()->format('H:i:s'),
+                'recibido_por' => $request->user()->id,
+            ]);
         });
 
-        return back()->with('success', 'Movimiento registrado.');
+        return back()->with('success', 'Solicitud aceptada e instrumental recibido.');
+    }
+
+    public function marcarLista(Request $request, int $esterilizacion): RedirectResponse
+    {
+        $this->autorizarServicio($request);
+
+        DB::transaction(function () use ($request, $esterilizacion): void {
+            $registro = $this->registroBloqueado($esterilizacion);
+            $this->validarControlActivo($registro);
+            abort_unless($registro->fecha_entrega, 422, 'Primero debe aceptar la solicitud y recibir los sobres.');
+            abort_if($registro->estaListaParaRecojo(), 422, 'El instrumental ya está listo para recoger.');
+
+            $registro->update([
+                'fecha_lista_recojo' => now(),
+                'lista_por' => $request->user()->id,
+            ]);
+            $this->notificarListaParaRecojo($registro);
+        });
+
+        return back()->with('success', 'El instrumental quedó listo para recoger y el estudiante fue notificado.');
+    }
+
+    public function confirmarRecojo(Request $request, int $esterilizacion): RedirectResponse
+    {
+        DB::transaction(function () use ($request, $esterilizacion): void {
+            $registro = $this->registroBloqueado($esterilizacion);
+            $usuario = $request->user();
+            abort_unless(AccesoClinico::esEstudiante($usuario)
+                && (int) $registro->estudiante_id === (int) $usuario->id, 403);
+            abort_unless($usuario->habilitado, 422, 'El estudiante o interno debe estar habilitado para confirmar el recojo.');
+            $this->validarControlActivo($registro);
+            abort_unless($registro->estaListaParaRecojo(), 422, 'El instrumental todavía no está listo para recoger.');
+
+            $registro->update([
+                'fecha_recojo' => today(),
+                'hora_recojo' => now()->format('H:i:s'),
+                'recogido_por' => $usuario->id,
+            ]);
+
+            NotificacionService::aRol(
+                ['esterilizacion', 'admin', 'subadmin'],
+                Notificacion::TIPO_SOLICITUD_ENTREGADA,
+                'Instrumental recogido #'.$registro->id,
+                $usuario->nombre_completo.' confirmó el recojo de su instrumental.',
+                route('esterilizacion.control', $registro->id),
+                $usuario->id,
+            );
+        });
+
+        return back()->with('success', 'Recojo confirmado correctamente.');
     }
 
     public function preparar(Request $request, int $esterilizacion): RedirectResponse
@@ -394,6 +475,8 @@ class EsterilizacionController extends Controller
             $cicloActual = $this->cicloActual($registro, $ciclo);
             abort_unless($cicloActual->estado === 'revisado' && $cicloActual->fecha_revision && $cicloActual->controlesConformes(), 422, 'El ciclo debe tener controles conformes y una revisión completa.');
             $cicloActual->update(['estado' => 'liberado', 'fecha_liberacion' => now(), 'liberado_por' => $request->user()->id]);
+            $registro->update(['fecha_lista_recojo' => now(), 'lista_por' => $request->user()->id]);
+            $this->notificarListaParaRecojo($registro);
         });
 
         return back()->with('success', 'Material liberado y disponible para recojo.');
@@ -413,8 +496,18 @@ class EsterilizacionController extends Controller
     private function validarControlActivo(Esterilizacion $registro): void
     {
         abort_unless($registro->habilitada, 422, 'El control está deshabilitado.');
-        abort_unless($registro->autorizado && $registro->firma_docente, 422, 'Falta autorización y firma docente.');
         abort_if($registro->fecha_recojo, 422, 'El material ya fue recogido; el control está cerrado.');
+    }
+
+    private function notificarListaParaRecojo(Esterilizacion $registro): void
+    {
+        NotificacionService::a(
+            $registro->estudiante_id,
+            Notificacion::TIPO_ESTERILIZACION_LISTA,
+            'Instrumental listo para recoger',
+            'La solicitud de esterilización #'.$registro->id.' terminó el proceso y ya puede ser recogida.',
+            route('esterilizacion.control', $registro->id),
+        );
     }
 
     private function cicloActual(Esterilizacion $registro, int $id): EsterilizacionCiclo
@@ -429,10 +522,11 @@ class EsterilizacionController extends Controller
     private function validarMaterialRecibido(Request $request, Esterilizacion $registro): array
     {
         $data = $request->validate([
-            'sobres_recibidos' => ['required', 'integer', 'min:0', 'max:'.min(1000, $registro->cantidad_sobres)],
-            'paquetes_recibidos' => ['required', 'integer', 'min:0', 'max:'.min(1000, $registro->cantidad_paquetes)],
+            'sobres_recibidos' => ['required', 'integer', 'min:0', 'max:1000'],
+            'paquetes_recibidos' => ['nullable', 'integer', 'min:0', 'max:1000'],
             'observacion_recepcion' => ['nullable', 'string', 'max:1000'],
         ]);
+        $data['paquetes_recibidos'] = (int) ($data['paquetes_recibidos'] ?? 0);
         if ($data['sobres_recibidos'] + $data['paquetes_recibidos'] < 1) {
             throw ValidationException::withMessages(['sobres_recibidos' => 'Reciba al menos un sobre o paquete.']);
         }
@@ -450,8 +544,8 @@ class EsterilizacionController extends Controller
     protected function canDestroy($model): array
     {
         $model = Esterilizacion::findOrFail($model->id);
-        if ($model->autorizado || $model->fecha_entrega || $model->fecha_recojo) {
-            return [false, 'El control de esterilización ya tiene movimientos y debe conservarse.'];
+        if ($model->fecha_entrega || $model->fecha_lista_recojo || $model->fecha_preparacion || $model->fecha_recojo || $model->ciclos()->exists()) {
+            return [false, 'La solicitud de esterilización ya tiene movimientos y debe conservarse.'];
         }
         if ($model->autorizaciones()->count() > 0) {
             return [false, 'No se puede eliminar: tiene autorizaciones asociadas.'];
@@ -501,12 +595,16 @@ class EsterilizacionController extends Controller
         return response()->json($usuarios);
     }
 
-    public function datosIniciales()
+    public function datosIniciales(): JsonResponse
     {
         $this->authorizeAction('ver');
+        $clinicas = Clinica::query()->orderBy('especialidad');
+        if (AccesoClinico::esEstudiante(request()->user())) {
+            $clinicas->whereIn('id', AccesoClinico::clinicas(request()->user()));
+        }
 
         return response()->json([
-            'clinicas' => Clinica::orderBy('especialidad')->get(['id', 'especialidad', 'modulo'])
+            'clinicas' => $clinicas->get(['id', 'especialidad', 'modulo'])
                 ->map(fn ($c) => ['id' => $c->id, 'texto' => "{$c->especialidad} ({$c->modulo})"]),
         ]);
     }

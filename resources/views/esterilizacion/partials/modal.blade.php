@@ -6,7 +6,7 @@
             <input type="hidden" name="esterilizacion_id" id="formEsterilizacionId" value="">
 
             <div class="modal-header">
-                <h3 id="modalEsterilizacionTitulo">Nuevo Registro de Esterilización</h3>
+                <h3 id="modalEsterilizacionTitulo">Nueva solicitud de esterilización</h3>
                 <button type="button" class="modal-close" data-modal-close>
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
                         stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -17,7 +17,6 @@
             </div>
 
             <div class="modal-body">
-                <div class="form-group"><label>Docente supervisor</label><select name="docente_id" required class="form-control"><option value="">Seleccione...</option>@foreach($docentes as $docente)<option value="{{ $docente->id }}">{{ $docente->nombre_completo }}</option>@endforeach</select><span class="form-error" data-error-for="docente_id"></span></div>
                 <div class="form-grid">
                     <div class="form-group">
                         <label for="est-clinica">Clínica <span class="req">*</span></label>
@@ -25,6 +24,13 @@
                             <option value="">Cargando...</option>
                         </select>
                         <span class="form-error" data-error-for="clinica_id"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="est-cantidad-sobres">Cantidad de sobres <span class="req">*</span></label>
+                        <input type="number" id="est-cantidad-sobres" name="cantidad_sobres"
+                            class="form-control" min="1" max="1000" value="1" required>
+                        <span class="form-error" data-error-for="cantidad_sobres"></span>
                     </div>
 
                     <div class="form-group" style="grid-column: 1 / -1;">
@@ -48,21 +54,15 @@
                         <span class="form-error" data-error-for="estudiante_id"></span>
                     </div>
 
-                    <div class="form-group">
-                        <label for="est-cantidad-sobres">Cantidad de sobres <span class="req">*</span></label>
-                        <input type="number" id="est-cantidad-sobres" name="cantidad_sobres"
-                            class="form-control" required min="0" value="0">
-                        <span class="form-error" data-error-for="cantidad_sobres"></span>
-                    </div>
+                    <p style="grid-column: 1 / -1;">Indica la clínica y los sobres que entregarás. Esterilización aceptará la solicitud al recibirlos y te notificará cuando estén listos. No requiere paciente derivado ni autorización docente.</p>
 
-                    <div class="form-group">
-                        <label for="est-cantidad-paquetes">Cantidad de paquetes <span class="req">*</span></label>
-                        <input type="number" id="est-cantidad-paquetes" name="cantidad_paquetes"
-                            class="form-control" required min="0" value="0">
-                        <span class="form-error" data-error-for="cantidad_paquetes"></span>
+                    <div class="form-group" style="grid-column: 1 / -1;">
+                        <label for="est-descripcion">Descripción del instrumental <span class="text-muted">(opcional)</span></label>
+                        <textarea id="est-descripcion" name="descripcion"
+                            class="form-control" maxlength="200" rows="3"
+                            placeholder="Ej.: instrumental de operatoria, espejos, pinzas y exploradores"></textarea>
+                        <span class="form-error" data-error-for="descripcion"></span>
                     </div>
-
-                    <p style="grid-column: 1 / -1;">La firma docente, recepción, ciclo, liberación y recojo se registran desde la ficha de control. Las fechas y responsables se guardan automáticamente.</p>
 
                     <div class="form-group" style="grid-column: 1 / -1;">
                         <label for="est-info">Información</label>
@@ -72,22 +72,18 @@
                         <span class="form-error" data-error-for="info"></span>
                     </div>
 
-                    <div class="form-group" style="grid-column: 1 / -1;">
-                        <label for="est-descripcion">Descripción</label>
-                        <textarea id="est-descripcion" name="descripcion"
-                            class="form-control" maxlength="200" rows="2"
-                            placeholder="Descripción..."></textarea>
-                        <span class="form-error" data-error-for="descripcion"></span>
-                    </div>
-
-                    <div class="form-group" style="grid-column: 1 / -1;">
-                        <label>Estado</label>
-                        <label class="switch-item">
-                            <input type="checkbox" name="habilitada" id="est-habilitada" value="1" checked>
-                            <span class="switch-track"><span class="switch-thumb"></span></span>
-                            <span class="switch-label">Habilitada</span>
-                        </label>
-                    </div>
+                    @if($estudianteActual)
+                        <input type="hidden" name="habilitada" value="1">
+                    @else
+                        <div class="form-group" style="grid-column: 1 / -1;">
+                            <label>Estado</label>
+                            <label class="switch-item">
+                                <input type="checkbox" name="habilitada" id="est-habilitada" value="1" checked>
+                                <span class="switch-track"><span class="switch-thumb"></span></span>
+                                <span class="switch-label">Habilitada</span>
+                            </label>
+                        </div>
+                    @endif
                 </div>
 
                 <div id="formEsterilizacionError" class="alert alert-danger" style="display:none; margin-top:18px;">
@@ -106,7 +102,7 @@
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-modal-close>Cancelar</button>
                 <button type="submit" class="btn btn-primary" id="btnGuardarEsterilizacion">
-                    <span id="btnGuardarEsterilizacionText">Guardar Registro</span>
+                    <span id="btnGuardarEsterilizacionText">Enviar solicitud</span>
                 </button>
             </div>
         </form>
@@ -142,9 +138,9 @@
         window.EsterilizacionModal = {
             async abrirCrear() {
                 resetForm();
-                $titulo.textContent = 'Nuevo Registro de Esterilización';
+                $titulo.textContent = 'Nueva solicitud de esterilización';
                 $id.value = '';
-                $btnText.textContent = 'Registrar';
+                $btnText.textContent = 'Enviar solicitud';
                 await cargarDatosIniciales();
                 openModal();
             },
@@ -160,12 +156,10 @@
                 const e = data.registro || data;
 
                 $form.clinica_id.value = e.clinica_id ?? '';
-                $form.docente_id.value = e.docente_id ?? '';
-                $form.cantidad_sobres.value = e.cantidad_sobres ?? 0;
-                $form.cantidad_paquetes.value = e.cantidad_paquetes ?? 0;
+                $form.cantidad_sobres.value = e.cantidad_sobres ?? 1;
                 $form.info.value = e.info ?? '';
                 $form.descripcion.value = e.descripcion ?? '';
-                $form.habilitada.checked = !!e.habilitada;
+                if ($form.habilitada?.type === 'checkbox') $form.habilitada.checked = !!e.habilitada;
 
                 if (e.estudiante) {
                     document.getElementById('est-estudiante-id').value = e.estudiante_id;
@@ -324,7 +318,9 @@
             const formData = new FormData($form);
             if (isEdit) formData.set('_method', 'PUT');
 
-            formData.set('habilitada', $form.habilitada.checked ? '1' : '0');
+            if ($form.habilitada?.type === 'checkbox') {
+                formData.set('habilitada', $form.habilitada.checked ? '1' : '0');
+            }
 
             setLoading(true);
 
@@ -376,6 +372,7 @@
 
         function resetForm() {
             $form.reset();
+            $form.cantidad_sobres.value = 1;
             $id.value = '';
             document.getElementById('est-estudiante-buscar').value = '';
             document.getElementById('est-estudiante-id').value = '';
@@ -387,7 +384,7 @@
                 document.getElementById('wrapEstudiante').classList.add('has-value');
                 document.querySelector('#wrapEstudiante .autocomplete-clear').hidden = true;
             }
-            $form.habilitada.checked = true;
+            if ($form.habilitada?.type === 'checkbox') $form.habilitada.checked = true;
             clearErrors();
             $errorBox.style.display = 'none';
         }
@@ -418,7 +415,7 @@
             $btnGuard.disabled = loading;
             $btnText.textContent = loading ?
                 'Guardando...' :
-                ($id.value ? 'Actualizar' : 'Registrar');
+                ($id.value ? 'Actualizar' : 'Enviar solicitud');
         }
 
         $modal?.addEventListener('click', (e) => {

@@ -9,19 +9,13 @@
     </td>
 
     <td>
-        <small>{{ $est->estudiante?->nombre_completo ?? '—' }}</small>
+        <strong>{{ $est->estudiante?->nombre_completo ?? '—' }}</strong><br>
+        <small>CI: {{ $est->estudiante?->ci ?? 'Sin registrar' }}</small>
     </td>
 
     <td>
-        <small>{{ $est->usuario?->nombre_completo ?? '—' }}</small>
-    </td>
-
-    <td>
-        <span class="badge badge-muted">{{ $est->cantidad_sobres }}</span>
-    </td>
-
-    <td>
-        <span class="badge badge-muted">{{ $est->cantidad_paquetes }}</span>
+        <small>Solicitados: <strong>{{ $est->cantidad_sobres }}</strong></small><br>
+        <small>Recibidos: <strong>{{ $est->sobres_recibidos ?? 'Pendiente' }}</strong></small>
     </td>
 
     <td>
@@ -47,8 +41,20 @@
     </td>
 
     <td>
-        <div class="actions"><a class="btn btn-sm btn-secondary" href="{{ route('esterilizacion.control', $est->id) }}"><x-icono nombre="control" /> Ver control</a>
-            @if(!$est->autorizado && !$est->fecha_entrega && !$est->fecha_recojo)
+        <div class="actions"><a class="btn btn-sm btn-secondary" href="{{ route('esterilizacion.control', $est->id) }}"><x-icono nombre="control" />
+                @can('esterilizaciones.gestionar')
+                    @if(!$est->fecha_entrega)
+                        Aceptar y recibir
+                    @elseif(!$est->estaListaParaRecojo())
+                        Marcar listo
+                    @else
+                        Ver seguimiento
+                    @endif
+                @else
+                    {{ $est->estaListaParaRecojo() && !$est->fecha_recojo ? 'Confirmar recojo' : 'Ver seguimiento' }}
+                @endcan
+            </a>
+            @if(!$est->fecha_entrega && !$est->fecha_preparacion && !$est->fecha_recojo)
             @canany(['esterilizaciones.editar', 'esterilizaciones.gestionar'])
             <button type="button" class="btn btn-sm btn-secondary"
                 data-action="editar" data-id="{{ $est->id }}">
@@ -70,7 +76,7 @@
 </tr>
 @empty
 <tr>
-    <td colspan="9">
+    <td colspan="7">
         <div class="empty-state">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
                 stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">

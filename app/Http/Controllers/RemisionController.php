@@ -178,8 +178,12 @@ class RemisionController extends Controller
     {
         $registro = $this->findOrFail($remision);
         $datos = $asignacion->datos($registro, $request->user());
+        $datos['rutaAsignar'] = route(
+            $request->routeIs('pacientes-remitidos.*') ? 'pacientes-remitidos.asignar' : 'remisiones.asignar',
+            $registro->id,
+        );
 
-        if ($request->routeIs('pacientes-remitidos.*') && $request->expectsJson()) {
+        if ($request->expectsJson()) {
             return response()->json([
                 'success' => true,
                 'titulo' => 'Asignar estudiante',

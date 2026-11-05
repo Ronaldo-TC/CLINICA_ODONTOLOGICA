@@ -54,8 +54,8 @@ $vistaOdontogramaInicial = ($odontograma3d ?? false) ? '3d' : '2d';
                 <span class="form-error" data-error-for="paciente_id"></span>
             </div>
             <div class="form-group">
-                <label for="adm-motivo">Motivo de consulta</label>
-                <select id="adm-motivo" name="motivo_consulta_id" class="form-control">
+                <label for="adm-motivo">Motivo de consulta <span class="req">*</span></label>
+                <select id="adm-motivo" name="motivo_consulta_id" class="form-control" required>
                     <option value="">Sin motivo</option>
                     @php($motivoSeleccionado = old('motivo_consulta_id', $ficha?->motivo_consulta_id))
                     @if(filled($motivoSeleccionado) && ! $motivos->contains('id', $motivoSeleccionado))
@@ -68,7 +68,7 @@ $vistaOdontogramaInicial = ($odontograma3d ?? false) ? '3d' : '2d';
                 <span class="form-error" data-error-for="motivo_consulta_id"></span>
             </div>
             @isset($admision)
-            @foreach(['telefono' => ['Teléfono', 30], 'estado_civil' => ['Estado civil', 200], 'escuela' => ['Escuela', 200], 'ocupacion' => ['Ocupación', 200], 'direccion' => ['Dirección', 200], 'emergencia' => ['Contacto de emergencia', 200], 'telefono_emergencia' => ['Teléfono de emergencia', 30]] as $campo => [$etiqueta, $limite])
+            @foreach(['telefono' => ['Teléfono', 30], 'estado_civil' => ['Estado civil', 200], 'ocupacion' => ['Ocupación', 200], 'direccion' => ['Dirección', 200], 'emergencia' => ['Contacto de emergencia', 200], 'telefono_emergencia' => ['Teléfono de emergencia', 30]] as $campo => [$etiqueta, $limite])
             <div class="form-group">
                 <label for="adm-{{ $campo }}">{{ $etiqueta }}</label>
                 <input type="{{ str_starts_with($campo, 'telefono') ? 'tel' : 'text' }}" name="{{ $campo }}" id="adm-{{ $campo }}" maxlength="{{ $limite }}" class="form-control" value="{{ old($campo, $ficha?->$campo) }}">
@@ -107,16 +107,16 @@ $vistaOdontogramaInicial = ($odontograma3d ?? false) ? '3d' : '2d';
                 </select>
                 <span class="form-error" data-error-for="gpe"></span>
             </div>
-            @foreach(['peso_kg' => ['Peso (kg)', '0.01', 9999.99], 'talla_mts' => ['Talla (m)', '0.01', 9.99], 'temperatura_c' => ['Temperatura (°C)', '0.1', 100], 'pulso' => ['Pulso (por minuto)', '1', 1000], 'frecuencia_respiratoria' => ['Frecuencia respiratoria · F.R. (ciclos/min)', '1', 1000]] as $campo => [$etiqueta, $paso, $maximo])
-            <div class="form-group">
-                <label for="adm-{{ $campo }}">{{ $etiqueta }}</label>
-                <input type="number" id="adm-{{ $campo }}" name="{{ $campo }}" class="form-control" min="0" max="{{ $maximo }}" step="{{ $paso }}" value="{{ old($campo, $ficha?->$campo) }}">
+            @foreach(['peso_kg' => ['Peso (kg) <span class="req">*</span>', '0.01', 9999.99], 'talla_mts' => ['Talla (m) <span class="req">*</span>', '0.01', 9.99], 'temperatura_c' => ['Temperatura (°C) <span class="req">*</span>', '0.1', 100], 'pulso' => ['Pulso (por minuto) <span class="req">*</span>', '1', 1000], 'frecuencia_respiratoria' => ['Frecuencia respiratoria · F.R. (ciclos/min) <span class="req">*</span>', '1', 1000]] as $campo => [$etiqueta, $paso, $maximo])
+            <div class="form-group" >
+                <label for="adm-{{ $campo }}">{!! $etiqueta !!}</label>
+                <input  type="number" id="adm-{{ $campo }}" name="{{ $campo }}" class="form-control" min="0" max="{{ $maximo }}" step="{{ $paso }}" value="{{ old($campo, $ficha?->$campo) }}" required>
                 <span class="form-error" data-error-for="{{ $campo }}"></span>
             </div>
             @endforeach
             <div class="form-group">
-                <label for="adm-presion_arterial">Presión arterial · P.A. (mmHg)</label>
-                <input type="text" id="adm-presion_arterial" name="presion_arterial" class="form-control" maxlength="20" placeholder="Ej.: 120/80" value="{{ old('presion_arterial', $ficha?->presion_arterial) }}">
+                <label for="adm-presion_arterial">Presión arterial · P.A. (mmHg) <span class="req">*</span></label>
+                <input type="text" id="adm-presion_arterial" name="presion_arterial" class="form-control" maxlength="20" placeholder="Ej.: 120/80" value="{{ old('presion_arterial', $ficha?->presion_arterial) }}" required>
                 <span class="form-error" data-error-for="presion_arterial"></span>
             </div>
             <div class="form-group">
@@ -256,12 +256,12 @@ $vistaOdontogramaInicial = ($odontograma3d ?? false) ? '3d' : '2d';
                 <span class="form-error" data-error-for="pieza_dental"></span>
             </div>
             <div class="form-group">
-                <label for="adm-diagnostico">Diagnóstico(s) presuntivo(s)</label>
-                <textarea id="adm-diagnostico" name="diagnostico" rows="3" maxlength="10000" class="form-control">{{ old('diagnostico', $ficha?->diagnostico) }}</textarea>
+                <label for="adm-diagnostico">Diagnóstico(s) presuntivo(s) <span class="req">*</span></label>
+                <textarea id="adm-diagnostico" name="diagnostico" rows="3" maxlength="10000" class="form-control" required>{{ old('diagnostico', $ficha?->diagnostico) }}</textarea>
                 <span class="form-error" data-error-for="diagnostico"></span>
             </div>
             <fieldset class="form-group">
-                <legend>Área(s) derivada(s) · Clínicas</legend>
+                <legend>Área(s) derivada(s) · Clínicas <span class="req">*</span></legend>
                 <div class="checkbox-grid">
                     @foreach($clinicas as $clinica)
                     <div class="form-group">
@@ -296,11 +296,11 @@ $vistaOdontogramaInicial = ($odontograma3d ?? false) ? '3d' : '2d';
             <p>Declaro que he contestado las preguntas con honestidad y en base a mi conocimiento. Acepto ser derivado(a) a la especialidad que corresponde.</p>
             <div class="checkbox-grid">
                 @foreach(['consentimiento_datos' => 'Consiento el tratamiento de mis datos para la atención clínica', 'consentimiento_fotografias' => 'Autorizo el uso de fotografías con fines didácticos', 'consentimiento_investigacion' => 'Autorizo el uso de datos con fines de investigación'] as $campo => $etiqueta)
-                <label class="checkbox-item"><input type="checkbox" name="{{ $campo }}" value="1" @checked(old($campo, $ficha?->$campo))> <span>{{ $etiqueta }}</span></label>
+                <label class="checkbox-item"><input type="checkbox" name="{{ $campo }}" value="1" @checked(old($campo, $ficha?->$campo)) @if($campo === 'consentimiento_datos') required @endif> <span>{{ $etiqueta }} @if($campo === 'consentimiento_datos')<span class="req">*</span>@endif</span></label>
                 @endforeach
             </div>
-            <label>Firma del paciente o responsable</label>
-            <x-firma-digital nombre="firma" id="adm-firma" :valor="old('firma', $ficha?->firma_imagen)" />
+            <label>Firma del paciente o responsable <span class="req">*</span></label>
+            <x-firma-digital nombre="firma" id="adm-firma" :valor="old('firma', $ficha?->firma_imagen)" required />
             <span class="form-error" data-error-for="firma"></span>
         </div>
     </div>

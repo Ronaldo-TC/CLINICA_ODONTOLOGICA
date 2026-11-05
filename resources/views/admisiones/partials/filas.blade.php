@@ -76,7 +76,11 @@
             @forelse ($admision->remisiones as $remision)
                 <span class="admisiones-remission-value">
                     @if ($puedeAsignarRemisiones && $remision->estado === 'pendiente' && ($remision->historias_clinicas_count ?? 0) === 0)
-                        <a class="btn btn-sm btn-primary admisiones-assign-action" href="{{ route('remisiones.asignacion', $remision->id) }}">
+                        <a class="btn btn-sm btn-primary admisiones-assign-action"
+                            href="{{ route('remisiones.asignacion', $remision->id) }}"
+                            data-asignar-estudiante
+                            data-url="{{ route('remisiones.asignacion', $remision->id) }}"
+                            data-remision="{{ $remision->id }}">
                             <x-icono nombre="asignar" /> Asignar atención
                         </a>
                     @elseif ($remision->estado === 'asignada')

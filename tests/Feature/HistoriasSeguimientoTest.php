@@ -10,6 +10,7 @@ use App\Models\InsumoTratamiento;
 use App\Models\Remision;
 use App\Models\TratamientoRealizado;
 use App\Models\Usuario;
+use Database\Seeders\EsterilizacionPermissionsSeeder;
 use Database\Seeders\SolicitudesInsumosPermissionsSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\CreatesClinicalCase;
@@ -23,6 +24,7 @@ class HistoriasSeguimientoTest extends TestCase
     {
         parent::setUp();
         $this->seed(SolicitudesInsumosPermissionsSeeder::class);
+        $this->seed(EsterilizacionPermissionsSeeder::class);
     }
 
     public function test_history_list_and_ajax_rows_link_each_follow_up_column_to_its_history(): void
@@ -31,8 +33,13 @@ class HistoriasSeguimientoTest extends TestCase
         $this->teacher($case);
         $url = route('historias.show', $case['history']->id);
 
-        $this->get(route('historias.index'))->assertOk()->assertSee('<th>Cajas</th>', false)
-            ->assertSee('<th>Insumos</th>', false)->assertSee('<th>Esterilizaciones</th>', false)
+        $this->get(route('historias.index'))->assertOk()
+            ->assertSee('<th>Paciente y ficha</th>', false)
+            ->assertSee('<th>Asignación clínica</th>', false)
+            ->assertSee('<th>Seguimiento</th>', false)
+            ->assertSee('<th>Administración</th>', false)
+            ->assertSee('Ver ficha')
+            ->assertSee(route('admisiones.show', $case['admission']->id), false)
             ->assertSee('id="modalSeguimientoHistoria"', false)
             ->assertSee('data-seguimiento-seccion="tratamientos"', false)
             ->assertSee('data-seguimiento-seccion="recibos"', false)
@@ -115,7 +122,7 @@ class HistoriasSeguimientoTest extends TestCase
         $this->assertStringContainsString('data-solicitar-designado', $requests);
 
         $controls = $this->getJson(route('historias.seguimiento', ['historia' => $case['history']->id, 'seccion' => 'controles']))->json('html');
-        $this->assertStringContainsString(route('esterilizacion.store'), $controls);
+        $this->assertStringContainsString(route('esterilizacion.index'), $controls);
         $otherStudent = $this->clinicalUser('estudiante');
         $otherStudent->givePermissionTo('historias.ver');
         $this->actingAs($otherStudent)->getJson(route('historias.seguimiento', [

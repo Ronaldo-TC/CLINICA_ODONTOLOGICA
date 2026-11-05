@@ -1,123 +1,139 @@
 @forelse ($items as $historia)
-<tr data-id="{{ $historia->id }}">
-    <td>
-        <code>{{ $historia->id }}</code>
-    </td>
-
-    <td>
-        <div style="display:flex;align-items:center;gap:10px;">
-            <div class="avatar" style="width:32px;height:32px;font-size:12px;">
-                {{ $historia->paciente?->iniciales ?? '??' }}
+    <tr data-id="{{ $historia->id }}">
+        <td>
+            <div class="student-table-patient">
+                <span class="student-table-patient__icon" aria-hidden="true"><x-icono nombre="ficha" /></span>
+                <div>
+                    <strong>{{ $historia->paciente?->nombre_completo ?? 'Paciente sin nombre' }}</strong>
+                    <span>Ficha #{{ $historia->admision_id }} · Historia #{{ $historia->id }}</span>
+                    <small>CI: {{ $historia->paciente?->ci ?: 'Sin registro' }}</small>
+                </div>
             </div>
-            <div>
-                <strong>{{ $historia->paciente?->nombre_completo ?? '—' }}</strong>
-                <br>
-                <small class="table-value" style="color:var(--muted);">
-                    CI: {{ $historia->paciente?->ci ?? '—' }}
-                </small>
+        </td>
+
+        <td>
+            <div class="student-table-stack">
+                <strong>{{ $historia->clinica?->especialidad ?? 'Sin especialidad' }}</strong>
+                <span><b>Estudiante:</b> {{ $historia->estudiante?->nombre_completo ?? 'Sin asignar' }}</span>
+                <span><b>Docente:</b> {{ $historia->docente?->nombre_completo ?? 'Sin asignar' }}</span>
             </div>
-        </div>
-    </td>
+        </td>
 
-    <td>
-        <span class="badge badge-info">
-            {{ $historia->clinica?->especialidad ?? '—' }}
-        </span>
-    </td>
+        <td>
+            <div class="student-table-stack">
+                @if ($historia->autorizado)
+                    <span class="badge badge-success">Autorizado</span>
+                @elseif ($historia->estado_revision)
+                    <span class="badge badge-warning">En revisión</span>
+                @else
+                    <span class="badge badge-muted">Pendiente</span>
+                @endif
+                <span><b>Estado:</b> {{ ucfirst($historia->estado ?: 'pendiente') }}</span>
+                <span><b>Tratamientos:</b> {{ $historia->tratamientos_realizados_count ?? 0 }}</span>
+            </div>
+        </td>
 
-    <td>
-        <small>{{ $historia->estudiante?->nombre_completo ?? '—' }}</small>
-    </td>
+        <td>
+            <div class="student-table-main-actions">
+                <a class="btn btn-sm btn-primary" href="{{ route('historias.show', $historia->id) }}">
+                    <x-icono nombre="historia" /> Abrir historia
+                </a>
+                <a class="btn btn-sm btn-secondary" href="{{ route('admisiones.show', $historia->admision_id) }}">
+                    <x-icono nombre="ficha" /> Ver ficha
+                </a>
+            </div>
 
-    <td>
-        <small>{{ $historia->docente?->nombre_completo ?? '—' }}</small>
-    </td>
+            <details class="student-table-more">
+                <summary>Seguimiento clínico</summary>
+                <div class="student-table-more__actions">
+                    <a class="btn btn-sm btn-secondary" href="{{ route('historias.show', $historia->id) }}#tratamientos"
+                        data-historia-seguimiento="{{ $historia->id }}" data-seguimiento-seccion="tratamientos"
+                        data-seguimiento-titulo="Tratamientos">
+                        <x-icono nombre="tratamientos" /> Ver tratamientos
+                    </a>
 
-    <td>
-        <span class="badge badge-info">
-            {{ $historia->tratamientos_realizados_count ?? 0 }}
-        </span>
-        <a class="btn btn-sm btn-secondary" href="{{ route('historias.show', $historia->id) }}#tratamientos" data-historia-seguimiento="{{ $historia->id }}" data-seguimiento-seccion="tratamientos" data-seguimiento-titulo="Tratamientos"><x-icono nombre="tratamientos" /> Ver tratamientos</a>
-    </td>
+                    @canany(['cajas.ver', 'cajas.gestionar'])
+                        <a class="btn btn-sm btn-secondary" href="{{ route('historias.show', $historia->id) }}#cajas"
+                            data-historia-seguimiento="{{ $historia->id }}" data-seguimiento-seccion="recibos"
+                            data-seguimiento-titulo="Recibos de Caja">
+                            <x-icono nombre="recibo" /> Ver recibos
+                        </a>
+                    @endcanany
 
-    <td>
-        @canany(['cajas.ver', 'cajas.gestionar'])
-            <a class="btn btn-sm btn-secondary" href="{{ route('historias.show', $historia->id) }}#cajas" data-historia-seguimiento="{{ $historia->id }}" data-seguimiento-seccion="recibos" data-seguimiento-titulo="Recibos de Caja"><x-icono nombre="recibo" /> Ver recibos</a>
-        @else
-            <small>Sin acceso</small>
-        @endcanany
-    </td>
-    <td>
-        @canany(['solicitudes-insumos.ver', 'solicitudes-insumos.gestionar', 'insumos.gestionar'])
-            <a class="btn btn-sm btn-secondary" href="{{ route('historias.show', $historia->id) }}#insumos" data-historia-seguimiento="{{ $historia->id }}" data-seguimiento-seccion="solicitudes" data-seguimiento-titulo="Solicitudes de insumos"><x-icono nombre="insumos" /> Ver solicitudes</a>
-        @else
-            <small>Sin acceso</small>
-        @endcanany
-    </td>
-    <td>
-        @canany(['esterilizaciones.ver', 'esterilizaciones.gestionar'])
-            <a class="btn btn-sm btn-secondary" href="{{ route('historias.show', $historia->id) }}#esterilizaciones" data-historia-seguimiento="{{ $historia->id }}" data-seguimiento-seccion="controles" data-seguimiento-titulo="Controles de esterilización"><x-icono nombre="control" /> Ver controles</a>
-        @else
-            <small>Sin acceso</small>
-        @endcanany
-    </td>
+                    @canany(['solicitudes-insumos.ver', 'solicitudes-insumos.gestionar', 'insumos.gestionar'])
+                        <a class="btn btn-sm btn-secondary" href="{{ route('historias.show', $historia->id) }}#insumos"
+                            data-historia-seguimiento="{{ $historia->id }}" data-seguimiento-seccion="solicitudes"
+                            data-seguimiento-titulo="Solicitudes de insumos">
+                            <x-icono nombre="insumos" /> Ver solicitudes
+                        </a>
+                    @endcanany
 
-    <td>
-        @if ($historia->autorizado)
-        <span class="badge badge-success">Autorizado</span>
-        @elseif ($historia->estado_revision)
-        <span class="badge badge-warning">En revisión</span>
-        @else
-        <span class="badge badge-muted">Pendiente</span>
-        @endif
-    </td>
+                    @canany(['esterilizaciones.ver', 'esterilizaciones.gestionar'])
+                        <a class="btn btn-sm btn-secondary" href="{{ route('historias.show', $historia->id) }}#esterilizaciones"
+                            data-historia-seguimiento="{{ $historia->id }}" data-seguimiento-seccion="controles"
+                            data-seguimiento-titulo="Controles de esterilización">
+                            <x-icono nombre="control" /> Ver controles
+                        </a>
+                    @endcanany
 
-    <td>
-        <div class="actions">
-            @if(!$historia->autorizado) @canany(['historias.autorizar','historias.gestionar'])<form method="POST" action="{{ route('historias.autorizar', $historia->id) }}">@csrf<button class="btn btn-sm btn-primary"><x-icono nombre="autorizar" /> Autorizar historia</button></form>@endcanany @endif
-            <a class="btn btn-sm btn-secondary"
-                href="{{ route('historias.show', $historia->id) }}"
-                data-historia-seguimiento="{{ $historia->id }}"
-                data-seguimiento-seccion="archivos"
-                data-seguimiento-titulo="Archivos adjuntos"
-                title="Ver archivos adjuntos">
-                <x-icono nombre="archivos" /> Archivos
-            </a>
+                    <a class="btn btn-sm btn-secondary" href="{{ route('historias.show', $historia->id) }}"
+                        data-historia-seguimiento="{{ $historia->id }}" data-seguimiento-seccion="archivos"
+                        data-seguimiento-titulo="Archivos adjuntos">
+                        <x-icono nombre="archivos" /> Ver archivos
+                    </a>
+                </div>
+            </details>
+        </td>
 
-            @can('historias.editar')
-            <button type="button"
-                class="btn btn-sm btn-secondary"
-                data-action="editar"
-                data-id="{{ $historia->id }}">
-                <x-icono nombre="editar" /> Editar
-            </button>
-            @endcan
+        <td>
+            <div class="student-table-main-actions">
+                @if (! $historia->autorizado)
+                    @canany(['historias.autorizar', 'historias.gestionar'])
+                        <form method="POST" action="{{ route('historias.autorizar', $historia->id) }}">
+                            @csrf
+                            <button class="btn btn-sm btn-primary" type="submit">
+                                <x-icono nombre="autorizar" /> Autorizar historia
+                            </button>
+                        </form>
+                    @endcanany
+                @endif
 
-            @can('historias.eliminar')
-            <button type="button"
-                class="btn btn-sm btn-danger"
-                data-action="eliminar"
-                data-id="{{ $historia->id }}"
-                data-nombre="Historia #{{ $historia->id }}">
-                <x-icono nombre="eliminar" /> Eliminar
-            </button>
-            @endcan
-        </div>
-    </td>
-</tr>
+                @can('historias.editar')
+                    <button type="button" class="btn btn-sm btn-secondary" data-action="editar" data-id="{{ $historia->id }}">
+                        <x-icono nombre="editar" /> Editar
+                    </button>
+                @endcan
+
+                @can('historias.eliminar')
+                    <button type="button" class="btn btn-sm btn-danger" data-action="eliminar" data-id="{{ $historia->id }}"
+                        data-nombre="Historia #{{ $historia->id }}">
+                        <x-icono nombre="eliminar" /> Eliminar
+                    </button>
+                @endcan
+
+                @cannot('historias.editar')
+                    @cannot('historias.eliminar')
+                        @if ($historia->autorizado || ! auth()->user()->canAny(['historias.autorizar', 'historias.gestionar']))
+                            <span class="student-table-pending">Acceso de consulta</span>
+                        @endif
+                    @endcannot
+                @endcannot
+            </div>
+        </td>
+    </tr>
 @empty
-<tr>
-    <td colspan="11">
-        <div class="empty-state">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                <polyline points="14 2 14 8 20 8" />
-                <line x1="16" y1="13" x2="8" y2="13" />
-                <line x1="16" y1="17" x2="8" y2="17" />
-            </svg>
-            <p>No hay historias clínicas registradas</p>
-        </div>
-    </td>
-</tr>
+    <tr>
+        <td colspan="5">
+            <div class="empty-state">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                    <polyline points="14 2 14 8 20 8" />
+                    <line x1="16" y1="13" x2="8" y2="13" />
+                    <line x1="16" y1="17" x2="8" y2="17" />
+                </svg>
+                <p>No hay historias clínicas registradas</p>
+            </div>
+        </td>
+    </tr>
 @endforelse

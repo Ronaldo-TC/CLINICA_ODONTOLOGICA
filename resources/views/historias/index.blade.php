@@ -3,102 +3,101 @@
 @section('title', 'Historias Clínicas')
 
 @section('content')
-
-<div class="dashboard-toolbar">
-    <div class="toolbar-info">
-        <span class="toolbar-dot live"></span>
-        <span id="crud-total-label">{{ $registros->total() }} historias registradas</span>
-    </div>
-    <div class="toolbar-actions">
-        <x-boton-reporte ruta="historias.reporte" />
-        @can('historias.crear')
-        <button type="button" class="btn btn-primary" id="btnNuevaHistoria">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                stroke-linecap="round" stroke-linejoin="round">
-                <line x1="12" y1="5" x2="12" y2="19" />
-                <line x1="5" y1="12" x2="19" y2="12" />
-            </svg>
-            Nueva Historia
-        </button>
-        @endcan
-    </div>
-</div>
-
-<div class="card">
-    <div class="card-header">
-        <h2>Historias Clínicas</h2>
-        <div class="card-header-actions">
-            <span class="tabla-status" id="crud-status">
-                <span class="dot"></span>
-                <span id="crud-status-text">Cargando...</span>
-            </span>
+<div class="student-patients-page">
+    <section class="student-patients-hero">
+        <div class="student-patients-hero__main">
+            <span class="student-patients-hero__icon" aria-hidden="true"><x-icono nombre="historia" /></span>
+            <div>
+                <span class="student-patients-hero__eyebrow">Gestión clínica</span>
+                <h1>Historias Clínicas</h1>
+                <p>Consulta cada expediente y accede a las herramientas de seguimiento habilitadas para tu rol.</p>
+            </div>
         </div>
-    </div>
-
-    {{-- Filtros --}}
-    <div class="card-body" style="padding-bottom: 14px;">
-        <div class="form-grid">
-            <div class="form-group">
-                <label>Buscar</label>
-                <input type="text" id="filtro-buscar" class="form-control"
-                    placeholder="Paciente, CI o archivo..."
-                    autocomplete="off">
+        <div class="student-patients-hero__aside">
+            <div class="student-patients-total" aria-label="Total de historias clínicas">
+                <strong id="crud-total-label">{{ $registros->total() }}</strong>
+                <span>historias registradas</span>
             </div>
-
-            <div class="form-group">
-                <label>Clínica</label>
-                <select id="filtro-clinica" class="form-control">
-                    <option value="">Todas las clínicas</option>
-                    @foreach ($clinicas as $c)
-                    <option value="{{ $c->id }}">{{ $c->especialidad }}</option>
-                    @endforeach
-                </select>
-            </div>
-
-            <div class="form-group">
-                <label for="filtro-desde">Abierta desde</label>
-                <input type="date" id="filtro-desde" value="{{ request('desde') }}" class="form-control">
-            </div>
-
-            <div class="form-group">
-                <label for="filtro-hasta">Abierta hasta</label>
-                <input type="date" id="filtro-hasta" value="{{ request('hasta') }}" class="form-control">
-            </div>
-
-            <div class="form-group">
-                <label>&nbsp;</label>
-                <button type="button" class="btn btn-secondary" id="btnLimpiarFiltros">
-                    Limpiar
+            <x-boton-reporte ruta="historias.reporte" />
+            @can('historias.crear')
+                <button type="button" class="btn btn-primary" id="btnNuevaHistoria">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="12" y1="5" x2="12" y2="19" />
+                        <line x1="5" y1="12" x2="19" y2="12" />
+                    </svg>
+                    Nueva Historia
                 </button>
+            @endcan
+        </div>
+    </section>
+
+    <div class="student-patient-filters student-patient-filters--management">
+        <div class="form-group">
+            <label for="filtro-buscar">Buscar</label>
+            <div class="student-patient-search">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <circle cx="11" cy="11" r="8" />
+                    <path d="m21 21-4.35-4.35" />
+                </svg>
+                <input type="text" id="filtro-buscar" class="form-control"
+                    placeholder="Paciente, CI o archivo..." autocomplete="off">
             </div>
+        </div>
+
+        <div class="form-group">
+            <label for="filtro-clinica">Clínica</label>
+            <select id="filtro-clinica" class="form-control">
+                <option value="">Todas las clínicas</option>
+                @foreach ($clinicas as $c)
+                    <option value="{{ $c->id }}">{{ $c->especialidad }}</option>
+                @endforeach
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="filtro-desde">Abierta desde</label>
+            <input type="date" id="filtro-desde" value="{{ request('desde') }}" class="form-control">
+        </div>
+
+        <div class="form-group">
+            <label for="filtro-hasta">Abierta hasta</label>
+            <input type="date" id="filtro-hasta" value="{{ request('hasta') }}" class="form-control">
+        </div>
+
+        <div class="form-group student-patient-filters__actions">
+            <label>&nbsp;</label>
+            <button type="button" class="btn btn-secondary" id="btnLimpiarFiltros">Limpiar</button>
         </div>
     </div>
 
-    {{-- Tabla --}}
-    <div class="table-wrap">
-        <table>
-            <thead>
-                <tr>
-                    <th>#</th>
-                    <th>Paciente</th>
-                    <th>Clínica</th>
-                    <th>Estudiante</th>
-                    <th>Docente</th>
-                    <th>Tratamientos</th>
-                    <th>Cajas</th>
-                    <th>Insumos</th>
-                    <th>Esterilizaciones</th>
-                    <th>Estado</th>
-                    <th>Acciones</th>
-                </tr>
-            </thead>
-            <tbody id="tbodyHistorias">
-                @include('historias.partials.filas')
-            </tbody>
-        </table>
+    <div class="student-patient-filter-status">
+        <span class="tabla-status" id="crud-status">
+            <span class="dot"></span>
+            <span id="crud-status-text">Cargando...</span>
+        </span>
     </div>
 
-    <div id="paginacionWrap">{{ $registros->links() }}</div>
+    <div class="student-patient-table student-patient-table--management">
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Paciente y ficha</th>
+                        <th>Asignación clínica</th>
+                        <th>Estado y actividad</th>
+                        <th>Seguimiento</th>
+                        <th>Administración</th>
+                    </tr>
+                </thead>
+                <tbody id="tbodyHistorias">
+                    @include('historias.partials.filas')
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="student-patient-pagination" id="paginacionWrap">{{ $registros->links() }}</div>
 </div>
 
 @include('historias.partials.modal')
@@ -218,7 +217,7 @@
 
                 $tbody.innerHTML = data.filas || '';
                 $pagWrap.innerHTML = data.paginacion || '';
-                $totalLabel.textContent = `${data.total} historias registradas`;
+                $totalLabel.textContent = data.total;
 
                 setStatus('idle');
             } catch (err) {

@@ -444,6 +444,8 @@ Route::middleware(['auth.session'])->group(function () {
         Route::get('/{esterilizacion}/control', 'control')->middleware('permission:esterilizaciones.ver|esterilizaciones.gestionar')->name('control');
         Route::post('/{esterilizacion}/autorizar', 'autorizar')->middleware('permission:esterilizaciones.autorizar|esterilizaciones.gestionar')->name('autorizar');
         Route::post('/{esterilizacion}/movimiento', 'movimiento')->middleware('permission:esterilizaciones.gestionar')->name('movimiento');
+        Route::post('/{esterilizacion}/lista-recojo', 'marcarLista')->middleware('permission:esterilizaciones.gestionar')->name('lista-recojo');
+        Route::post('/{esterilizacion}/confirmar-recojo', 'confirmarRecojo')->middleware('permission:esterilizaciones.ver|esterilizaciones.gestionar')->name('confirmar-recojo');
         Route::post('/{esterilizacion}/preparar', 'preparar')->middleware('permission:esterilizaciones.gestionar')->name('preparar');
         Route::post('/{esterilizacion}/ciclos', 'registrarCiclo')->middleware('permission:esterilizaciones.gestionar')->name('ciclos.store');
         Route::post('/{esterilizacion}/ciclos/{ciclo}/revision', 'revisarCiclo')->middleware('permission:esterilizaciones.gestionar')->name('ciclos.revisar');

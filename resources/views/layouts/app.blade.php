@@ -242,6 +242,7 @@
             gap: 12px;
             flex-shrink: 0;
             padding: 18px 16px;
+
             border-bottom: 1px solid var(--line);
         }
 
@@ -446,7 +447,7 @@
 
         .sidebar-tools {
             flex-shrink: 0;
-            padding: 12px 16px 0;
+            padding: 10px 12px 0;
         }
 
         .sidebar-filter {
@@ -2579,6 +2580,7 @@
             display: flex;
             align-items: center;
             justify-content: flex-end;
+            flex-wrap: wrap;
             gap: 12px;
             flex: 0 0 auto;
         }
@@ -2612,6 +2614,10 @@
             border-radius: var(--radius-lg);
             background: var(--surface);
             box-shadow: 0 2px 8px rgba(24, 37, 45, 0.04);
+        }
+
+        .student-patient-filters--management {
+            grid-template-columns: minmax(240px, 2fr) repeat(3, minmax(150px, 1fr)) auto;
         }
 
         .student-patient-filters .form-group {
@@ -2666,6 +2672,10 @@
 
         .student-patient-table table {
             min-width: 1040px;
+        }
+
+        .student-patient-table--management table {
+            min-width: 1120px;
         }
 
         .student-patient-table thead th {
@@ -2792,6 +2802,11 @@
             width: 100%;
         }
 
+        .student-table-main-actions form,
+        .student-table-main-actions form .btn {
+            width: 100%;
+        }
+
         .student-table-pending {
             padding: 7px 9px;
             border: 1px dashed var(--line);
@@ -2878,6 +2893,10 @@
             }
 
             .student-patient-filters {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .student-patient-filters--management {
                 grid-template-columns: repeat(2, minmax(0, 1fr));
             }
 
@@ -5649,7 +5668,7 @@
         }
 
         .sidebar-tools {
-            padding: 14px 12px 4px;
+            padding: 12px 12px 4px;
         }
 
         .sidebar-filter {
@@ -7295,6 +7314,113 @@
             min-height: 42px;
         }
 
+        .modal-asignacion-remision {
+            max-width: 960px;
+        }
+
+        .modal-asignacion-remision .modal-body {
+            padding: 24px;
+        }
+
+        .modal-asignacion-resumen {
+            grid-template-columns: minmax(0, 1.5fr) minmax(220px, 0.75fr);
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+
+        .modal-asignacion-resumen .form-group {
+            gap: 8px;
+            margin: 0;
+            padding: 16px;
+            border: 1px solid var(--line);
+            border-radius: var(--radius-md);
+            background: var(--surface-soft);
+        }
+
+        .modal-asignacion-form-fields {
+            grid-template-columns: minmax(0, 1.45fr) minmax(260px, 0.75fr);
+            gap: 18px;
+            align-items: start;
+        }
+
+        .modal-asignacion-ayuda {
+            margin-bottom: 18px;
+        }
+
+        .modal-asignacion-remision .autocomplete-dropdown {
+            max-height: min(280px, 35dvh);
+        }
+
+        .modal-asignacion-remision .autocomplete-item {
+            width: 100%;
+            border: 0;
+            background: transparent;
+            color: var(--ink);
+            font: inherit;
+            text-align: left;
+        }
+
+        .modal-asignacion-busqueda-meta {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .modal-asignacion-busqueda-meta [data-estudiante-contador] {
+            flex-shrink: 0;
+            color: var(--teal);
+            font-weight: 600;
+        }
+
+        .modal-asignacion-seleccion {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-height: 94px;
+            padding: 16px;
+            border: 1px solid var(--success-border);
+            border-radius: var(--radius-md);
+            background: var(--success-bg);
+        }
+
+        .modal-asignacion-seleccion .autocomplete-info {
+            gap: 2px;
+        }
+
+        .modal-asignacion-seleccion .autocomplete-name {
+            color: var(--ink);
+        }
+
+        .modal-asignacion-seleccion-label {
+            color: var(--success);
+            font: 700 10.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+        }
+
+        .modal-asignacion-responsable {
+            min-height: 100%;
+            margin: 0;
+            padding: 16px;
+            border: 1px solid var(--line);
+            border-radius: var(--radius-md);
+            background: var(--surface-soft);
+        }
+
+        .modal-asignacion-remision [hidden] {
+            display: none !important;
+        }
+
+        @media (max-width: 860px) {
+            .modal-asignacion-form-fields {
+                grid-template-columns: minmax(0, 1fr);
+            }
+
+            .modal-asignacion-responsable {
+                min-height: auto;
+            }
+        }
+
         .modal-iframe-backdrop {
             backdrop-filter: blur(5px);
             -webkit-backdrop-filter: blur(5px);
@@ -7319,6 +7445,25 @@
 
             .modal-dynamic {
                 max-height: 92dvh;
+            }
+
+            .modal-asignacion-remision .modal-body {
+                padding: 18px;
+            }
+
+            .modal-asignacion-resumen {
+                grid-template-columns: minmax(0, 1fr);
+            }
+
+            .modal-asignacion-busqueda-meta {
+                align-items: flex-start;
+                flex-direction: column;
+                gap: 4px;
+            }
+
+            .modal-asignacion-seleccion {
+                align-items: flex-start;
+                flex-wrap: wrap;
             }
 
             .modal-header,

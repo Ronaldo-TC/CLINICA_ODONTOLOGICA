@@ -18,7 +18,7 @@
                 <line x1="12" y1="5" x2="12" y2="19" />
                 <line x1="5" y1="12" x2="19" y2="12" />
             </svg>
-            Nuevo Registro
+            {{ $estudianteActual ? 'Solicitar esterilización' : 'Nueva solicitud' }}
         </button>
         @endcanany
     </div>
@@ -26,7 +26,7 @@
 
 <div class="card">
     <div class="card-header">
-        <h2>Control de Esterilización</h2>
+        <h2>{{ $estudianteActual ? 'Mis solicitudes de esterilización' : 'Solicitudes de esterilización' }}</h2>
         <div class="card-header-actions">
             <span class="tabla-status" id="crud-status">
                 <span class="dot"></span>
@@ -40,7 +40,7 @@
             <div class="form-group">
                 <label>Buscar</label>
                 <input type="text" id="filtro-buscar" class="form-control"
-                    placeholder="Info o descripción..." autocomplete="off">
+                    placeholder="CI, nombre o descripción..." autocomplete="off">
             </div>
 
             <div class="form-group">
@@ -54,11 +54,14 @@
             </div>
 
             <div class="form-group">
-                <label>Habilitación</label>
+                <label>Estado del proceso</label>
                 <select id="filtro-estado" class="form-control">
                     <option value="">Todos</option>
-                    <option value="1">Habilitadas</option>
-                    <option value="0">Deshabilitadas</option>
+                    <option value="pendiente_recepcion">Pendiente de recepción</option>
+                    <option value="en_proceso">En proceso</option>
+                    <option value="listo_recojo">Listo para recoger</option>
+                    <option value="entregado">Entregado</option>
+                    <option value="deshabilitado">Deshabilitado</option>
                 </select>
             </div>
 
@@ -88,9 +91,7 @@
                     <th>#</th>
                     <th>Clínica</th>
                     <th>Estudiante</th>
-                    <th>Responsable</th>
                     <th>Sobres</th>
-                    <th>Paquetes</th>
                     <th>Fechas</th>
                     <th>Estado</th>
                     <th>Acciones</th>

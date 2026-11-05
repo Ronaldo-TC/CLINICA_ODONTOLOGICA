@@ -53,6 +53,7 @@ class RemisionesWorkflowTest extends TestCase
 
         $this->actingAs($user)->get(route('admisiones.index'))
             ->assertOk()
+            ->assertSee('id="modalAsignacionRemision"', false)
             ->assertSee('id="filtro-clinica"', false)
             ->assertSee('id="filtro-docente"', false)
             ->assertSee('id="filtro-estudiante"', false)
@@ -66,7 +67,15 @@ class RemisionesWorkflowTest extends TestCase
             ->assertSee('Pendiente')
             ->assertSee('Asignada')
             ->assertSee('href="'.route('remisiones.asignacion', $pending->id).'"', false)
+            ->assertSee('data-asignar-estudiante', false)
             ->assertSee('Asignar atención');
+
+        $modal = $this->getJson(route('remisiones.asignacion', $pending->id))
+            ->assertOk()
+            ->assertJsonPath('success', true);
+
+        $this->assertStringContainsString('action="'.route('remisiones.asignar', $pending->id).'"', $modal->json('html'));
+        $this->assertStringContainsString('Buscar estudiante por CI o nombre', $modal->json('html'));
     }
 
     public function test_administrative_ajax_filters_workflow_state_and_maternal_surname(): void
@@ -193,6 +202,7 @@ class RemisionesWorkflowTest extends TestCase
         $this->actingAs($case['teacher'])->get(route('pacientes-remitidos.index'))
             ->assertOk()
             ->assertSee('id="modalAsignacionRemision"', false)
+            ->assertSee('modal-asignacion-remision', false)
             ->assertSee('data-asignar-estudiante', false)
             ->assertDontSee('href="'.route('pacientes-remitidos.asignacion', $referral->id).'"', false);
 
@@ -203,7 +213,11 @@ class RemisionesWorkflowTest extends TestCase
 
         $this->assertStringContainsString('id="formAsignacionRemision"', $response->json('html'));
         $this->assertStringContainsString('Buscar estudiante por CI o nombre', $response->json('html'));
+        $this->assertStringContainsString('aria-autocomplete="list"', $response->json('html'));
         $this->assertStringContainsString('data-estudiante-opcion', $response->json('html'));
+        $this->assertStringContainsString('data-estudiante-seleccion', $response->json('html'));
+        $this->assertStringContainsString('data-nombre="'.$case['student']->nombre_completo.'"', $response->json('html'));
+        $this->assertStringContainsString('data-ci="'.$case['student']->ci.'"', $response->json('html'));
         $this->assertStringNotContainsString('<select id="modal-asignacion-estudiante"', $response->json('html'));
         $this->assertStringContainsString($case['student']->nombre_completo, $response->json('html'));
         $this->assertStringContainsString('creará y autorizará automáticamente', $response->json('html'));

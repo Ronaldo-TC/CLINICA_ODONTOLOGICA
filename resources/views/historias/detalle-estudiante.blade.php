@@ -28,7 +28,7 @@
                 <li>Envía la propuesta; el docente debe autorizarla y el paciente debe registrar su pago en Caja.</li>
                 <li>Registra los avances de atención y espera su autorización docente.</li>
                 <li>Solicita los insumos configurados para el tratamiento de tu clínica; el docente autoriza y el encargado aprueba o rechaza la entrega.</li>
-                <li>Solicita el control de esterilización y entrega el material cuando el docente lo autorice.</li>
+                <li>Solicita la esterilización de forma independiente y entrega el instrumental directamente al área.</li>
                 <li>Finaliza el tratamiento; el docente confirma la culminación.</li>
             </ol>
             @if(!$registro->autorizado && !$cerrada)<div class="alert alert-warning">Tu docente debe revisar y autorizar esta historia antes de iniciar tratamientos. Puedes adjuntar la documentación.</div>@endif
@@ -257,20 +257,10 @@
             <h2>Esterilización</h2>
         </div>
         <div class="card-body">
-            <p>Controles del paciente y controles generales de tu material en esta especialidad. El docente firma la solicitud; el servicio registra la recepción, preparación, ciclo y controles. Puedes recoger el material cuando esté liberado.</p>
-            @if(!$cerrada && $registro->remision_id)
+            <p>La solicitud de esterilización es independiente del paciente y no necesita autorización docente. El servicio registra recepción, procesamiento y entrega.</p>
             @canany(['esterilizaciones.crear', 'esterilizaciones.gestionar'])
-            <form data-estudiante-form action="{{ route('esterilizacion.store') }}" method="POST" class="form-grid">
-                @csrf
-                <input type="hidden" name="remision_id" value="{{ $registro->remision_id }}"><input type="hidden" name="estudiante_id" value="{{ auth()->id() }}"><input type="hidden" name="docente_id" value="{{ $registro->docente_id }}"><input type="hidden" name="clinica_id" value="{{ $registro->clinica_id }}"><input type="hidden" name="usuario_id" value="{{ auth()->id() }}"><input type="hidden" name="habilitada" value="1">
-                <div class="form-group"><label for="cantidad_sobres">Sobres</label><input id="cantidad_sobres" name="cantidad_sobres" type="number" min="0" step="1" value="0" class="form-control" required></div>
-                <div class="form-group"><label for="cantidad_paquetes">Paquetes</label><input id="cantidad_paquetes" name="cantidad_paquetes" type="number" min="0" step="1" value="0" class="form-control" required></div>
-                <div class="form-group"><label for="descripcion-material">Descripción del material</label><input id="descripcion-material" name="descripcion" maxlength="200" class="form-control"></div>
-                <div><button class="btn btn-primary">Solicitar control de esterilización</button></div>
-                <p data-form-error role="alert"></p>
-            </form>
+            <a class="btn btn-primary" href="{{ route('esterilizacion.index') }}">Ir a mis solicitudes de esterilización</a>
             @endcanany
-            @endif
         </div>
         <div class="table-wrap">
             <table>
@@ -279,7 +269,7 @@
                         <th>#</th>
                         <th>Material</th>
                         <th>Asociación</th>
-                        <th>Autorización</th>
+                        <th>Estado</th>
                         <th>Recepción</th>
                         <th>Recojo</th>
                         <th>Control</th>
@@ -288,8 +278,8 @@
                 <tbody>
                     @forelse($esterilizaciones as $control)<tr>
                         <td>{{ $control->id }}</td>
-                        <td>{{ $control->cantidad_sobres }} sobres · {{ $control->cantidad_paquetes }} paquetes<br>{{ $control->descripcion }}</td>
-                        <td>{{ $control->remision_id ? 'De este paciente' : 'Material general de la especialidad' }}</td>
+                        <td>{{ $control->sobres_recibidos ?? 'Pendiente' }} sobres · {{ $control->paquetes_recibidos ?? 'Pendiente' }} paquetes<br>{{ $control->descripcion }}</td>
+                        <td>{{ $control->remision_id ? 'Registro histórico del paciente' : 'Solicitud independiente' }}</td>
                         <td>{{ $control->estado_proceso }}</td>
                         <td>{{ $control->fecha_entrega?->format('d/m/Y') ?? 'Pendiente' }} {{ $control->hora_entrega }}</td>
                         <td>{{ $control->fecha_recojo?->format('d/m/Y') ?? 'Pendiente' }} {{ $control->hora_recojo }}</td>

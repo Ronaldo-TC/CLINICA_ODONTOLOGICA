@@ -56,6 +56,8 @@ class Notificacion extends Model
 
     public const TIPO_TRATAMIENTO_AUTORIZADO = 'tratamiento_autorizado';
 
+    public const TIPO_ESTERILIZACION_LISTA = 'esterilizacion_lista';
+
     /* ============================================================
        RELACIONES
        ============================================================ */
@@ -123,6 +125,7 @@ class Notificacion extends Model
             self::TIPO_HISTORIA_AUTORIZADA => 'file-text',
             self::TIPO_RADIOGRAFIA_NUEVA => 'image',
             self::TIPO_REMISION_NUEVA => 'inbox',
+            self::TIPO_ESTERILIZACION_LISTA => 'package',
             default => 'bell',
         };
     }
@@ -137,6 +140,7 @@ class Notificacion extends Model
             self::TIPO_SOLICITUD_ENTREGADA,
             self::TIPO_PAGO_RADIOLOGIA,
             self::TIPO_HISTORIA_AUTORIZADA => 'success',
+            self::TIPO_ESTERILIZACION_LISTA => 'success',
             default => 'info',
         };
     }

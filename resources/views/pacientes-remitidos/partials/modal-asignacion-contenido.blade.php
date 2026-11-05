@@ -1,30 +1,31 @@
 <form method="POST"
-    action="{{ route('pacientes-remitidos.asignar', $registro->id) }}"
+    action="{{ $rutaAsignar }}"
+    class="modal-asignacion-form"
     id="formAsignacionRemision">
     @csrf
 
     <div class="modal-body">
-        <div class="form-grid" style="margin-bottom:18px;">
-            <div class="form-group">
+        <div class="form-grid modal-asignacion-resumen">
+            <div class="form-group modal-asignacion-resumen-item">
                 <label>Paciente</label>
                 <strong>{{ $registro->paciente?->nombre_completo ?? '—' }}</strong>
                 <small class="text-muted">CI: {{ $registro->paciente?->ci ?? '—' }}</small>
             </div>
 
-            <div class="form-group">
+            <div class="form-group modal-asignacion-resumen-item">
                 <label>Especialidad destino</label>
                 <span class="badge badge-info">{{ $registro->clinica?->especialidad ?? '—' }}</span>
             </div>
         </div>
 
-        <div class="alert alert-info" style="margin-bottom:18px;">
+        <div class="alert alert-info modal-asignacion-ayuda">
             Al confirmar, la historia clínica se creará y autorizará automáticamente.
         </div>
 
         <div class="alert alert-danger" data-asignacion-error role="alert" hidden></div>
 
-        <div class="form-grid">
-            <div class="form-group">
+        <div class="form-grid modal-asignacion-form-fields">
+            <div class="form-group modal-asignacion-busqueda">
                 <label for="modal-buscar-estudiante">
                     Buscar estudiante por CI o nombre <span class="req">*</span>
                 </label>
@@ -34,11 +35,14 @@
                     <input type="search"
                         id="modal-buscar-estudiante"
                         class="form-control autocomplete-input"
-                        placeholder="Escriba el CI o el nombre..."
+                        placeholder="Ej.: 7845123 o María López"
+                        required
                         autocomplete="off"
                         role="combobox"
+                        aria-autocomplete="list"
                         aria-expanded="false"
                         aria-controls="modal-resultados-estudiantes"
+                        aria-describedby="modal-buscar-estudiante-ayuda"
                         autofocus
                         data-estudiante-busqueda>
 
@@ -56,12 +60,15 @@
                     @if ($persona->hasAnyRole(['estudiante', 'interno']))
                         <button type="button"
                             class="autocomplete-item"
-                            style="width:100%;border:0;background:transparent;color:var(--ink);font:inherit;text-align:left;"
+                            id="modal-estudiante-{{ $persona->id }}"
                             role="option"
+                            aria-selected="false"
                             data-estudiante-opcion
                             data-id="{{ $persona->id }}"
                             data-busqueda="{{ $persona->ci }} {{ $persona->nombre_completo }}"
                             data-etiqueta="{{ $persona->nombre_completo }} · CI {{ $persona->ci }}"
+                            data-nombre="{{ $persona->nombre_completo }}"
+                            data-ci="{{ $persona->ci }}"
                             hidden>
                             <span class="autocomplete-avatar">{{ mb_substr($persona->nombre_completo, 0, 1) }}</span>
                             <span class="autocomplete-info">
@@ -74,11 +81,28 @@
                     </div>
                 </div>
 
-                <small class="text-muted">Busque y seleccione personal habilitado de esta especialidad.</small>
+                <span class="modal-asignacion-busqueda-meta">
+                    <small class="text-muted" id="modal-buscar-estudiante-ayuda">
+                        Solo aparecen estudiantes e internos habilitados en esta especialidad.
+                    </small>
+                    <small class="text-muted" data-estudiante-contador aria-live="polite"></small>
+                </span>
                 <span class="form-error" data-error-for="estudiante_id"></span>
             </div>
 
-            <div class="form-group">
+            <div class="modal-asignacion-seleccion" data-estudiante-seleccion role="status" hidden>
+                <span class="autocomplete-avatar" data-estudiante-seleccion-avatar aria-hidden="true"></span>
+                <span class="autocomplete-info">
+                    <span class="modal-asignacion-seleccion-label">Estudiante seleccionado</span>
+                    <strong class="autocomplete-name" data-estudiante-seleccion-nombre></strong>
+                    <span class="autocomplete-meta" data-estudiante-seleccion-ci></span>
+                </span>
+                <button type="button" class="btn btn-sm btn-secondary" data-estudiante-cambiar>
+                    Cambiar
+                </button>
+            </div>
+
+            <div class="form-group modal-asignacion-responsable">
                 @if ($docenteActual)
                 <label>Docente responsable</label>
                 <strong>{{ $docenteActual->nombre_completo }}</strong>
