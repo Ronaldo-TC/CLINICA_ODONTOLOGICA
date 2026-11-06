@@ -24,8 +24,14 @@
     </div>
 </div>
 
+@include('cajas.partials.resumen-tratamientos', [
+    'tratamientosPagadosCaja' => $tratamientosPagadosCaja,
+    'tratamientosPendientesCaja' => $tratamientosPendientesCaja,
+    'resumenTratamientosCaja' => $resumenTratamientosCaja,
+])
+
 @if($solicitudesRadiologicas->isNotEmpty())
-<div class="card" style="margin-bottom:20px;">
+<div class="card card--spaced">
     <div class="card-header"><h2>Estudios radiológicos autorizados · pendientes de pago</h2></div>
     <div class="card-body">
         <label for="buscar-pago-radiologico">Buscar por paciente, CI, estudiante o ficha</label>
@@ -84,7 +90,10 @@
 
 <div class="card">
     <div class="card-header">
-        <h2>Recibos y pagos</h2>
+        <div>
+            <h2>Historial de recibos</h2>
+            <p class="card-meta">Detalle de los comprobantes emitidos y sus movimientos.</p>
+        </div>
         <div class="card-header-actions">
             <span class="tabla-status" id="crud-status">
                 <span class="dot"></span>
@@ -93,7 +102,7 @@
         </div>
     </div>
 
-    <div class="card-body" style="padding-bottom: 14px;">
+    <div class="card-body filter-card-body">
         <div class="form-grid">
             <div class="form-group">
                 <label>Buscar</label>
@@ -258,6 +267,56 @@
             if ($statusText) $statusText.textContent = text || 'Cargando...';
         }
 
+        function filtrarTratamientos(input) {
+            const panel = input.closest('.cash-treatment-panel');
+            if (!panel) return;
+
+            const normalizar = (valor) => String(valor || '')
+                .toLocaleLowerCase()
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '');
+            const criterio = normalizar(input.value.trim());
+            const tarjetas = Array.from(panel.querySelectorAll('[data-caja-treatment-card]'));
+            let visibles = 0;
+
+            tarjetas.forEach((tarjeta) => {
+                const estudiante = normalizar(tarjeta.dataset.estudiante);
+                const coincide = !criterio || estudiante.includes(criterio);
+                tarjeta.hidden = !coincide;
+                if (coincide) visibles++;
+            });
+
+            const contador = panel.querySelector('[data-caja-panel-count]');
+            if (contador) contador.textContent = String(criterio ? visibles : tarjetas.length);
+
+            panel.querySelector('[data-caja-search-empty]')?.classList.toggle(
+                'is-hidden',
+                !criterio || visibles > 0 || tarjetas.length === 0
+            );
+        }
+
+        async function actualizarResumenTratamientos() {
+            const actual = document.getElementById('cajas-tratamientos-split');
+            if (!actual) return;
+
+            try {
+                const response = await fetch(window.location.href, {
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'Accept': 'text/html',
+                    },
+                    credentials: 'same-origin',
+                });
+                if (!response.ok) return;
+
+                const documentNuevo = new DOMParser().parseFromString(await response.text(), 'text/html');
+                const resumenNuevo = documentNuevo.getElementById('cajas-tratamientos-split');
+                if (resumenNuevo) actual.replaceWith(resumenNuevo);
+            } catch (error) {
+                console.error('[Cajas] No se pudo actualizar el resumen de tratamientos:', error);
+            }
+        }
+
         async function cargarTabla(page = 1) {
             if (cargando) return;
             cargando = true;
@@ -334,6 +393,16 @@
                 return;
             }
 
+            const cobrarTratamiento = e.target.closest('[data-cobrar-tratamiento]');
+            if (cobrarTratamiento) {
+                CajaModal.abrirCrear({
+                    ficha: cobrarTratamiento.dataset.ficha,
+                    clinicaId: cobrarTratamiento.dataset.clinica,
+                    paciente: cobrarTratamiento.dataset.paciente,
+                });
+                return;
+            }
+
             if (e.target.closest('#btnNuevaCaja')) {
                 CajaModal.abrirCrear();
                 return;
@@ -354,6 +423,11 @@
                     eliminar(id, nombre);
                     break;
             }
+        });
+
+        document.addEventListener('input', (event) => {
+            const filtro = event.target.closest('[data-payment-panel-filter]');
+            if (filtro) filtrarTratamientos(filtro);
         });
 
         async function abrirEdicion(id) {
@@ -411,7 +485,8 @@
         }
 
         window.addEventListener('caja:guardada', () => {
-            cargarTabla(1);
+            void cargarTabla(1);
+            void actualizarResumenTratamientos();
         });
 
         window.CajasLista = {

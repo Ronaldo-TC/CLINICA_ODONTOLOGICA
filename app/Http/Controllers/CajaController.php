@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Controllers\Concerns\HasCrudAjax;
 use App\Models\Admision;
 use App\Models\Caja;
+use App\Models\CajaDetalle;
 use App\Models\Clinica;
 use App\Models\HistoriaClinica;
 use App\Models\SolicitudRadiologica;
@@ -19,6 +20,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -104,8 +106,145 @@ class CajaController extends Controller
 
     protected function extraIndexData(Request $request): array
     {
+        $recibosPagadosCaja = Caja::query()
+            ->where('habilitada', true)
+            ->where('cancelado', '>', 0)
+            ->with([
+                'clinica:id,especialidad,modulo',
+                'tratamiento:id,nombre',
+                'tratamientoRealizado.historiaClinica:id,admision_id,paciente_id,estudiante_id',
+                'tratamientoRealizado.historiaClinica.paciente:id,ci,nombre,apellido_paterno,apellido_materno',
+                'tratamientoRealizado.historiaClinica.estudiante:id,ci,nombre_completo',
+                'solicitudRadiologica.historiaClinica:id,admision_id,paciente_id,estudiante_id',
+                'solicitudRadiologica.historiaClinica.paciente:id,ci,nombre,apellido_paterno,apellido_materno',
+                'solicitudRadiologica.historiaClinica.estudiante:id,ci,nombre_completo',
+                'detalles:id,caja_id,tratamiento_realizado_id,solicitud_radiologica_id,clinica_id,concepto,pagado',
+                'detalles.clinica:id,especialidad,modulo',
+                'detalles.tratamientoRealizado.historiaClinica:id,admision_id,paciente_id,estudiante_id',
+                'detalles.tratamientoRealizado.historiaClinica.paciente:id,ci,nombre,apellido_paterno,apellido_materno',
+                'detalles.tratamientoRealizado.historiaClinica.estudiante:id,ci,nombre_completo',
+                'detalles.solicitudRadiologica.historiaClinica:id,admision_id,paciente_id,estudiante_id',
+                'detalles.solicitudRadiologica.historiaClinica.paciente:id,ci,nombre,apellido_paterno,apellido_materno',
+                'detalles.solicitudRadiologica.historiaClinica.estudiante:id,ci,nombre_completo',
+            ])
+            ->latest('id')
+            ->get()
+            ->map(function (Caja $recibo): array {
+                $historias = collect([
+                    $recibo->tratamientoRealizado?->historiaClinica,
+                    $recibo->solicitudRadiologica?->historiaClinica,
+                ])->concat($recibo->detalles->map(fn (CajaDetalle $detalle) => $detalle->tratamientoRealizado?->historiaClinica
+                    ?? $detalle->solicitudRadiologica?->historiaClinica))
+                    ->filter()
+                    ->unique('id')
+                    ->values();
+                $estudiantes = $historias->pluck('estudiante')->filter()->unique('id')->values();
+                $servicios = $recibo->detalles->isNotEmpty()
+                    ? $recibo->detalles->map(fn (CajaDetalle $detalle): array => [
+                        'tipo' => $detalle->solicitud_radiologica_id !== null ? 'Radiología' : 'Tratamiento',
+                        'concepto' => $detalle->concepto,
+                        'clinica' => $detalle->clinica?->especialidad,
+                        'importe' => (float) $detalle->pagado,
+                    ])->values()
+                    : collect([[
+                        'tipo' => $recibo->tipo === 'radiologia' ? 'Radiología' : 'Tratamiento',
+                        'concepto' => $recibo->solicitudRadiologica?->descripcion
+                            ?? $recibo->tratamiento?->nombre
+                            ?? $recibo->descripcion
+                            ?? 'Servicio odontológico',
+                        'clinica' => $recibo->clinica?->especialidad,
+                        'importe' => (float) $recibo->cancelado,
+                    ]]);
+
+                return [
+                    'recibo' => $recibo,
+                    'historia' => $historias->first(),
+                    'paciente' => $historias->first()?->paciente,
+                    'estudiantes' => $estudiantes,
+                    'servicios' => $servicios,
+                    'estudiante_busqueda' => $estudiantes
+                        ->flatMap(fn (Usuario $estudiante): array => [$estudiante->ci, $estudiante->nombre_completo])
+                        ->filter()
+                        ->implode(' '),
+                ];
+            });
+        $tratamientosCaja = TratamientoRealizado::query()
+            ->whereNotNull('autorizado_por')
+            ->whereNotNull('fecha_autorizacion')
+            ->with([
+                'tratamiento:id,nombre',
+                'clinica:id,especialidad,modulo',
+                'historiaClinica:id,admision_id,paciente_id,estudiante_id',
+                'historiaClinica.paciente:id,ci,nombre,apellido_paterno,apellido_materno',
+                'historiaClinica.estudiante:id,ci,nombre_completo',
+            ])
+            ->withSum([
+                'cajas as pago_directo_acumulado' => fn (Builder $query) => $query->where('habilitada', true),
+            ], 'cancelado')
+            ->withSum([
+                'cajaDetalles as pago_consolidado_acumulado' => fn (Builder $query) => $query
+                    ->whereHas('caja', fn (Builder $query) => $query->where('habilitada', true)),
+            ], 'pagado')
+            ->orderByDesc('id')
+            ->get()
+            ->map(fn (TratamientoRealizado $tratamiento): array => [
+                'tratamiento' => $tratamiento,
+                'pago' => $tratamiento->resumenPago(),
+            ]);
+        $tratamientosPagadosCaja = $tratamientosCaja
+            ->filter(fn (array $item): bool => $item['pago']['estado'] === 'pagado')
+            ->values();
+        $tratamientosPendientesCaja = $tratamientosCaja
+            ->reject(fn (array $item): bool => $item['pago']['estado'] === 'pagado')
+            ->values();
+        $solicitudesPendientesCaja = $tratamientosPendientesCaja
+            ->groupBy(function (array $item): string {
+                $tratamiento = $item['tratamiento'];
+                $historia = $tratamiento->historiaClinica;
+
+                if (! $historia) {
+                    return 'tratamiento-'.$tratamiento->id;
+                }
+
+                return implode(':', [
+                    $historia->estudiante_id ?? 0,
+                    $historia->paciente_id ?? 0,
+                    $historia->admision_id ?? 0,
+                ]);
+            })
+            ->map(function (Collection $items): array {
+                $primero = $items->first();
+                $historia = $primero['tratamiento']->historiaClinica;
+                $clinicas = $items
+                    ->pluck('tratamiento.clinica_id')
+                    ->filter()
+                    ->unique()
+                    ->values();
+
+                return [
+                    'historia' => $historia,
+                    'paciente' => $historia?->paciente,
+                    'estudiante' => $historia?->estudiante,
+                    'tratamientos' => $items->values(),
+                    'clinica_id' => $clinicas->count() === 1 ? (int) $clinicas->first() : null,
+                    'costo' => $items->sum(fn (array $item): float => (float) $item['pago']['costo']),
+                    'pagado' => $items->sum(fn (array $item): float => (float) $item['pago']['pagado']),
+                    'saldo' => $items->sum(fn (array $item): float => (float) $item['pago']['saldo']),
+                ];
+            })
+            ->values();
+
         return [
-            'atencionesAutorizadas' => TratamientoRealizado::whereIn('estado', ['autorizado', 'en_proceso'])->whereNotNull('autorizado_por')->with(['tratamiento', 'historiaClinica.paciente'])->orderByDesc('id')->get(),
+            'recibosPagadosCaja' => $recibosPagadosCaja,
+            'tratamientosPagadosCaja' => $tratamientosPagadosCaja,
+            'tratamientosPendientesCaja' => $tratamientosPendientesCaja,
+            'solicitudesPendientesCaja' => $solicitudesPendientesCaja,
+            'resumenTratamientosCaja' => [
+                'pagados' => $recibosPagadosCaja->count(),
+                'pendientes' => $solicitudesPendientesCaja->count(),
+                'total_pagado' => $recibosPagadosCaja->sum(fn (array $item): float => (float) $item['recibo']->cancelado),
+                'saldo_pendiente' => $tratamientosPendientesCaja->sum('pago.saldo'),
+            ],
             'solicitudesRadiologicas' => SolicitudRadiologica::query()
                 ->where('estado', SolicitudRadiologica::AUTORIZADA)
                 ->whereDoesntHave('estudio')
@@ -454,6 +593,7 @@ class CajaController extends Controller
         $caja->load([
             'clinica:id,especialidad,modulo',
             'detalles:id,caja_id,tratamiento_realizado_id,solicitud_radiologica_id,concepto,cantidad,precio_unitario,monto,pagado',
+            'detalles.clinica:id,especialidad,modulo',
             'detalles.tratamientoRealizado.historiaClinica.estudiante:id,ci,nombre_completo',
             'detalles.tratamientoRealizado.historiaClinica.paciente:id,ci,nombre,apellido_paterno,apellido_materno',
             'detalles.solicitudRadiologica.historiaClinica.estudiante:id,ci,nombre_completo',
@@ -470,9 +610,19 @@ class CajaController extends Controller
             ?? $caja->tratamientoRealizado?->historiaClinica
             ?? $caja->detalles->first()?->tratamientoRealizado?->historiaClinica
             ?? $caja->detalles->first()?->solicitudRadiologica?->historiaClinica;
-        $concepto = $caja->solicitudRadiologica?->descripcion
-            ?: ($caja->tratamiento?->nombre
-                ?: ($caja->detalles->first()?->concepto ?: $caja->descripcion));
+        $concepto = $caja->detalles->count() > 1
+            ? 'Pago conjunto de '.$caja->detalles->count().' servicios'
+            : ($caja->solicitudRadiologica?->descripcion
+                ?: ($caja->tratamiento?->nombre
+                    ?: ($caja->detalles->first()?->concepto ?: $caja->descripcion)));
+        $clinicasRecibo = $caja->detalles
+            ->pluck('clinica.especialidad')
+            ->filter()
+            ->unique()
+            ->values();
+        $clinicaRecibo = $clinicasRecibo->isNotEmpty()
+            ? $clinicasRecibo->implode(' · ')
+            : $caja->clinica?->especialidad;
         $recibosRelacionados = Caja::query()->where('habilitada', true);
 
         if ($caja->solicitud_radiologica_id !== null) {
@@ -488,6 +638,7 @@ class CajaController extends Controller
         return view('cajas.recibo', [
             'caja' => $caja,
             'concepto' => $concepto ?: 'Servicio odontológico',
+            'clinicaRecibo' => $clinicaRecibo,
             'estudiante' => $historia?->estudiante,
             'ficha' => $historia?->admision_id,
             'paciente' => $historia?->paciente,

@@ -11,8 +11,8 @@
     <td>{{ $insumo->clinica?->especialidad ?? '—' }}</td>
     <td>
         <strong>{{ number_format($insumo->cantidad_numerica, 2) }}</strong>
-        <small style="color:var(--muted);">{{ $insumo->cantidad }}</small>
-        <div style="font-size:11px;color:var(--muted);">Mín: {{ number_format($insumo->stock_minimo, 2) }}</div>
+        <small class="text-muted">{{ $insumo->cantidad }}</small>
+        <div class="stock-minimum">Mín: {{ number_format($insumo->stock_minimo, 2) }}</div>
     </td>
     <td>
         @if ($insumo->agotado)

@@ -131,37 +131,6 @@
 </div>
 @endsection
 
-@push('styles')
-<style>
-    .propuesta-tratamiento { margin-bottom: 20px; }
-    .propuesta-tratamiento > summary { cursor: pointer; }
-    .revision-catedra { display: grid; gap: 18px; margin-bottom: 22px; }
-    .revision-catedra-intro { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 22px 24px; border: 1px solid var(--line); border-radius: 18px; background: linear-gradient(120deg, var(--surface), var(--surface-soft)); }
-    .revision-catedra-intro h2 { margin: 5px 0; color: var(--ink); font-size: 1.2rem; }
-    .revision-catedra-intro p { max-width: 680px; color: var(--muted); line-height: 1.5; }
-    .revision-eyebrow { color: var(--teal); font-size: .75rem; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; }
-    .revision-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-    .revision-card { display: flex; align-items: center; gap: 14px; min-width: 0; padding: 17px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--ink); text-decoration: none; transition: transform var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast); }
-    .revision-card:hover { transform: translateY(-2px); border-color: var(--teal); box-shadow: var(--glass-shadow); }
-    .revision-card:focus-visible { outline: 3px solid var(--info); outline-offset: 2px; }
-    .revision-card-icon { display: grid; width: 42px; height: 42px; flex: 0 0 42px; place-items: center; border-radius: 13px; background: var(--surface-soft); color: var(--teal); font-size: .76rem; font-weight: 800; }
-    .revision-card-copy { display: grid; min-width: 0; gap: 4px; }
-    .revision-card-copy strong { font-size: .9rem; }
-    .revision-card-copy small { color: var(--muted); line-height: 1.4; }
-    .revision-card-count { display: grid; min-width: 36px; height: 36px; margin-left: auto; padding: 0 8px; place-items: center; border-radius: 12px; background: var(--surface-soft); color: var(--ink); font-size: 1rem; font-weight: 800; }
-    .revision-card-propuesta .revision-card-count { background: var(--warning-bg); color: var(--warning); }
-    .revision-card-avance .revision-card-count { background: var(--info-bg); color: var(--info); }
-    .revision-card-cierre .revision-card-count { background: var(--success-bg); color: var(--success); }
-    .realizado-detalle[hidden] { display: none; }
-    .realizado-detalle > td { background: var(--surface-soft); white-space: normal; }
-    .realizado-avance { padding: 14px 0; border-top: 1px solid var(--line); }
-    .realizado-avance p { white-space: pre-wrap; overflow-wrap: anywhere; }
-    #tbodyAtenciones .actions form { margin: 0; }
-    @media (max-width: 900px) { .revision-cards { grid-template-columns: 1fr; } }
-    @media (max-width: 640px) { .revision-catedra-intro { align-items: flex-start; flex-direction: column; padding: 18px; } }
-</style>
-@endpush
-
 @push('scripts')
 <script>
 (() => {

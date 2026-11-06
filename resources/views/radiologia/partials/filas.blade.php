@@ -3,14 +3,14 @@
     <td><code>{{ $rad->id }}</code></td>
 
     <td>
-        <div style="display:flex;align-items:center;gap:10px;">
-            <div class="avatar" style="width:32px;height:32px;font-size:12px;">
+        <div class="inline-cluster">
+            <div class="avatar avatar--sm">
                 {{ $rad->paciente?->iniciales ?? '??' }}
             </div>
             <div>
                 <strong>{{ $rad->paciente?->nombre_completo ?? 'Sin paciente' }}</strong>
                 <br>
-                <small class="table-value" style="color:var(--muted);">
+                <small class="table-value text-muted">
                     CI: {{ $rad->paciente?->ci ?? '—' }}
                 </small>
             </div>
@@ -21,7 +21,7 @@
         <strong>{{ $rad->descripcion }}</strong>
         @if ($rad->observacion)
         <br>
-        <small style="color:var(--muted);">{{ $rad->observacion }}</small>
+        <small class="text-muted">{{ $rad->observacion }}</small>
         @endif
     </td>
 

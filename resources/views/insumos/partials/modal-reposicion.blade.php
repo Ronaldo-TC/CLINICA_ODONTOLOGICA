@@ -72,47 +72,6 @@
 
 <p id="reposicion-error" class="form-error reposicion-error-general" role="alert" aria-live="polite"></p>
 
-@push('styles')
-<style>
-    .reposicion-subtitulo { margin-top: 3px; color: var(--muted); font-size: 12px; }
-    .reposicion-filtros { max-width: 360px; padding-bottom: 14px; }
-    .modal-reposicion { width: min(920px, calc(100vw - 28px)); max-height: min(92vh, 900px); }
-    .modal-reposicion .modal-body { overflow-y: auto; }
-    .reposicion-eyebrow { color: var(--teal); font-size: 10px; font-weight: 800; letter-spacing: .13em; }
-    .reposicion-aviso { display: grid; gap: 3px; margin-bottom: 18px; padding: 13px 15px; border: 1px solid var(--info-border); border-radius: 12px; background: var(--info-bg); color: var(--ink); }
-    .reposicion-aviso span { color: var(--muted); font-size: 12px; }
-    .reposicion-materiales-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 20px 0 10px; }
-    .reposicion-materiales-heading strong, .reposicion-materiales-heading small { display: block; }
-    .reposicion-materiales-heading small { margin-top: 2px; color: var(--muted); }
-    #reposicion-materiales { display: grid; gap: 10px; }
-    .reposicion-material { display: grid; grid-template-columns: minmax(260px, 1fr) minmax(150px, 190px) auto; align-items: end; gap: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-soft); }
-    .reposicion-material .form-group { margin: 0; }
-    .reposicion-material small { display: block; margin-top: 4px; color: var(--muted); }
-    .reposicion-quitar { margin-bottom: 1px; }
-    .reposicion-error { min-height: 20px; margin-top: 10px; }
-    .reposicion-error-general { display: block; margin: 10px 0; }
-    .reposicion-solicitud, .reposicion-aprobaciones { display: grid; gap: 3px; min-width: 170px; }
-    .reposicion-solicitud p, .reposicion-motivo { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
-    .reposicion-solicitud small, .reposicion-aprobaciones small { color: var(--muted); }
-    .reposicion-detalles { display: grid; gap: 8px; min-width: 230px; }
-    .reposicion-detalle { display: grid; gap: 2px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
-    .reposicion-detalle:last-child { padding-bottom: 0; border-bottom: 0; }
-    .reposicion-detalle small, .reposicion-detalle span { color: var(--muted); font-size: 11px; }
-    .reposicion-aprobaciones span { font-size: 12px; }
-    .reposicion-acciones { display: grid; gap: 8px; min-width: 190px; }
-    .reposicion-acciones form { display: grid; gap: 8px; }
-    .reposicion-accion-desplegable { padding: 9px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface-soft); }
-    .reposicion-accion-desplegable summary { cursor: pointer; font-size: 12px; font-weight: 700; }
-    .reposicion-accion-desplegable form { margin-top: 10px; }
-    .reposicion-sin-accion { color: var(--muted); font-size: 12px; }
-    @media(max-width: 720px) {
-        .reposicion-material { grid-template-columns: 1fr; }
-        .reposicion-materiales-heading { align-items: stretch; flex-direction: column; }
-        .reposicion-quitar { justify-self: start; }
-    }
-</style>
-@endpush
-
 @push('scripts')
 <script>
 (() => {

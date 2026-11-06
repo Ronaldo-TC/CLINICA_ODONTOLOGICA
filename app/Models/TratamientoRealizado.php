@@ -50,10 +50,14 @@ class TratamientoRealizado extends Model
     {
         $this->loadMissing('tratamiento');
         $costo = (int) round((float) ($this->costo_cobrado ?? $this->tratamiento?->costo) * 100);
-        $pagoDirecto = (float) $this->cajas()->where('habilitada', true)->sum('cancelado');
-        $pagoConsolidado = (float) $this->cajaDetalles()
-            ->whereHas('caja', fn ($query) => $query->where('habilitada', true))
-            ->sum('pagado');
+        $pagoDirecto = array_key_exists('pago_directo_acumulado', $this->attributes)
+            ? (float) $this->attributes['pago_directo_acumulado']
+            : (float) $this->cajas()->where('habilitada', true)->sum('cancelado');
+        $pagoConsolidado = array_key_exists('pago_consolidado_acumulado', $this->attributes)
+            ? (float) $this->attributes['pago_consolidado_acumulado']
+            : (float) $this->cajaDetalles()
+                ->whereHas('caja', fn ($query) => $query->where('habilitada', true))
+                ->sum('pagado');
         $pagado = (int) round(($pagoDirecto + $pagoConsolidado) * 100);
 
         return ['estado' => $pagado >= $costo && $costo > 0 ? 'pagado' : ($pagado > 0 ? 'parcial' : 'sin_pago'),

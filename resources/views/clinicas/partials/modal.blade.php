@@ -24,7 +24,7 @@
 
             <div class="modal-body">
                 <div class="form-grid">
-                    <div class="form-group" style="grid-column: 1 / -1;">
+                    <div class="form-group form-grid-full">
                         <label for="clinica-modulo">Módulo <span class="req">*</span></label>
                         <input type="text" id="clinica-modulo" name="modulo"
                             class="form-control" required maxlength="200"
@@ -41,7 +41,7 @@
                         <span class="form-error" data-error-for="modulo"></span>
                     </div>
 
-                    <div class="form-group" style="grid-column: 1 / -1;">
+                    <div class="form-group form-grid-full">
                         <label for="clinica-especialidad">Especialidad <span class="req">*</span></label>
                         <input type="text" id="clinica-especialidad" name="especialidad"
                             class="form-control" required maxlength="200"
@@ -54,14 +54,14 @@
                         <input type="number" id="clinica-curso" name="curso"
                             class="form-control" min="-1" max="10"
                             placeholder="Ej: 3">
-                        <small style="color:var(--muted); font-size:11px;">
+                        <small class="field-note">
                             -1 = sin curso específico.
                         </small>
                         <span class="form-error" data-error-for="curso"></span>
                     </div>
                 </div>
 
-                <div id="formClinicaError" class="alert alert-danger" style="display:none; margin-top:18px;">
+                <div id="formClinicaError" class="alert alert-danger is-hidden form-alert-spaced">
                     <span class="alert-icon">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
                             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

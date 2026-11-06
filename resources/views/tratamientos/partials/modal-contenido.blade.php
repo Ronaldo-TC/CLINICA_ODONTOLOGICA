@@ -2,10 +2,10 @@
 <form action="{{ route('tratamientos.precio', $tratamiento) }}" data-tratamiento-config-form data-modo="precio">
     <div class="modal-body">
         <div class="form-grid">
-            <div class="form-group" style="grid-column:1 / -1;">
+            <div class="form-group form-grid-full">
                 <label>Tratamiento</label>
                 <div><strong>{{ $tratamiento->nombre }}</strong></div>
-                <small style="color:var(--muted);">{{ $tratamiento->clinica->especialidad }}</small>
+                <small class="text-muted">{{ $tratamiento->clinica->especialidad }}</small>
             </div>
             <div class="form-group">
                 <label for="modal-precio-costo">Precio (Bs) <span class="req">*</span></label>
@@ -15,7 +15,7 @@
                 <span class="form-error" data-error-for="costo"></span>
             </div>
         </div>
-        <div class="alert alert-danger" data-configuracion-error role="alert" style="display:none; margin-top:18px;"></div>
+        <div class="alert alert-danger is-hidden form-alert-spaced" data-configuracion-error role="alert"></div>
     </div>
     <div class="modal-footer">
         <button type="button" class="btn btn-secondary" data-tratamiento-config-close>Cancelar</button>
@@ -25,7 +25,7 @@
 @elseif ($modo === 'insumos')
 <form action="{{ route('tratamientos.insumos', $tratamiento) }}" data-tratamiento-config-form data-modo="insumos">
     <div class="modal-body">
-        <p style="color:var(--muted); margin-bottom:18px;">
+        <p class="block-note">
             Seleccione los insumos de <strong>{{ $tratamiento->clinica->especialidad }}</strong>. La cantidad corresponde a la existencia general registrada en Insumos.
         </p>
         @if ($insumosDisponibles->isEmpty())
@@ -65,7 +65,7 @@
             </table>
         </div>
         @endif
-        <div class="alert alert-danger" data-configuracion-error role="alert" style="display:none; margin-top:18px;"></div>
+        <div class="alert alert-danger is-hidden form-alert-spaced" data-configuracion-error role="alert"></div>
     </div>
     <div class="modal-footer">
         <button type="button" class="btn btn-secondary" data-tratamiento-config-close>Cancelar</button>
@@ -84,9 +84,9 @@
         <div class="form-group">
             <label>Clínica</label>
             <div>{{ $tratamiento->clinica->especialidad }}</div>
-            <small style="color:var(--muted);">{{ $tratamiento->clinica->modulo }}</small>
+            <small class="text-muted">{{ $tratamiento->clinica->modulo }}</small>
         </div>
-        <div class="form-group" style="grid-column:1 / -1;">
+        <div class="form-group form-grid-full">
             <label>Descripción</label>
             <div>{{ $tratamiento->descripcion ?: 'Sin descripción.' }}</div>
         </div>
@@ -106,8 +106,8 @@
         </div>
     </div>
 
-    <div style="margin-top:22px;">
-        <h4 style="margin-bottom:12px;">Insumos asignados</h4>
+    <div class="treatment-supplies-section">
+        <h4 class="treatment-supplies-section__title">Insumos asignados</h4>
         <div class="table-wrap">
             <table>
                 <thead><tr><th>Insumo</th><th>Cantidad registrada</th></tr></thead>

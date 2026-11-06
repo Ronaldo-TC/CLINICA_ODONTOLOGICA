@@ -35,7 +35,7 @@
         </div>
     </div>
 
-    <div class="card-body" style="padding-bottom: 14px;">
+    <div class="card-body filter-card-body">
         <div class="form-grid">
             <div class="form-group">
                 <label>Buscar</label>

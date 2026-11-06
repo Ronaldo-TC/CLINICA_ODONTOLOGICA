@@ -27,27 +27,27 @@ $vistaOdontogramaInicial = ($odontograma3d ?? false) ? '3d' : '2d';
             <h2>{{ isset($admision) ? 'Ficha de admisión #'.$admision->id : 'Nueva admisión' }}</h2>
         </div>
         <div class="card-body form-grid">
-            <div class="form-group" style="grid-column:1/-1">
+            <div class="form-group form-grid-full">
                 <label for="adm-paciente-buscar">Paciente <span class="req">*</span></label>
                 <div class="autocomplete-wrap {{ $pacienteSeleccionadoId ? 'has-value' : '' }}" id="wrapPaciente">
                     <input type="hidden" name="paciente_id" id="adm-paciente-id" value="{{ $pacienteSeleccionadoId }}">
                     <input type="text" id="adm-paciente-buscar" class="form-control autocomplete-input" value="{{ $pacienteSeleccionado?->nombre_completo }}" placeholder="Buscar por nombre o CI..." autocomplete="off" required @readonly(isset($admision))>
-                    <button type="button" class="autocomplete-clear" aria-label="Limpiar paciente" @if(isset($admision)) disabled hidden style="display:none;" @endif>×</button>
+                    <button type="button" class="autocomplete-clear is-hidden" aria-label="Limpiar paciente" @if(isset($admision)) disabled hidden @endif>×</button>
                     <div class="autocomplete-dropdown" id="dropdownPaciente"></div>
                 </div>
-                <div id="datosPacienteResumen" class="alert alert-info" style="display:none; margin-top:10px;">
+                <div id="datosPacienteResumen" class="alert alert-info is-hidden mt-10">
                     <strong id="datosPacienteNombre">Paciente</strong>
-                    <div id="datosPacienteMeta" style="margin-top:6px; color:var(--muted); font-size:13px;"></div>
-                    <p id="datosPacienteOrigen" style="margin-top:10px; margin-bottom:0;"></p>
+                    <div id="datosPacienteMeta" class="patient-meta"></div>
+                    <p id="datosPacienteOrigen" class="patient-origin"></p>
                     @canany(['admisiones.ver', 'admisiones.gestionar'])
-                    <a id="datosPacienteFicha" class="btn btn-sm btn-secondary" href="#" style="display:none; margin-top:10px;">Ver última ficha</a>
-                    <a id="datosPacienteReporte" class="btn btn-sm btn-secondary" href="#" style="display:none; margin-top:10px;" target="_blank" rel="noopener">Ver seguimiento del paciente</a>
+                    <a id="datosPacienteFicha" class="btn btn-sm btn-secondary is-hidden mt-10" href="#">Ver última ficha</a>
+                    <a id="datosPacienteReporte" class="btn btn-sm btn-secondary is-hidden mt-10" href="#" target="_blank" rel="noopener">Ver seguimiento del paciente</a>
                     @endcanany
                     @canany(['historias.ver', 'historias.gestionar'])
-                    <a id="datosPacienteHistoria" class="btn btn-sm btn-secondary" href="#" style="display:none; margin-top:10px;">Ver historia clínica</a>
+                    <a id="datosPacienteHistoria" class="btn btn-sm btn-secondary is-hidden mt-10" href="#">Ver historia clínica</a>
                     @endcanany
                 </div>
-                <div id="cargaPacienteEstado" role="status" aria-live="polite" style="display:none; margin-top:10px;">
+                <div class="is-hidden mt-10" id="cargaPacienteEstado" role="status" aria-live="polite">
                     <span id="cargaPacienteMensaje"></span>
                     <button type="button" id="btnReintentarPaciente" class="btn btn-sm btn-secondary" hidden>Reintentar carga</button>
                 </div>
@@ -238,7 +238,7 @@ $vistaOdontogramaInicial = ($odontograma3d ?? false) ? '3d' : '2d';
                         src="about:blank" loading="lazy" hidden></iframe>
                 </div>
             </div>
-            <div class="form-group" style="margin-top:18px;">
+            <div class="form-group mt-18">
                 <label for="adm-odontograma-observaciones">Observaciones del odontograma</label>
                 <textarea id="adm-odontograma-observaciones" name="odontograma" class="form-control" rows="2" maxlength="10000">{{ old('odontograma', $ficha?->odontograma) }}</textarea>
                 <span class="form-error" data-error-for="odontograma"></span>
@@ -304,138 +304,13 @@ $vistaOdontogramaInicial = ($odontograma3d ?? false) ? '3d' : '2d';
             <span class="form-error" data-error-for="firma"></span>
         </div>
     </div>
-    <div id="formAdmisionError" class="alert alert-danger" role="alert" style="display:none"><span id="formAdmisionErrorText"></span></div>
+    <div id="formAdmisionError" class="alert alert-danger is-hidden" role="alert"><span id="formAdmisionErrorText"></span></div>
     <div class="form-actions">
         <a href="{{ route('admisiones.index') }}" class="btn btn-secondary">Cancelar</a>
         <button type="submit" class="btn btn-primary" id="btnGuardarAdmision" disabled>{{ isset($admision) ? 'Actualizar admisión' : 'Registrar admisión' }}</button>
     </div>
 </form>
 @endsection
-
-@push('styles')
-<style>
-    .admision-view-switcher {
-        display: inline-grid;
-        grid-template-columns: repeat(3, minmax(120px, 1fr));
-        gap: 4px;
-        padding: 4px;
-        border: 1px solid var(--line);
-        border-radius: 12px;
-        background: var(--surface-soft);
-    }
-
-    .admision-view-tab {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 8px;
-        min-height: 42px;
-        padding: 8px 14px;
-        border: 0;
-        border-radius: 9px;
-        background: transparent;
-        color: var(--muted);
-        font: inherit;
-        font-size: 13px;
-        font-weight: 700;
-        cursor: pointer;
-        transition: background var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast);
-    }
-
-    .admision-view-tab span {
-        display: grid;
-        min-width: 30px;
-        height: 26px;
-        place-items: center;
-        border-radius: 7px;
-        background: color-mix(in srgb, currentColor 10%, transparent);
-        font-size: 11px;
-        font-weight: 800;
-    }
-
-    .admision-view-tab[aria-selected="true"] {
-        background: var(--surface);
-        color: var(--teal-dark);
-        box-shadow: 0 2px 8px color-mix(in srgb, var(--ink) 10%, transparent);
-    }
-
-    .admision-view-tab:focus-visible {
-        outline: none;
-        box-shadow: var(--focus-ring);
-    }
-
-    .admision-view-help {
-        margin: 10px 0 18px;
-        color: var(--muted);
-        font-size: 12px;
-    }
-
-    .admision-view-panel[hidden] {
-        display: none;
-    }
-
-    .admision-radiologia-layout {
-        display: block;
-    }
-
-    .admision-radiologia-estudios h3 {
-        margin: 0 0 8px;
-        font-size: 15px;
-    }
-
-    .admision-radiologia-estudios > p {
-        color: var(--muted);
-        font-size: 12px;
-    }
-
-    #admision-radiologia-lista {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
-        gap: 10px;
-        margin-top: 12px;
-    }
-
-    .admision-radiologia-estudio {
-        display: grid;
-        gap: 8px;
-        margin-top: 0;
-        padding: 12px;
-        border: 1px solid var(--line);
-        border-radius: 10px;
-        background: var(--surface);
-    }
-
-    .admision-radiologia-estudio p {
-        font-size: 12px;
-        overflow-wrap: anywhere;
-    }
-
-    #admision-radiologia-visor {
-        width: 100%;
-        min-height: 820px;
-        margin-top: 16px;
-        border: 1px solid var(--line);
-        border-radius: 12px;
-        background: var(--surface);
-    }
-
-    #admision-radiologia-visor[hidden] {
-        display: none;
-    }
-
-    @media (max-width: 520px) {
-        .admision-view-switcher {
-            display: grid;
-            width: 100%;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-        }
-
-        #admision-radiologia-visor {
-            min-height: 680px;
-        }
-    }
-</style>
-@endpush
 
 @push('scripts')
 <script type="module">

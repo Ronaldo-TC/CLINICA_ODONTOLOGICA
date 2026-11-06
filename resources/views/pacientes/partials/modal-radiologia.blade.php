@@ -8,14 +8,14 @@
             </div>
             <div class="modal-body">
                 <p>Paciente: <strong id="solicitudRadiologiaPaciente"></strong></p>
-                <p style="margin-top:8px;">La solicitud pasará directamente a Caja. Allí se definirá el costo y se registrará el pago antes de realizar el estudio.</p>
-                <div class="form-group" style="margin-top:16px;">
+                <p class="mt-8">La solicitud pasará directamente a Caja. Allí se definirá el costo y se registrará el pago antes de realizar el estudio.</p>
+                <div class="form-group mt-16">
                     <label for="solicitudRadiologiaDescripcion">Estudio y motivo <span class="req">*</span></label>
                     <input id="solicitudRadiologiaDescripcion" class="form-control" name="descripcion" maxlength="150" required
                         placeholder="Ej.: Radiografía periapical, pieza 16">
                 </div>
                 @if($errors->has('paciente'))
-                <div class="alert alert-danger" role="alert" style="margin-top:16px;">{{ $errors->first('paciente') }}</div>
+                <div class="alert alert-danger mt-16" role="alert">{{ $errors->first('paciente') }}</div>
                 @endif
             </div>
             <div class="modal-footer">

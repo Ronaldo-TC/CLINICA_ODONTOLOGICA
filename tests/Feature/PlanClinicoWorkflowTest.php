@@ -118,9 +118,19 @@ class PlanClinicoWorkflowTest extends TestCase
         $this->assertCount(2, $recibo->detalles);
         $this->assertSame('pagado', $tratamiento->fresh()->resumenPago()['estado']);
         $this->assertSame('pagado', $radiologia->fresh()->resumenPago()['estado']);
+
+        $index = $this->get(route('cajas.index'))
+            ->assertOk()
+            ->assertSee('Pago conjunto')
+            ->assertSee('2 servicios incluidos')
+            ->assertSee(route('cajas.recibo', $recibo), false);
+
+        $this->assertSame(1, substr_count($index->getContent(), 'data-receipt-id="'.$recibo->id.'"'));
+
         $this->get(route('cajas.recibo', $recibo))
             ->assertOk()
             ->assertSee('Plan clínico consolidado')
+            ->assertSee('Pago conjunto de 2 servicios')
             ->assertSee($case['treatment']->nombre)
             ->assertSee($radiologia->descripcion);
 

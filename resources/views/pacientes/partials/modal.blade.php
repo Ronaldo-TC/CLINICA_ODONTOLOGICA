@@ -43,7 +43,7 @@
                         <span class="form-error" data-error-for="genero"></span>
                     </div>
 
-                    <div class="form-group" style="grid-column: 1 / -1;">
+                    <div class="form-group form-grid-full">
                         <label for="paciente-nombre">Nombre <span class="req">*</span></label>
                         <input type="text" id="paciente-nombre" name="nombre" required
                             class="form-control" maxlength="100"
@@ -67,7 +67,7 @@
                         <span class="form-error" data-error-for="apellido_materno"></span>
                     </div>
 
-                    <div class="form-group" style="grid-column: 1 / -1;">
+                    <div class="form-group form-grid-full">
                         <label for="paciente-fecha-nacimiento">Fecha de nacimiento <span class="req">*</span></label>
                         <input type="date" id="paciente-fecha-nacimiento" name="fecha_nacimiento" required
                             class="form-control" max="{{ date('Y-m-d') }}">
@@ -75,7 +75,7 @@
                     </div>
                 </div>
 
-                <div class="form-grid" style="margin-top:18px;">
+                <div class="form-grid mt-18">
                     {{-- Estado Civil con opciones --}}
                     <div class="form-group">
                         <label for="paciente-estado_civil">Estado civil</label>
@@ -102,7 +102,7 @@
                     @endforeach
                 </div>
 
-                <div id="formPacienteError" class="alert alert-danger" style="display:none; margin-top:18px;">
+                <div id="formPacienteError" class="alert alert-danger is-hidden form-alert-spaced">
                     <span class="alert-icon"[STRIPPED 39 bytes]"0 0 24 24" fill="none" stroke="currentColor"
                             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <circle cx="12" cy="12" r="10" />

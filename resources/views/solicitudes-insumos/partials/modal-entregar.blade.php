@@ -16,7 +16,7 @@
             </div>
 
             <div class="modal-body">
-                <p style="color:var(--muted); margin-bottom:14px;">
+                <p class="block-note block-note--compact">
                     Confirma las cantidades a entregar. El stock se descontará automáticamente.
                 </p>
 
@@ -36,7 +36,7 @@
                     </table>
                 </div>
 
-                <div id="formEntregarError" class="alert alert-danger" style="display:none; margin-top:18px;">
+                <div id="formEntregarError" class="alert alert-danger is-hidden form-alert-spaced">
                     <span class="alert-icon">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
                             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -95,7 +95,7 @@
                             <td>
                                 <strong>${d.insumo_nombre}</strong>
                                 <br>
-                                <small style="color:var(--muted);">${d.unidad || ''}</small>
+                                <small class="text-muted">${d.unidad || ''}</small>
                             </td>
                             <td>
                                 <span class="badge ${d.stock_actual > 0 ? 'badge-info' : 'badge-danger'}">
@@ -108,15 +108,14 @@
                             <td>
                                 <input type="number"
                                        name="detalles[${d.id}][cantidad_entregada]"
-                                       class="form-control"
+                                       class="form-control request-quantity-input"
                                        min="0"
                                        max="${d.cantidad_solicitada}"
                                        step="0.01"
                                        value="${Number(pendiente).toFixed(2)}"
                                        data-detalle-id="${d.id}"
                                        data-stock="${d.stock_actual}"
-                                       data-solicitada="${d.cantidad_solicitada}"
-                                       style="max-width:120px;">
+                                       data-solicitada="${d.cantidad_solicitada}">
                                 <input type="hidden" name="detalles[${d.id}][detalle_id]" value="${d.id}">
                             </td>
                         </tr>

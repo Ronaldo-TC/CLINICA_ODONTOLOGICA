@@ -2,12 +2,12 @@
 <tr>
     <td><code>{{ $remision->id }}</code></td>
     <td>
-        <div style="display:flex;align-items:center;gap:10px;">
-            <div class="avatar" style="width:32px;height:32px;font-size:12px;">{{ $remision->paciente?->iniciales ?? '??' }}</div>
+        <div class="inline-cluster">
+            <div class="avatar avatar--sm">{{ $remision->paciente?->iniciales ?? '??' }}</div>
             <div>
                 <strong>{{ $remision->paciente?->nombre_completo ?? '—' }}</strong>
                 <br>
-                <small class="table-value" style="color:var(--muted);">CI: {{ $remision->paciente?->ci ?? '—' }}</small>
+                <small class="table-value text-muted">CI: {{ $remision->paciente?->ci ?? '—' }}</small>
             </div>
         </div>
     </td>

@@ -20,7 +20,7 @@
                 <div class="form-grid">
 
                     {{-- Paciente (autocomplete) --}}
-                    <div class="form-group" style="grid-column: 1 / -1;">
+                    <div class="form-group form-grid-full">
                         <label for="rad-paciente-buscar">Paciente</label>
                         <div class="autocomplete-wrap" id="wrapPaciente">
                             <input type="hidden" name="paciente_id" id="rad-paciente-id">
@@ -42,7 +42,7 @@
                     </div>
 
                     {{-- Caja (autocomplete) --}}
-                    <div class="form-group" style="grid-column: 1 / -1;">
+                    <div class="form-group form-grid-full">
                         <label for="rad-caja-buscar">Caja (Recibo) <span class="req">*</span></label>
                         <div class="autocomplete-wrap" id="wrapCaja">
                             <input type="hidden" name="caja_id" id="rad-caja-id">
@@ -86,7 +86,7 @@
                     </div>
 
                     {{-- Observación --}}
-                    <div class="form-group" style="grid-column: 1 / -1;">
+                    <div class="form-group form-grid-full">
                         <label for="rad-observacion">Observación</label>
                         <input type="text" id="rad-observacion" name="observacion"
                             class="form-control" maxlength="100"
@@ -112,7 +112,7 @@
                     </div>
                 </div>
 
-                <div id="formRadiologiaError" class="alert alert-danger" style="display:none; margin-top:18px;">
+                <div id="formRadiologiaError" class="alert alert-danger is-hidden form-alert-spaced">
                     <span class="alert-icon">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
                             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

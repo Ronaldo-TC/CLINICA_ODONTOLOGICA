@@ -30,7 +30,7 @@
 
             <div class="modal-body">
                 {{-- ---------- Datos generales ---------- --}}
-                <div class="form-grid" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
+                <div class="form-grid form-grid--two">
                     <div class="form-group">
                         <label for="solClinica">Clínica <span class="req">*</span></label>
                         <select id="solClinica" name="clinica_id" class="form-control" required>
@@ -82,7 +82,7 @@
 
                 {{-- ---------- Detalle de insumos ---------- --}}
                 <div class="sol-items-head">
-                    <label style="margin:0;">Insumos solicitados <span class="req">*</span></label>
+                    <label class="label--plain">Insumos solicitados <span class="req">*</span></label>
                     <button type="button" class="btn btn-sm btn-secondary" id="btnAgregarItem">
                         + Agregar insumo
                     </button>
@@ -92,10 +92,10 @@
                     <table class="sol-items-table">
                         <thead>
                             <tr>
-                                <th style="min-width:230px;">Insumo</th>
-                                <th style="width:110px;">Stock</th>
-                                <th style="width:130px;">Cantidad</th>
-                                <th style="width:60px;"></th>
+                                <th class="request-table__supply">Insumo</th>
+                                <th class="request-table__stock">Stock</th>
+                                <th class="request-table__quantity">Cantidad</th>
+                                <th class="request-table__remove"></th>
                             </tr>
                         </thead>
                         <tbody id="tbodyItemsSolicitud">
@@ -109,7 +109,7 @@
                     <span id="solResumenTotal">0</span> insumo(s)
                 </div>
 
-                <div id="formSolicitudError" class="alert alert-danger" style="display:none; margin-top:16px;">
+                <div id="formSolicitudError" class="alert alert-danger is-hidden mt-16">
                     <span class="alert-icon">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                             stroke-linecap="round" stroke-linejoin="round">

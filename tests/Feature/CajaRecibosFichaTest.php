@@ -37,6 +37,9 @@ class CajaRecibosFichaTest extends TestCase
             ->assertJsonPath('atenciones.0.id', $case['realized']->id);
         $this->get(route('cajas.index'))->assertSee('Buscar por CI o nombre del estudiante o paciente')
             ->assertSee('role="combobox"', false)->assertSee('role="listbox"', false)
+            ->assertSee('Paciente y ficha')
+            ->assertSee('Servicios autorizados')
+            ->assertSee('Datos del pago')
             ->assertSee('Se asigna automáticamente al registrar el pago.')
             ->assertDontSee('id="caja-buscar-paciente"', false)->assertDontSee('id="caja-buscar-ficha"', false);
     }
@@ -169,6 +172,46 @@ class CajaRecibosFichaTest extends TestCase
 
         $this->assertStringContainsString((string) Caja::findOrFail($first)->recibo, $tableResponse->json('filas'));
         $this->assertStringContainsString('table-pagination', $tableResponse->json('paginacion'));
+    }
+
+    public function test_cash_index_splits_paid_and_pending_authorized_treatments(): void
+    {
+        $paidCase = $this->approvedProgress();
+        $paidCase['realized']->update(['costo_cobrado' => 100]);
+        $pendingCase = $this->approvedProgress();
+        $pendingCase['realized']->update(['costo_cobrado' => 120]);
+        $this->actingAs($this->clinicalUser('cajas'));
+        $reciboId = $this->postJson(route('cajas.store'), $this->receipt($paidCase, 1900000190, 100))
+            ->assertCreated()
+            ->json('id');
+
+        $response = $this->get(route('cajas.index'))
+            ->assertOk()
+            ->assertSee('Recibos pagados')
+            ->assertSee('Faltan pagar')
+            ->assertSee('Pago individual')
+            ->assertSee('Buscar por CI o nombre del estudiante...')
+            ->assertSee('data-payment-state="pagado"', false)
+            ->assertSee('data-payment-state="pendiente"', false)
+            ->assertSee('data-cobrar-tratamiento', false);
+
+        $this->assertSame(2, substr_count($response->getContent(), 'id="filtro-tratamientos-'));
+
+        $response->assertViewHas('recibosPagadosCaja', fn ($items): bool => $items
+            ->pluck('recibo.id')->contains($reciboId));
+        $response->assertViewHas('tratamientosPagadosCaja', fn ($items): bool => $items
+            ->pluck('tratamiento.id')->contains($paidCase['realized']->id));
+        $response->assertViewHas('tratamientosPendientesCaja', fn ($items): bool => $items
+            ->pluck('tratamiento.id')->contains($pendingCase['realized']->id)
+            && ! $items->pluck('tratamiento.id')->contains($paidCase['realized']->id));
+        $response->assertViewHas('resumenTratamientosCaja', fn (array $resumen): bool => $resumen['pagados'] >= 1
+            && $resumen['pendientes'] >= 1
+            && $resumen['saldo_pendiente'] >= 120);
+
+        $this->get(route('cajas.recibo', Caja::findOrFail($reciboId)))
+            ->assertOk()
+            ->assertSee($paidCase['treatment']->nombre)
+            ->assertDontSee('Servicios incluidos en el recibo');
     }
 
     public function test_admission_lookup_autocompletes_assignment_without_selecting_a_clinic_or_having_authorized_treatments(): void

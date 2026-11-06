@@ -45,23 +45,22 @@
                             <circle cx="12" cy="13" r="4"></circle>
                         </svg>
                     </label>
-                    <input type="file" id="foto" name="foto" accept="image/jpeg,image/png,image/gif,image/webp" style="display: none;">
+                    <input class="is-hidden" type="file" id="foto" name="foto" accept="image/jpeg,image/png,image/gif,image/webp">
                 </div>
 
-                <p class="form-hint" style="margin-top: 12px;">
+                <p class="form-hint mt-12">
                     Haz clic en el ícono para cambiar tu foto (máx. 2MB). Formatos: JPG, PNG, GIF, WEBP.
                 </p>
 
                 @if($user->foto)
                 <button type="button"
                     onclick="if(confirm('¿Eliminar foto de perfil?')) document.getElementById('delete-avatar-form').submit();"
-                    class="btn btn-sm btn-danger"
-                    style="margin-top: 5px;">
+                    class="btn btn-sm btn-danger mt-5">
                     Eliminar foto
                 </button>
                 @endif
 
-                @error('foto') <span class="form-error" style="display:block;">{{ $message }}</span> @enderror
+                @error('foto') <span class="form-error form-error--block">{{ $message }}</span> @enderror
             </div>
 
             {{-- ESTADÍSTICAS --}}
@@ -131,11 +130,11 @@
 
                 <div class="form-group">
                     <label>Multilogin</label>
-                    <div style="display: flex; align-items: center; gap: 10px; margin-top: 8px;">
+                    <div class="inline-cluster inline-cluster--spaced">
                         <input type="checkbox" id="multilogin" name="multilogin" value="1"
                             {{ old('multilogin', $user->multilogin) ? 'checked' : '' }}
-                            style="width: 20px; height: 20px;">
-                        <label for="multilogin" style="font-weight: normal; cursor: pointer;">
+                            class="checkbox--md">
+                        <label for="multilogin" class="label--normal">
                             Permitir iniciar sesión desde múltiples dispositivos
                         </label>
                     </div>
@@ -152,7 +151,7 @@
 
         {{-- Formulario oculto para eliminar avatar --}}
         @if($user->foto)
-        <form id="delete-avatar-form" method="POST" action="{{ route('auth.profile.avatar.delete') }}" style="display: none;">
+        <form class="is-hidden" id="delete-avatar-form" method="POST" action="{{ route('auth.profile.avatar.delete') }}">
             @csrf
             @method('DELETE')
         </form>

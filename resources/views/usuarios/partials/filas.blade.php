@@ -12,17 +12,16 @@
     </td>
 
     <td>
-        <div style="display:flex;align-items:center;gap:10px;">
+        <div class="inline-cluster">
             <div class="user-avatar-wrap">
-                <span class="avatar" aria-hidden="true" style="width:32px;height:32px;font-size:12px;">
+                <span class="avatar avatar--sm" aria-hidden="true">
                     {{ $usuario->initials }}
                 </span>
                 @if ($usuario->foto)
-                <img class="avatar"
+                <img class="avatar avatar--sm"
                     src="{{ asset('storage/' . $usuario->foto) }}"
                     alt=""
                     loading="lazy"
-                    style="width:32px;height:32px;"
                     onerror="this.remove();">
                 @endif
             </div>

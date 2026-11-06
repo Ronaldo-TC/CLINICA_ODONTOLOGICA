@@ -25,7 +25,7 @@
 </div>
 
 @if($solicitudesPagadas->isNotEmpty())
-<div class="card" style="margin-bottom:20px;">
+<div class="card card--spaced">
     <div class="card-header"><h2>Solicitudes autorizadas y pagadas · pendientes de realización</h2></div>
     <div class="table-wrap"><table>
         <thead><tr><th>Paciente / ficha</th><th>Estudiante</th><th>Clínica</th><th>Estudio solicitado</th><th>Pago</th><th>Acción</th></tr></thead>
@@ -63,7 +63,7 @@
         </div>
     </div>
 
-    <div class="card-body" style="padding-bottom: 14px;">
+    <div class="card-body filter-card-body">
         <div class="form-grid">
             <div class="form-group">
                 <label>Buscar</label>

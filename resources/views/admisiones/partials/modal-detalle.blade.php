@@ -1,6 +1,5 @@
 <div class="modal-backdrop" id="modalDetalleCaja" aria-hidden="true">
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalDetalleCajaTitle"
-        style="max-width: 560px;">
+    <div class="modal modal--narrow" role="dialog" aria-modal="true" aria-labelledby="modalDetalleCajaTitle">
 
         <div class="modal-header">
             <h3 id="modalDetalleCajaTitle">Detalle del movimiento</h3>
@@ -14,7 +13,7 @@
 
         <div class="modal-body" id="detalleCajaBody">
             {{-- Se llena dinámicamente vía JS --}}
-            <div class="empty-state" style="padding: 40px 20px;">
+            <div class="empty-state empty-state--compact">
                 <p>Cargando…</p>
             </div>
         </div>

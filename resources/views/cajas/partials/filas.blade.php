@@ -14,14 +14,14 @@ $estadoPago = $canceladoAcumulado <= 0
             @if ($caja->recibo)
             <code>#{{ $caja->recibo }}</code>
             @else
-            <span style="color:var(--muted);">—</span>
+            <span class="text-muted">—</span>
             @endif
         </td>
 
         <td>
             <strong>{{ $caja->paciente_nombre_completo ?: '—' }}</strong>
             <br>
-            <small class="table-value" style="color:var(--muted);">
+            <small class="table-value text-muted">
                 CI: {{ $caja->ci ?: '—' }}
             </small>
             <br>            <small>Ficha #{{ $caja->solicitudRadiologica?->historiaClinica?->admision_id ?? $caja->tratamientoRealizado?->historiaClinica?->admision_id }} · {{ $caja->solicitudRadiologica?->historiaClinica?->estudiante?->nombre_completo ?? $caja->tratamientoRealizado?->historiaClinica?->estudiante?->nombre_completo }}</small>
@@ -49,11 +49,11 @@ $estadoPago = $canceladoAcumulado <= 0
 
         <td class="table-value">
             @if ($saldo > 0)
-            <span style="color:var(--danger); font-weight:700;">
+            <span class="text-danger-strong">
                 {{ number_format($saldo, 2) }} Bs
             </span>
             @else
-            <span style="color:var(--success); font-weight:700;">
+            <span class="text-success-strong">
                 0.00 Bs
             </span>
             @endif

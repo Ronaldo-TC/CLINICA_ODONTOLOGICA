@@ -23,11 +23,11 @@
 <div class="card" id="precio">
     <div class="card-header"><h2>Precio del tratamiento</h2></div>
     <div class="card-body">
-        <p style="margin-bottom:18px;">{{ $tratamiento->descripcion ?: 'Sin descripción.' }}</p>
+        <p class="mb-18">{{ $tratamiento->descripcion ?: 'Sin descripción.' }}</p>
         @if ($tratamiento->precio_asignado)
-        <p style="margin-bottom:18px;"><strong>{{ number_format($tratamiento->costo, 2) }} Bs</strong></p>
+        <p class="mb-18"><strong>{{ number_format($tratamiento->costo, 2) }} Bs</strong></p>
         @else
-        <p style="margin-bottom:18px;"><span class="badge badge-warning">Precio pendiente de asignación por Caja</span></p>
+        <p class="mb-18"><span class="badge badge-warning">Precio pendiente de asignación por Caja</span></p>
         @endif
         @can('tratamientos.precios')
         <form method="POST" action="{{ route('tratamientos.precio', $tratamiento) }}">
@@ -47,7 +47,7 @@
     <div class="card-header"><h2>Insumos del tratamiento</h2></div>
     <div class="card-body">
         @can('tratamientos.insumos')
-        <p style="color:var(--muted); margin-bottom:18px;">Seleccione los insumos de esta clínica. La cantidad corresponde a la existencia general registrada en Insumos y esta configuración no la descuenta.</p>
+        <p class="block-note">Seleccione los insumos de esta clínica. La cantidad corresponde a la existencia general registrada en Insumos y esta configuración no la descuenta.</p>
         @if ($insumosDisponibles->isEmpty())
         <p>No hay insumos registrados en esta clínica. Registre primero los materiales en el catálogo de Insumos.</p>
         @canany(['insumos.ver', 'insumos.gestionar'])
@@ -82,7 +82,7 @@
                     </tbody>
                 </table>
             </div>
-            <button type="submit" class="btn btn-primary" style="margin-top:18px;">Guardar insumos</button>
+            <button type="submit" class="btn btn-primary mt-18">Guardar insumos</button>
         </form>
         @endif
         @else

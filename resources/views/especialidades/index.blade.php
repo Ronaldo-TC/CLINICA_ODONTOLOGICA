@@ -84,8 +84,8 @@
 {{-- ============================================================
          BARRA DE ACCIONES EN LOTE (aparece al seleccionar filas)
          ============================================================ --}}
-<div id="bulkBar" class="card" style="display:none;">
-    <div class="card-body" style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+<div id="bulkBar" class="card is-hidden">
+    <div class="card-body inline-cluster inline-cluster--wrap">
         <span class="badge badge-info">
             <strong id="bulkCount">0</strong> seleccionadas
         </span>
@@ -125,7 +125,7 @@
         <table>
             <thead>
                 <tr>
-                    <th style="width:40px;">
+                    <th class="table-heading--checkbox">
                         <input type="checkbox" id="checkAll" aria-label="Seleccionar todo"
                             onchange="toggleCheckAll(this)">
                     </th>
@@ -137,7 +137,7 @@
                     <th>Rotación</th>
                     <th>Resp. admisión</th>
                     <th>Estado</th>
-                    <th style="text-align:right;">Acciones</th>
+                    <th class="table-heading--actions">Acciones</th>
                 </tr>
             </thead>
             <tbody id="tbodyEspecialidades">

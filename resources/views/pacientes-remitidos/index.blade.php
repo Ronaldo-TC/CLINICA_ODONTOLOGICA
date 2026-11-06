@@ -15,8 +15,8 @@
         <h2>Pacientes remitidos</h2>
     </div>
 
-    <div class="card-body" style="padding-bottom:14px;">
-        <p style="color:var(--muted);margin-bottom:18px;">
+    <div class="card-body filter-card-body">
+        <p class="block-note">
             Revise los pacientes remitidos a sus especialidades y asigne la atención a un estudiante de la especialidad destino.
         </p>
 
@@ -256,7 +256,7 @@
             if (!modalAsignacion || !modalAsignacionContenido) return;
 
             modalAsignacionTitulo.textContent = `Asignar estudiante · Remisión #${boton.dataset.remision}`;
-            modalAsignacionContenido.innerHTML = '<div class="modal-body"><p style="color:var(--muted);">Cargando datos de la remisión...</p></div>';
+            modalAsignacionContenido.innerHTML = '<div class="modal-body"><p class="text-muted">Cargando datos de la remisión...</p></div>';
             modalAsignacion.classList.add('open');
             modalAsignacion.setAttribute('aria-hidden', 'false');
 
@@ -332,7 +332,7 @@
             } catch (err) {
                 if (err.name !== 'AbortError') {
                     console.error(err);
-                    resultsBox.innerHTML = '<div class="alert alert-danger" style="margin:20px;">No se pudieron cargar los resultados. Intenta de nuevo.</div>';
+                    resultsBox.innerHTML = '<div class="alert alert-danger search-error-spaced">No se pudieron cargar los resultados. Intenta de nuevo.</div>';
                 }
             } finally {
                 resultsBox.style.opacity = '';

@@ -35,7 +35,7 @@
         </div>
     </div>
 
-    <div class="card-body" style="padding-bottom: 14px;">
+    <div class="card-body filter-card-body">
         <form method="GET" action="{{ route('remisiones.index') }}" class="form-grid" id="formFiltrosRemisiones">
             <div class="form-group">
                 <label for="filtro-buscar">Buscar</label>

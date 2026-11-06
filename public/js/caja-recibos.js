@@ -22,6 +22,7 @@
     const carritoPanel = document.getElementById('caja-carrito-panel');
     const carritoItems = document.getElementById('caja-carrito-items');
     const carritoTotal = document.getElementById('caja-carrito-total');
+    const detallesPaso = document.querySelector('[data-payment-details-step]');
     let atenciones = [];
     let servicios = [];
     const seleccionados = new Set();
@@ -281,17 +282,24 @@
         save.disabled = true;
         limpiarAtencion();
         carritoPanel.hidden = false;
+        detallesPaso.textContent = '3';
         document.querySelectorAll('.caja-edicion').forEach(element => { element.hidden = true; });
         atencion.required = false;
         form.cancelado.required = false;
     }
 
     window.CajaModal = {
-        abrirCrear() {
+        abrirCrear(opciones = {}) {
             reset();
             document.getElementById('modalCajaTitulo').textContent = 'Cobro único del plan clínico';
             save.textContent = 'Registrar pago total';
             open();
+            if (opciones.ficha) {
+                ficha.value = String(opciones.ficha);
+                if (opciones.clinicaId) clinica.value = String(opciones.clinicaId);
+                if (opciones.paciente) buscarPaciente.value = opciones.paciente;
+                void buscarFicha();
+            }
         },
         abrirEdicion(data) {
             reset();
@@ -309,6 +317,7 @@
             clinica.disabled = ficha.readOnly = atencion.disabled = true;
             buscarPaciente.disabled = true;
             carritoPanel.hidden = true;
+            detallesPaso.textContent = '2';
             document.querySelectorAll('.caja-edicion').forEach(element => { element.hidden = false; });
             atencion.required = true;
             form.cancelado.required = true;

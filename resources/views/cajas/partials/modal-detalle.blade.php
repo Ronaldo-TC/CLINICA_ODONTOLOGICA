@@ -48,7 +48,7 @@
                         <span class="form-error" data-error-for="grado"></span>
                     </div>
 
-                    <div class="form-group" style="grid-column: 1 / -1;">
+                    <div class="form-group form-grid-full">
                         <label for="caja-tratamiento">Tratamiento <span class="req">*</span></label>
                         <select id="caja-tratamiento" name="tratamiento_id"
                             class="form-control" required>
@@ -103,7 +103,7 @@
                         <span class="form-error" data-error-for="tipo"></span>
                     </div>
 
-                    <div class="form-group" style="grid-column: 1 / -1;">
+                    <div class="form-group form-grid-full">
                         <label for="caja-descripcion">Descripción</label>
                         <input type="text" id="caja-descripcion" name="descripcion"
                             class="form-control" maxlength="100"
@@ -111,7 +111,7 @@
                         <span class="form-error" data-error-for="descripcion"></span>
                     </div>
 
-                    <div class="form-group" style="grid-column: 1 / -1;">
+                    <div class="form-group form-grid-full">
                         <label>Estado</label>
                         <label class="switch-item">
                             <input type="checkbox" name="habilitada" id="caja-habilitada" value="1" checked>
@@ -121,7 +121,7 @@
                     </div>
                 </div>
 
-                <div id="formCajaError" class="alert alert-danger" style="display:none; margin-top:18px;">
+                <div id="formCajaError" class="alert alert-danger is-hidden form-alert-spaced">
                     <span class="alert-icon">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
                             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

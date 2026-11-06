@@ -9,7 +9,7 @@
     $encargado = $usuarioRevision->hasAnyRole(['insumos', 'admin', 'subadmin']);
 @endphp
 
-<div class="actions" style="margin-top:14px;">
+<div class="actions actions--spaced">
     @if($solicitud->estado === 'pendiente' && $supervisor && $historiaVigente)
         @canany(['solicitudes-insumos.autorizar', 'solicitudes-insumos.gestionar', 'insumos.gestionar'])
             <form method="POST" action="{{ route('solicitudes-insumos.autorizar', $solicitud->id) }}">

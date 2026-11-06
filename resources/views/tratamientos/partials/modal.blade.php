@@ -24,7 +24,7 @@
 
             <div class="modal-body">
                 <div class="form-grid">
-                    <div class="form-group" style="grid-column: 1 / -1;">
+                    <div class="form-group form-grid-full">
                         <label for="trat-nombre">Nombre <span class="req">*</span></label>
                         <input type="text" id="trat-nombre" name="nombre"
                             class="form-control" required maxlength="100"
@@ -32,7 +32,7 @@
                         <span class="form-error" data-error-for="nombre"></span>
                     </div>
 
-                    <p style="grid-column:1 / -1; color:var(--muted);">El costo puede ingresarse aquí y actualizarse al editar el tratamiento. Los materiales se asignan desde Insumos.</p>
+                    <p class="treatment-cost-note">El costo puede ingresarse aquí y actualizarse al editar el tratamiento. Los materiales se asignan desde Insumos.</p>
 
                     <div class="form-group">
                         <label for="trat-costo">Costo (Bs)</label>
@@ -41,7 +41,7 @@
                         <span class="form-error" data-error-for="costo"></span>
                     </div>
 
-                    <div class="form-group" style="grid-column: 1 / -1;">
+                    <div class="form-group form-grid-full">
                         <label for="trat-clinica">Clínica <span class="req">*</span></label>
                         <select id="trat-clinica" name="clinica_id" class="form-control" required>
                             <option value="">Seleccione una clínica...</option>
@@ -52,7 +52,7 @@
                         <span class="form-error" data-error-for="clinica_id"></span>
                     </div>
 
-                    <div class="form-group" style="grid-column: 1 / -1;">
+                    <div class="form-group form-grid-full">
                         <label for="trat-descripcion">Descripción</label>
                         <input type="text" id="trat-descripcion" name="descripcion"
                             class="form-control" maxlength="100"
@@ -61,7 +61,7 @@
                     </div>
                 </div>
 
-                <div id="formTratamientoError" class="alert alert-danger" style="display:none; margin-top:18px;">
+                <div id="formTratamientoError" class="alert alert-danger is-hidden form-alert-spaced">
                     <span class="alert-icon">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
                             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

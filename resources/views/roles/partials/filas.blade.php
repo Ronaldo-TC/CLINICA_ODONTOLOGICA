@@ -12,7 +12,7 @@ $esProtegido = in_array($rol->name, ['admin', 'subadmin'], true);
     </td>
 
     <td>
-        <span style="color:var(--muted);">
+        <span class="text-muted">
             {{ $rol->descripcion ?: '—' }}
         </span>
     </td>

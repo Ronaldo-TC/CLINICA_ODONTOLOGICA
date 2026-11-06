@@ -35,8 +35,8 @@
         </div>
     </div>
 
-    <div class="card-body" style="padding-bottom: 14px;">
-        <p style="color:var(--muted); margin-bottom:14px;">Administración registra los tratamientos y sus costos por clínica. Insumos asigna los materiales.</p>
+    <div class="card-body filter-card-body">
+        <p class="block-note block-note--compact">Administración registra los tratamientos y sus costos por clínica. Insumos asigna los materiales.</p>
         <div class="form-grid">
             <div class="form-group">
                 <label>Buscar</label>
@@ -288,7 +288,7 @@
             $modalConfiguracionTitulo.textContent = nombre || 'Tratamiento';
             $modalConfiguracionContenido.innerHTML = `
                 <div class="modal-body">
-                    <p style="color:var(--muted);">Cargando tratamiento...</p>
+                    <p class="text-muted">Cargando tratamiento...</p>
                 </div>`;
             $modalConfiguracion.classList.add('open');
             $modalConfiguracion.setAttribute('aria-hidden', 'false');

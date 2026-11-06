@@ -21,9 +21,9 @@
         data-csrf="{{ csrf_token() }}">
 
         <div class="sol-items-head">
-            <label style="margin:0;">Archivos adjuntos</label>
+            <label class="label--plain">Archivos adjuntos</label>
             @can('historias.editar')
-                <label class="btn btn-sm btn-secondary" for="archivoInput" style="cursor:pointer;">
+                <label class="btn btn-sm btn-secondary label--interactive" for="archivoInput">
                     + Adjuntar archivo
                 </label>
                 <input type="file" id="archivoInput" name="archivo"

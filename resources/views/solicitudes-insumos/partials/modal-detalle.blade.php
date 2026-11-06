@@ -27,9 +27,9 @@
                 <p>Cargando la solicitud...</p>
             </div>
 
-            <div id="detalleSolicitudError" class="alert alert-danger" style="display:none;" role="alert"></div>
+            <div id="detalleSolicitudError" class="alert alert-danger is-hidden" role="alert"></div>
 
-            <div id="detalleSolicitudContenido" style="display:none;">
+            <div class="is-hidden" id="detalleSolicitudContenido">
                 <section class="solicitud-detail-grid" aria-label="Datos principales de la solicitud">
                     <article class="solicitud-detail-field">
                         <span>Estudiante</span>
@@ -64,7 +64,7 @@
                     <div id="detalleSolicitudPasos" class="solicitud-progress-steps"></div>
                 </section>
 
-                <div id="detalleSolicitudRechazo" class="alert alert-danger solicitud-rejection" style="display:none;">
+                <div id="detalleSolicitudRechazo" class="alert alert-danger solicitud-rejection is-hidden">
                     <strong>Motivo del rechazo</strong>
                     <span id="detalleSolicitudMotivoRechazo"></span>
                 </div>

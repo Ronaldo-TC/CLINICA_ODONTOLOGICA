@@ -13,7 +13,7 @@
 
         <div id="modalAsignacionRemisionContenido">
             <div class="modal-body">
-                <p style="color:var(--muted);">Cargando datos de la remisión...</p>
+                <p class="text-muted">Cargando datos de la remisión...</p>
             </div>
         </div>
     </div>

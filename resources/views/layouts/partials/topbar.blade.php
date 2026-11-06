@@ -151,7 +151,7 @@
             @endif
         </nav>
         <h1 class="topbar-heading">@yield('page-title', $crumbCurrent ?: 'Panel')</h1>
-        <p class="topbar-sub">@yield('page-subtitle', 'Clínica Odontológica · Gestión académica y clínica')</p>
+        <!-- <p class="topbar-sub">@yield('page-subtitle', 'Clínica Odontológica · Gestión académica y clínica')</p> -->
     </div>
 
     {{-- ================= ACCIONES ================= --}}

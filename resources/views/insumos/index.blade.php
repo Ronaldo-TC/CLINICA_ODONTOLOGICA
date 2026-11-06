@@ -69,7 +69,7 @@
         <span class="tabla-status" id="crud-status"><span class="dot"></span><span id="crud-status-text">Cargando...</span></span>
     </div>
 
-    <div class="card-body" style="padding-bottom: 14px;">
+    <div class="card-body filter-card-body">
         <div class="form-grid">
             <div class="form-group">
                 <label>Buscar</label>
@@ -86,7 +86,7 @@
             </div>
             <div class="form-group">
                 <label>Filtros</label>
-                <label class="switch-item" style="height:42px;">
+                <label class="switch-item switch-item--control-height">
                     <input type="checkbox" id="filtro-stock-bajo">
                     <span class="switch-track"><span class="switch-thumb"></span></span>
                     <span class="switch-label">Solo stock bajo</span>

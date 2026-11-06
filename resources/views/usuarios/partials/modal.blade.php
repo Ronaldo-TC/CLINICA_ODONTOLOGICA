@@ -41,7 +41,7 @@
                         <span class="form-error" data-error-for="nombre_usuario"></span>
                     </div>
 
-                    <div class="form-group" style="grid-column: 1 / -1;">
+                    <div class="form-group form-grid-full">
                         <label for="usu-nombre-completo">Nombre completo <span class="req">*</span></label>
                         <input type="text" id="usu-nombre-completo" name="nombre_completo"
                             class="form-control" required maxlength="200"
@@ -70,7 +70,7 @@
                                 </svg>
                             </button>
                         </div>
-                        <small style="color:var(--muted); font-size:11px;" id="hintContrasena">
+                        <small class="field-note" id="hintContrasena">
                             Obligatoria al crear.
                         </small>
                         <span class="form-error" data-error-for="contrasena"></span>
@@ -84,7 +84,7 @@
                         <span class="form-error" data-error-for="tipo"></span>
                     </div>
 
-                    <div class="form-group" style="grid-column: 1 / -1;">
+                    <div class="form-group form-grid-full">
                         <label for="usu-descripcion">Descripción</label>
                         <textarea id="usu-descripcion" name="descripcion"
                             class="form-control" maxlength="300" rows="2"
@@ -92,7 +92,7 @@
                         <span class="form-error" data-error-for="descripcion"></span>
                     </div>
 
-                    <div class="form-group" style="grid-column: 1 / -1;">
+                    <div class="form-group form-grid-full">
                         <label for="usu-info">Información adicional</label>
                         <input type="text" id="usu-info" name="info"
                             class="form-control" maxlength="300"
@@ -102,7 +102,7 @@
                 </div>
 
                 {{-- Roles --}}
-                <div class="form-group" style="margin-top: 18px;">
+                <div class="form-group mt-18">
                     <label>Roles asignados</label>
                     <div class="checkbox-grid" id="rolesGrid">
                         @foreach ($roles as $rol)
@@ -118,7 +118,7 @@
                 </div>
 
                 {{-- Switches --}}
-                <div class="form-group" style="margin-top: 18px;">
+                <div class="form-group mt-18">
                     <label>Configuración</label>
                     <div class="checkbox-grid">
                         <label class="switch-item">
@@ -142,7 +142,7 @@
                 </div>
 
                 {{-- Error general --}}
-                <div id="formUsuarioError" class="alert alert-danger" style="display:none; margin-top:18px;">
+                <div id="formUsuarioError" class="alert alert-danger is-hidden form-alert-spaced">
                     <span class="alert-icon">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
                             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

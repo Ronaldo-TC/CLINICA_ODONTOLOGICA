@@ -12,7 +12,7 @@
         </div>
         <div id="modalConfiguracionTratamientoContenido">
             <div class="modal-body">
-                <p style="color:var(--muted);">Cargando tratamiento...</p>
+                <p class="text-muted">Cargando tratamiento...</p>
             </div>
         </div>
     </div>

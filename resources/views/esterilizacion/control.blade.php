@@ -49,7 +49,7 @@
     </div>
 </div>
 
-<div class="card" style="margin-top:16px">
+<div class="card mt-16">
     <div class="card-header"><h2>Estado del proceso</h2></div>
     <div class="card-body">
         <div class="form-grid">
@@ -79,7 +79,7 @@
 </div>
 
 @if($puedeGestionar && $activo && !$registro->fecha_entrega)
-<div class="card" style="margin-top:16px">
+<div class="card mt-16">
     <div class="card-header"><h2>Aceptar solicitud</h2></div>
     <div class="card-body">
         <p>Confirma la cantidad al momento de recibir físicamente los sobres.</p>
@@ -101,7 +101,7 @@
     </div>
 </div>
 @elseif($puedeGestionar && $activo && $registro->fecha_entrega && !$estaLista)
-<div class="card" style="margin-top:16px">
+<div class="card mt-16">
     <div class="card-header"><h2>Finalizar proceso</h2></div>
     <div class="card-body">
         <p>Cuando el proceso real de esterilización haya terminado, presiona una sola vez para avisar al estudiante.</p>
@@ -112,11 +112,11 @@
     </div>
 </div>
 @elseif($puedeGestionar && $estaLista && !$registro->fecha_recojo)
-<div class="alert alert-success" style="margin-top:16px"><strong>Listo para recoger.</strong> El estudiante ya fue notificado; ahora debe confirmar el recojo desde su sesión.</div>
+<div class="alert alert-success mt-16"><strong>Listo para recoger.</strong> El estudiante ya fue notificado; ahora debe confirmar el recojo desde su sesión.</div>
 @endif
 
 @if($puedeConfirmarRecojo && $activo && $estaLista)
-<div class="card" style="margin-top:16px">
+<div class="card mt-16">
     <div class="card-header"><h2>Confirmar recojo</h2></div>
     <div class="card-body">
         <p>Presiona este botón únicamente cuando ya tengas tu instrumental en tus manos.</p>
@@ -127,8 +127,8 @@
     </div>
 </div>
 @elseif($puedeConfirmarRecojo && !$registro->fecha_entrega)
-<div class="alert alert-info" style="margin-top:16px">Entrega tus sobres en el área de Esterilización. El encargado aceptará la solicitud cuando los reciba.</div>
+<div class="alert alert-info mt-16">Entrega tus sobres en el área de Esterilización. El encargado aceptará la solicitud cuando los reciba.</div>
 @elseif($puedeConfirmarRecojo && $registro->fecha_entrega && !$estaLista)
-<div class="alert alert-info" style="margin-top:16px">Tu instrumental está en esterilización. Recibirás una notificación cuando esté listo.</div>
+<div class="alert alert-info mt-16">Tu instrumental está en esterilización. Recibirás una notificación cuando esté listo.</div>
 @endif
 @endsection

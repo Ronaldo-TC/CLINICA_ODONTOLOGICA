@@ -102,7 +102,7 @@
         <section class="section" aria-labelledby="datos-servicio">
             <h2 class="section-title" id="datos-servicio">Detalle del servicio</h2>
             <div class="grid">
-                <div class="field"><span>Clínica / especialidad</span><strong>{{ $caja->clinica?->especialidad ?: '—' }}</strong></div>
+                <div class="field"><span>Clínica / especialidad</span><strong>{{ $clinicaRecibo ?: '—' }}</strong></div>
                 <div class="field"><span>Forma de pago</span><strong>{{ $caja->tipo_pago ?: 'No especificada' }}</strong></div>
                 <div class="field"><span>Tipo</span><strong>{{ $caja->tipo === 'radiologia' ? 'Estudio radiológico' : ($caja->tipo === 'plan_clinico' ? 'Plan clínico consolidado' : 'Tratamiento clínico') }}</strong></div>
                 <div class="field"><span>Responsable de caja</span><strong>{{ $caja->usuario?->nombre_completo ?: '—' }}</strong></div>
@@ -110,10 +110,14 @@
             <div class="concept"><span>Concepto</span><strong>{{ $concepto }}</strong></div>
             @if($caja->detalles->count() > 1)
                 <table class="items" aria-label="Servicios incluidos en el recibo">
-                    <thead><tr><th>Servicio incluido</th><th>Importe</th></tr></thead>
+                    <thead><tr><th>Servicio incluido</th><th>Clínica</th><th>Importe</th></tr></thead>
                     <tbody>
                         @foreach($caja->detalles as $detalle)
-                            <tr><td>{{ $detalle->concepto }}</td><td>Bs {{ number_format((float) $detalle->pagado, 2) }}</td></tr>
+                            <tr>
+                                <td>{{ $detalle->concepto }}</td>
+                                <td>{{ $detalle->clinica?->especialidad ?: '—' }}</td>
+                                <td>Bs {{ number_format((float) $detalle->pagado, 2) }}</td>
+                            </tr>
                         @endforeach
                     </tbody>
                 </table>

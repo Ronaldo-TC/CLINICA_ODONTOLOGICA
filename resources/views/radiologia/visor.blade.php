@@ -17,7 +17,7 @@
             @csrf
             <label for="estudio-archivos">Radiografías periapicales (JPG/PNG) o serie de tomografía (DICOM .dcm)</label>
             <input id="estudio-archivos" name="archivos[]" type="file" accept=".dcm,application/dicom,image/jpeg,image/png" multiple required class="form-control">
-            <button class="btn btn-primary" style="margin-top:10px">Guardar archivos del estudio</button>
+            <button class="btn btn-primary mt-10">Guardar archivos del estudio</button>
         </form>
         @endif
 
@@ -82,11 +82,11 @@
             </div>
         </section>
 
-        <div class="radiologia-archivos-resumen" style="display:flex;gap:12px;flex-wrap:wrap;margin-top:20px">
+        <div class="radiologia-archivos-resumen radiology-files">
             @foreach($archivos as $archivo)
             <div>
                 @if(in_array($archivo->extension, ['png','jpg','jpeg']))
-                <a href="{{ route('radiologia.archivos.ver', [$registro->id, $archivo->id]) }}" target="_blank" rel="noopener"><img src="{{ route('radiologia.archivos.ver', [$registro->id, $archivo->id]) }}" alt="{{ $archivo->nombre_original }}" style="max-width:280px;max-height:300px"></a>
+                <a href="{{ route('radiologia.archivos.ver', [$registro->id, $archivo->id]) }}" target="_blank" rel="noopener"><img class="radiology-file-preview" src="{{ route('radiologia.archivos.ver', [$registro->id, $archivo->id]) }}" alt="{{ $archivo->nombre_original }}"></a>
                 @else
                 <a href="{{ route('radiologia.archivos.ver', [$registro->id, $archivo->id]) }}">{{ $archivo->nombre_original }}</a>
                 @endif
@@ -96,50 +96,6 @@
     </div>
 </div>
 @endsection
-
-@push('styles')
-<style>
-    #visor-radiologia { margin-top: 20px; }
-    .radiologia-visor-heading { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 14px; }
-    .radiologia-visor-heading h3 { margin: 0; }
-    .radiologia-visor-layout { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 18px; }
-    .radiologia-visor-panel { max-height: 700px; overflow: auto; padding-right: 8px; }
-    .radiologia-visor-tools { display: flex; flex-wrap: wrap; gap: 7px; }
-    .radiologia-visor-tools [aria-pressed="true"] { background: #0e7490; color: #fff; border-color: #0e7490; }
-    .radiologia-visor-campos { display: grid; gap: 8px; margin-top: 16px; }
-    .radiologia-visor-help { color: var(--muted); font-size: 12px; line-height: 1.5; }
-    .radiologia-visor-main { min-width: 0; display: flex; flex-direction: column; }
-    .radiologia-visor-stage { position: relative; height: 550px; min-height: 240px; background: #0b1018; border-radius: 12px; overflow: hidden; }
-    #dicom-viewport, #radiografia-viewport { position: absolute; inset: 0; touch-action: none; }
-    #dicom-viewport[hidden], #radiografia-viewport[hidden] { display: none; }
-    #radiografia-viewport { overflow: hidden; cursor: grab; }
-    #radiografia-viewport:active { cursor: grabbing; }
-    #radiografia-imagen { display: block; width: 100%; height: 100%; object-fit: contain; user-select: none; }
-    .radiologia-visor-navigation { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin: 12px 0; }
-    #dicom-fps { width: auto; }
-    #visor-radiologia.is-fullscreen, #visor-radiologia:fullscreen { position: fixed; inset: 0; z-index: 100000; margin: 0; padding: 20px; width: 100%; height: 100dvh; box-sizing: border-box; display: flex; flex-direction: column; background: var(--bg, #f1f5f9); overflow: auto; }
-    #visor-radiologia.is-fullscreen .radiologia-visor-layout { flex: 1; min-height: 0; }
-    #visor-radiologia.is-fullscreen .radiologia-visor-panel { max-height: none; }
-    #visor-radiologia.is-fullscreen .radiologia-visor-stage { flex: 1; height: auto; }
-    body.radiologia-fullscreen { overflow: hidden; }
-    body.radiologia-fullscreen .sidebar, body.radiologia-fullscreen .topbar, body.radiologia-fullscreen #sidebarBackdrop { display: none !important; }
-    .layout-embedded { min-height: 100%; background: var(--surface); }
-    .layout-embedded .app { display: block; min-height: 100%; }
-    .layout-embedded .main-wrapper { display: block; min-height: 100%; }
-    .layout-embedded .content { padding: 0 !important; overflow: visible; }
-    .layout-embedded .content > .card { margin: 0; border: 0; border-radius: 0; box-shadow: none; }
-    .layout-embedded .card-body { padding: 14px; }
-    .layout-embedded .radiologia-estudio-meta,
-    .layout-embedded .radiologia-archivos-resumen { display: none !important; }
-    .layout-embedded #visor-radiologia { margin-top: 0; }
-    @media(max-width: 700px) {
-        .radiologia-visor-layout { display: flex; flex-direction: column-reverse; }
-        .radiologia-visor-stage { height: 360px; }
-        #visor-radiologia.is-fullscreen .radiologia-visor-main { min-height: 60dvh; }
-        #visor-radiologia.is-fullscreen .radiologia-visor-panel { overflow: visible; }
-    }
-</style>
-@endpush
 
 @push('scripts')
 @vite('resources/js/radiologia-visor.js')

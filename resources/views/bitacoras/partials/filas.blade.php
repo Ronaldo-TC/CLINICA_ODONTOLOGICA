@@ -8,7 +8,7 @@
         <strong>{{ $bitacora->usuario_nombre }}</strong>
         @if ($bitacora->usuario_cuenta)
         <br>
-        <small style="color:var(--muted);">
+        <small class="text-muted">
             {{ $bitacora->usuario_cuenta }}
         </small>
         @endif
@@ -19,7 +19,7 @@
     </td>
 
     <td>
-        <code class="table-code-wrap" style="font-size:11px;">
+        <code class="table-code-wrap text-xs">
             {{ \Illuminate\Support\Str::limit($bitacora->descripcion, 120) }}
         </code>
     </td>
@@ -35,7 +35,7 @@
     </td>
 
     <td>
-        <code style="font-size:11px;">{{ $bitacora->ip }}</code>
+        <code class="text-xs">{{ $bitacora->ip }}</code>
     </td>
     <td>
         <a class="btn btn-sm btn-secondary" href="{{ route('bitacoras.show', $bitacora->id) }}">

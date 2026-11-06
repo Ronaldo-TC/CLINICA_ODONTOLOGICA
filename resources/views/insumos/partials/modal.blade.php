@@ -31,7 +31,7 @@
             </div>
 
             <div class="modal-body">
-                <div class="form-grid" style="grid-template-columns: repeat(2, 1fr);">
+                <div class="form-grid form-grid--two">
                     {{-- Clínica --}}
                     <div class="form-group">
                         <label for="clinica_id">
@@ -47,7 +47,7 @@
                     </div>
 
                     {{-- Tratamientos de la clínica --}}
-                    <div class="form-group" style="grid-column: 1 / -1;">
+                    <div class="form-group form-grid-full">
                         <div class="insumo-treatment-heading">
                             <label id="insumo-tratamientos-label">
                                 Tratamientos que utilizan este insumo <span class="req">*</span>
@@ -63,7 +63,7 @@
                     </div>
 
                     {{-- Nombre --}}
-                    <div class="form-group" style="grid-column: 1 / -1;">
+                    <div class="form-group form-grid-full">
                         <label for="nombre">
                             Nombre del insumo <span class="req">*</span>
                         </label>
@@ -107,8 +107,8 @@
                 </div>
 
                 {{-- Alerta general de errores --}}
-                <div id="formInsumoError" class="alert alert-danger"
-                    style="display:none; margin-top:18px;">
+                <div id="formInsumoError" class="alert alert-danger is-hidden form-alert-spaced"
+                   >
                     <span class="alert-icon">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
                             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

@@ -20,7 +20,7 @@
 
                 <div class="form-grid">
                     {{-- Admisión (autocomplete) --}}
-                    <div class="form-group" style="grid-column: 1 / -1;">
+                    <div class="form-group form-grid-full">
                         <label for="hist-admision-buscar">
                             Admisión / Paciente <span class="req">*</span>
                         </label>
@@ -96,8 +96,8 @@
                 </div>
 
                 {{-- Estudiante --}}
-                <div class="form-grid" style="margin-top: 18px;">
-                    <div class="form-group" style="grid-column: 1 / -1;">
+                <div class="form-grid mt-18">
+                    <div class="form-group form-grid-full">
                         <label for="hist-estudiante-buscar">
                             Estudiante <span class="req">*</span>
                         </label>
@@ -130,7 +130,7 @@
                     </div>
 
                     {{-- Docente --}}
-                    <div class="form-group" style="grid-column: 1 / -1;">
+                    <div class="form-group form-grid-full">
                         <label for="hist-docente-buscar">
                             Docente <span class="req">*</span>
                         </label>
@@ -164,7 +164,7 @@
                 </div>
 
                 {{-- Autorizado --}}
-                <div class="form-group" style="margin-top: 18px;">
+                <div class="form-group mt-18">
                     <label>Estado de autorización</label>
                     <div class="checkbox-grid">
                         <label class="switch-item">
@@ -175,7 +175,7 @@
                     </div>
                 </div>
 
-                <div id="formHistoriaError" class="alert alert-danger" style="display:none; margin-top:18px;">
+                <div id="formHistoriaError" class="alert alert-danger is-hidden form-alert-spaced">
                     <span class="alert-icon">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
                             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

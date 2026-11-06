@@ -33,7 +33,7 @@
                         <span class="form-error" data-error-for="cantidad_sobres"></span>
                     </div>
 
-                    <div class="form-group" style="grid-column: 1 / -1;">
+                    <div class="form-group form-grid-full">
                         <label for="est-estudiante-buscar">Estudiante <span class="req">*</span></label>
                         <div class="autocomplete-wrap" id="wrapEstudiante">
                             <input type="hidden" name="estudiante_id" id="est-estudiante-id">
@@ -54,9 +54,9 @@
                         <span class="form-error" data-error-for="estudiante_id"></span>
                     </div>
 
-                    <p style="grid-column: 1 / -1;">Indica la clínica y los sobres que entregarás. Esterilización aceptará la solicitud al recibirlos y te notificará cuando estén listos. No requiere paciente derivado ni autorización docente.</p>
+                    <p class="form-grid-full">Indica la clínica y los sobres que entregarás. Esterilización aceptará la solicitud al recibirlos y te notificará cuando estén listos. No requiere paciente derivado ni autorización docente.</p>
 
-                    <div class="form-group" style="grid-column: 1 / -1;">
+                    <div class="form-group form-grid-full">
                         <label for="est-descripcion">Descripción del instrumental <span class="text-muted">(opcional)</span></label>
                         <textarea id="est-descripcion" name="descripcion"
                             class="form-control" maxlength="200" rows="3"
@@ -64,7 +64,7 @@
                         <span class="form-error" data-error-for="descripcion"></span>
                     </div>
 
-                    <div class="form-group" style="grid-column: 1 / -1;">
+                    <div class="form-group form-grid-full">
                         <label for="est-info">Información</label>
                         <input type="text" id="est-info" name="info"
                             class="form-control" maxlength="200"
@@ -75,7 +75,7 @@
                     @if($estudianteActual)
                         <input type="hidden" name="habilitada" value="1">
                     @else
-                        <div class="form-group" style="grid-column: 1 / -1;">
+                        <div class="form-group form-grid-full">
                             <label>Estado</label>
                             <label class="switch-item">
                                 <input type="checkbox" name="habilitada" id="est-habilitada" value="1" checked>
@@ -86,7 +86,7 @@
                     @endif
                 </div>
 
-                <div id="formEsterilizacionError" class="alert alert-danger" style="display:none; margin-top:18px;">
+                <div id="formEsterilizacionError" class="alert alert-danger is-hidden form-alert-spaced">
                     <span class="alert-icon">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
                             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

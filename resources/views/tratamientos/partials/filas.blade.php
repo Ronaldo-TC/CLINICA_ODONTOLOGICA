@@ -11,7 +11,7 @@
     </td>
 
     <td>
-        <span style="color:var(--muted);">
+        <span class="text-muted">
             {{ $tratamiento->descripcion ?: '—' }}
         </span>
     </td>

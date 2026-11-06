@@ -174,7 +174,7 @@
 
             elementoApertura = boton;
             titulo.textContent = `Asignar estudiante · Remisión #${boton.dataset.remision || ''}`;
-            contenido.innerHTML = '<div class="modal-body"><p style="color:var(--muted);">Cargando datos de la remisión...</p></div>';
+            contenido.innerHTML = '<div class="modal-body"><p class="text-muted">Cargando datos de la remisión...</p></div>';
             modal.classList.add('open');
             modal.setAttribute('aria-hidden', 'false');
             document.body.classList.add('modal-open');

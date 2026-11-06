@@ -37,13 +37,13 @@
 
 
     {{-- ============ HEADER PACIENTE ============ --}}
-    <div class="ficha-header" style="display: flex; padding-top: 2rem;">
+    <div class="ficha-header ficha-header--spaced">
 
         <div class="ficha-header-main">
             <div class="ficha-avatar" aria-hidden="true">
                 {{ mb_strtoupper(mb_substr($pac->nombre_completo ?? 'P', 0, 1)) }}
             </div>
-            <div style="min-width:0;">
+            <div class="min-w-0">
                 <div class="ficha-name">{{ $pac->nombre_completo ?? 'Paciente sin nombre' }}</div>
                 <div class="ficha-sub">
                     Ficha #{{ $registro->id }}
@@ -115,102 +115,6 @@
 
 </div>
 @endsection
-
-@push('styles')
-<style>
-    #ficha-detalle .ficha-odontograma-selector {
-        display: inline-flex;
-        gap: 3px;
-        margin: 0 0 10px;
-        padding: 3px;
-        border: 1px solid var(--line, #dce6e2);
-        border-radius: 10px;
-        background: var(--surface, #fff);
-    }
-    #ficha-detalle .ficha-odontograma-selector button {
-        min-width: 92px;
-        padding: 7px 13px;
-        border: 0;
-        border-radius: 7px;
-        background: transparent;
-        color: var(--muted, #60736f);
-        font: inherit;
-        font-size: 12px;
-        font-weight: 700;
-        cursor: pointer;
-    }
-    #ficha-detalle .ficha-odontograma-selector button[aria-selected="true"] {
-        background: var(--teal, #087f79);
-        color: #fff;
-        box-shadow: 0 2px 8px rgba(8, 127, 121, .2);
-    }
-    #ficha-detalle .ficha-odontograma-3d[hidden] { display: none; }
-    #ficha-detalle .ficha-odontograma-3d {
-        overflow: hidden;
-        border: 1px solid var(--line, #dce6e2);
-        border-radius: 12px;
-        background: var(--surface, #fff);
-    }
-    #ficha-detalle .ficha-odontograma-3d-toolbar {
-        display: flex;
-        align-items: center;
-        gap: 9px;
-        flex-wrap: wrap;
-        padding: 10px;
-        border-bottom: 1px solid var(--line, #dce6e2);
-        background: var(--surface-soft, #edf3f1);
-    }
-    #ficha-detalle .ficha-odontograma-3d-toolbar label {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        color: var(--muted, #60736f);
-        font-size: 11px;
-        font-weight: 700;
-    }
-    #ficha-detalle .ficha-odontograma-3d-toolbar select {
-        min-height: 32px;
-        padding: 5px 26px 5px 8px;
-        border: 1px solid var(--line, #dce6e2);
-        border-radius: 7px;
-        background: var(--surface, #fff);
-        color: var(--ink, #1b2e2b);
-    }
-    #ficha-detalle .ficha-odontograma-3d-toolbar .btn { min-height: 32px; padding: 5px 10px; font-size: 11px; }
-    #ficha-detalle .ficha-odontograma-check { white-space: nowrap; }
-    #ficha-detalle .ficha-odontograma-3d-stage {
-        position: relative;
-        height: clamp(360px, 52vw, 560px);
-        overflow: hidden;
-        background: radial-gradient(circle at 50% 38%, #31465a 0, #192633 46%, #101820 100%);
-    }
-    #ficha-detalle .ficha-odontograma-3d-stage canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
-    #ficha-detalle .ficha-odontograma-3d-stage canvas:active { cursor: grabbing; }
-    #ficha-detalle .ficha-odontograma-3d-status {
-        position: absolute;
-        left: 12px;
-        bottom: 12px;
-        max-width: calc(100% - 24px);
-        padding: 7px 10px;
-        border-radius: 8px;
-        background: rgba(15, 23, 42, .78);
-        color: #e2e8f0;
-        font-size: 11px;
-        backdrop-filter: blur(6px);
-        pointer-events: none;
-    }
-    #ficha-detalle .ficha-odontograma-3d-detalle { min-height: 38px; padding: 10px 12px; color: var(--ink, #1b2e2b); }
-    #ficha-detalle .ficha-odontograma-3d:fullscreen { display: flex; flex-direction: column; padding: 14px; background: var(--surface, #fff); }
-    #ficha-detalle .ficha-odontograma-3d:fullscreen .ficha-odontograma-3d-stage { flex: 1; height: auto; min-height: 260px; }
-    @media (max-width: 720px) {
-        #ficha-detalle .ficha-odontograma-selector { display: flex; }
-        #ficha-detalle .ficha-odontograma-selector button { flex: 1; }
-        #ficha-detalle .ficha-odontograma-3d-toolbar { align-items: stretch; }
-        #ficha-detalle .ficha-odontograma-3d-toolbar label:not(.ficha-odontograma-check) { flex: 1 1 180px; justify-content: space-between; }
-        #ficha-detalle .ficha-odontograma-3d-stage { height: 390px; }
-    }
-</style>
-@endpush
 
 @push('scripts')
 @vite('resources/js/odontograma-ficha-3d.js')
