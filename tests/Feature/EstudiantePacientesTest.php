@@ -33,11 +33,13 @@ class EstudiantePacientesTest extends TestCase
         $other['admission']->paciente->update(['nombre' => 'Paciente ajeno']);
 
         $this->actingAs($case['student'])->get(route('estudiante.historias'))
+            ->assertViewIs('historias.index')
             ->assertViewHas('registros', fn ($records): bool => $records->getCollection()->modelKeys() === [$case['history']->id])
             ->assertSee('Mis Historias Clínicas')->assertSee('Mis Pacientes Admitidos')
             ->assertDontSee('Mis Pacientes Designados')
             ->assertSee('Pacientes derivados')->assertSee('Esterilización')->assertSee('data-estudiante-filtros', false)
             ->assertSee('Ver ficha')->assertSee(route('admisiones.show', $case['admission']->id), false)
+            ->assertDontSee('Nueva Historia')
             ->assertDontSee('Paciente ajeno');
     }
 
@@ -280,8 +282,9 @@ class EstudiantePacientesTest extends TestCase
     {
         $this->freezeTime();
         $case = $this->approvedProgress();
+        $case['realized']->update(['costo_cobrado' => 100]);
         $cash = $this->payment($case, ['recibo' => 765430, 'cancelado' => 100]);
-        $cash->detalles()->create(['tratamiento_realizado_id' => $case['realized']->id, 'concepto' => 'Tratamiento', 'monto' => 100]);
+        $cash->detalles()->create(['tratamiento_realizado_id' => $case['realized']->id, 'concepto' => 'Tratamiento', 'monto' => 100, 'pagado' => 100]);
 
         $this->actingAs($case['student'])->postJson(route('tratamientos-realizados.finalizar', $case['realized']->id))
             ->assertOk()->assertJsonPath('success', true);

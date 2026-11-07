@@ -9954,6 +9954,315 @@
         color: var(--muted);
     }
 
+    #modalSeguimientoHistoria .radiology-flow {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+        margin: 0 0 16px;
+        padding: 0;
+        list-style: none;
+    }
+
+    #modalSeguimientoHistoria .radiology-flow__step {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+        padding: 12px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius-sm);
+        background: var(--surface);
+        color: var(--muted);
+    }
+
+    #modalSeguimientoHistoria .radiology-flow__step > span {
+        display: grid;
+        width: 30px;
+        height: 30px;
+        place-items: center;
+        flex: 0 0 30px;
+        border: 1px solid var(--line);
+        border-radius: 50%;
+        background: var(--surface-soft);
+        font-size: 12px;
+        font-weight: 800;
+    }
+
+    #modalSeguimientoHistoria .radiology-flow__step strong,
+    #modalSeguimientoHistoria .radiology-flow__step small {
+        display: block;
+    }
+
+    #modalSeguimientoHistoria .radiology-flow__step strong {
+        color: var(--ink);
+        font-size: 12px;
+    }
+
+    #modalSeguimientoHistoria .radiology-flow__step small {
+        margin-top: 2px;
+        font-size: 11px;
+        line-height: 1.35;
+    }
+
+    #modalSeguimientoHistoria .radiology-flow__step.is-current {
+        border-color: color-mix(in srgb, var(--cyan) 60%, var(--line));
+        background: color-mix(in srgb, var(--cyan) 7%, var(--surface));
+    }
+
+    #modalSeguimientoHistoria .radiology-flow__step.is-current > span {
+        border-color: var(--cyan);
+        background: var(--cyan);
+        color: #fff;
+    }
+
+    #modalSeguimientoHistoria .radiology-flow__step.is-complete > span {
+        border-color: #16a34a;
+        background: #16a34a;
+        color: #fff;
+    }
+
+    #modalSeguimientoHistoria .radiology-request-form {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(180px, 240px) auto;
+        align-items: end;
+        gap: 12px;
+    }
+
+    #modalSeguimientoHistoria .radiology-request-form__study {
+        min-width: 0;
+    }
+
+    #modalSeguimientoHistoria .radiology-request-form .form-group,
+    #modalSeguimientoHistoria .radiology-correction-form .form-group,
+    #modalSeguimientoHistoria .radiology-authorize-form .form-group {
+        margin: 0;
+    }
+
+    #modalSeguimientoHistoria .radiology-request-form small,
+    #modalSeguimientoHistoria .radiology-help {
+        color: var(--muted);
+        font-size: 11px;
+        line-height: 1.45;
+    }
+
+    #modalSeguimientoHistoria .radiology-help {
+        margin: 10px 0 0;
+    }
+
+    #modalSeguimientoHistoria .radiology-request-list {
+        display: grid;
+        gap: 14px;
+    }
+
+    #modalSeguimientoHistoria .radiology-request-card {
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--surface);
+        box-shadow: 0 6px 18px color-mix(in srgb, var(--ink) 5%, transparent);
+    }
+
+    #modalSeguimientoHistoria .radiology-request-card__header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 16px;
+        border-bottom: 1px solid var(--line);
+    }
+
+    #modalSeguimientoHistoria .radiology-request-card__header > div {
+        min-width: 0;
+    }
+
+    #modalSeguimientoHistoria .radiology-request-card__eyebrow {
+        display: block;
+        margin-bottom: 3px;
+        color: var(--teal);
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+    }
+
+    #modalSeguimientoHistoria .radiology-request-card h4,
+    #modalSeguimientoHistoria .radiology-request-card p {
+        margin: 0;
+    }
+
+    #modalSeguimientoHistoria .radiology-request-card h4 {
+        overflow-wrap: anywhere;
+        color: var(--ink);
+        font-size: 15px;
+        line-height: 1.4;
+    }
+
+    #modalSeguimientoHistoria .radiology-request-card__header p {
+        margin-top: 5px;
+        color: var(--muted);
+        font-size: 11px;
+    }
+
+    #modalSeguimientoHistoria .radiology-review-note {
+        margin: 14px 16px 0;
+        padding: 12px 14px;
+        border: 1px solid var(--warning-border);
+        border-radius: var(--radius-sm);
+        background: var(--warning-bg);
+        color: var(--ink);
+    }
+
+    #modalSeguimientoHistoria .radiology-review-note strong {
+        display: block;
+        margin-bottom: 3px;
+        font-size: 11px;
+        text-transform: uppercase;
+    }
+
+    #modalSeguimientoHistoria .radiology-review-note p {
+        font-size: 12px;
+        line-height: 1.5;
+    }
+
+    #modalSeguimientoHistoria .radiology-payment-summary {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 1px;
+        margin: 14px 16px 0;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: var(--radius-sm);
+        background: var(--line);
+    }
+
+    #modalSeguimientoHistoria .radiology-payment-summary > div {
+        padding: 10px 12px;
+        background: var(--surface-soft);
+    }
+
+    #modalSeguimientoHistoria .radiology-payment-summary span,
+    #modalSeguimientoHistoria .radiology-payment-summary strong {
+        display: block;
+    }
+
+    #modalSeguimientoHistoria .radiology-payment-summary span {
+        color: var(--muted);
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+    }
+
+    #modalSeguimientoHistoria .radiology-payment-summary strong {
+        margin-top: 3px;
+        color: var(--ink);
+        font-size: 12px;
+    }
+
+    #modalSeguimientoHistoria .radiology-review-panel {
+        display: grid;
+        gap: 12px;
+        margin: 14px 16px;
+        padding: 14px;
+        border: 1px solid color-mix(in srgb, var(--cyan) 35%, var(--line));
+        border-radius: var(--radius-sm);
+        background: color-mix(in srgb, var(--cyan) 5%, var(--surface-soft));
+    }
+
+    #modalSeguimientoHistoria .radiology-review-panel__heading strong,
+    #modalSeguimientoHistoria .radiology-review-panel__heading small {
+        display: block;
+    }
+
+    #modalSeguimientoHistoria .radiology-review-panel__heading small {
+        margin-top: 3px;
+        color: var(--muted);
+    }
+
+    #modalSeguimientoHistoria .radiology-authorize-form {
+        display: grid;
+        grid-template-columns: minmax(180px, 260px) auto;
+        align-items: end;
+        gap: 10px;
+    }
+
+    #modalSeguimientoHistoria .radiology-secondary-decisions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    #modalSeguimientoHistoria .radiology-secondary-decisions form {
+        display: grid;
+        gap: 8px;
+        padding: 12px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius-sm);
+        background: var(--surface);
+    }
+
+    #modalSeguimientoHistoria .radiology-secondary-decisions label {
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+    #modalSeguimientoHistoria .radiology-secondary-decisions textarea {
+        min-height: 66px;
+        resize: vertical;
+    }
+
+    #modalSeguimientoHistoria .radiology-correction-form {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: end;
+        gap: 10px;
+        margin: 14px 16px;
+        padding: 14px;
+        border: 1px solid var(--warning-border);
+        border-radius: var(--radius-sm);
+        background: var(--warning-bg);
+    }
+
+    #modalSeguimientoHistoria .radiology-request-card__footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        min-height: 44px;
+        padding: 10px 16px;
+        border-top: 1px solid var(--line);
+        background: var(--surface-soft);
+    }
+
+    #modalSeguimientoHistoria .radiology-stage-message {
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 650;
+    }
+
+    #modalSeguimientoHistoria .radiology-stage-message.is-ready {
+        color: #15803d;
+    }
+
+    #modalSeguimientoHistoria .radiology-empty {
+        padding: 34px 20px;
+        border: 1px dashed var(--line);
+        border-radius: var(--radius);
+        background: var(--surface);
+        text-align: center;
+    }
+
+    #modalSeguimientoHistoria .radiology-empty strong {
+        display: block;
+        margin-bottom: 4px;
+        color: var(--ink);
+    }
+
+    #modalSeguimientoHistoria .radiology-empty p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 12px;
+    }
+
     @media (max-width: 720px) {
         #modalSeguimientoHistoria .seguimiento-modal {
             max-width: 100%;
@@ -9970,6 +10279,33 @@
 
         #modalSeguimientoHistoria .seguimiento-details__body {
             padding: 12px;
+        }
+
+        #modalSeguimientoHistoria .radiology-flow,
+        #modalSeguimientoHistoria .radiology-secondary-decisions {
+            grid-template-columns: 1fr;
+        }
+
+        #modalSeguimientoHistoria .radiology-request-form,
+        #modalSeguimientoHistoria .radiology-authorize-form,
+        #modalSeguimientoHistoria .radiology-correction-form {
+            grid-template-columns: 1fr;
+        }
+
+        #modalSeguimientoHistoria .radiology-request-form__action .btn,
+        #modalSeguimientoHistoria .radiology-authorize-form .btn,
+        #modalSeguimientoHistoria .radiology-correction-form .btn {
+            width: 100%;
+        }
+
+        #modalSeguimientoHistoria .radiology-payment-summary {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        #modalSeguimientoHistoria .radiology-request-card__header,
+        #modalSeguimientoHistoria .radiology-request-card__footer {
+            align-items: stretch;
+            flex-direction: column;
         }
     }
 
@@ -11072,6 +11408,91 @@
     #tbodyAtenciones .actions form { margin: 0; }
     @media (max-width: 900px) { .revision-cards { grid-template-columns: 1fr; } }
     @media (max-width: 640px) { .revision-catedra-intro { align-items: flex-start; flex-direction: column; padding: 18px; } }
+
+    .attention-hero { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: 18px; padding: 24px; border: 1px solid var(--line); border-radius: 20px; background: linear-gradient(135deg, var(--surface), var(--surface-soft)); box-shadow: var(--glass-shadow); }
+    .attention-hero__main { display: flex; align-items: center; gap: 18px; min-width: 0; }
+    .attention-hero__icon { display: grid; width: 54px; height: 54px; flex: 0 0 54px; place-items: center; border-radius: 17px; background: var(--teal); color: white; }
+    .attention-hero__icon svg { width: 26px; height: 26px; }
+    .attention-hero__eyebrow, .attention-progress__eyebrow { color: var(--teal); font-size: .72rem; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; }
+    .attention-hero h1 { margin: 4px 0 6px; color: var(--ink); font-size: clamp(1.35rem, 2.2vw, 1.85rem); }
+    .attention-hero p { max-width: 760px; margin: 0; color: var(--muted); line-height: 1.55; }
+    .attention-hero__aside { display: grid; min-width: 154px; padding: 15px 18px; gap: 2px; border: 1px solid var(--line); border-radius: 15px; background: var(--surface); text-align: right; }
+    .attention-hero__aside strong { color: var(--teal-dark); font-size: 1.65rem; line-height: 1; }
+    .attention-hero__aside span { color: var(--muted); font-size: .75rem; }
+    .attention-cell-label, .attention-cell-note { display: block; color: var(--muted); font-size: .7rem; }
+    .attention-cell-label { margin-bottom: 3px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+    .attention-cell-note { margin-top: 6px; line-height: 1.35; }
+    .attention-text-pending { color: var(--warning); font-weight: 700; }
+    .attention-row-actions { align-items: flex-start; }
+    .attention-reject-action { position: relative; }
+    .attention-reject-action > summary { list-style: none; }
+    .attention-reject-action > summary::-webkit-details-marker { display: none; }
+    .attention-reject-action > form { position: absolute; z-index: 12; right: 0; width: min(330px, 80vw); margin-top: 8px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: var(--glass-shadow); }
+
+    .attention-progress { display: grid; gap: 18px; padding: 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+    .attention-progress__header { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; }
+    .attention-progress__header h3 { margin: 4px 0; color: var(--ink); font-size: 1.05rem; }
+    .attention-progress__header p { margin: 5px 0 0; color: var(--muted); white-space: pre-wrap; }
+    .attention-progress__counts { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+    .attention-progress__counts span { padding: 7px 10px; border-radius: 10px; background: var(--surface-soft); color: var(--muted); font-size: .75rem; white-space: nowrap; }
+    .attention-progress__counts .is-pending { background: var(--warning-bg); color: var(--warning); }
+    .attention-progress__counts .is-complete { background: var(--success-bg); color: var(--success); }
+    .attention-progress__steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .attention-progress__step { display: flex; align-items: center; gap: 9px; min-width: 0; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-soft); }
+    .attention-progress__step > span { display: grid; width: 28px; height: 28px; flex: 0 0 28px; place-items: center; border-radius: 50%; background: var(--warning-bg); color: var(--warning); font-size: .75rem; font-weight: 800; }
+    .attention-progress__step.is-complete > span { background: var(--success-bg); color: var(--success); }
+    .attention-progress__step div { display: grid; min-width: 0; gap: 2px; }
+    .attention-progress__step strong { color: var(--ink); font-size: .78rem; }
+    .attention-progress__step small { overflow: hidden; color: var(--muted); font-size: .68rem; text-overflow: ellipsis; white-space: nowrap; }
+    .attention-payment-notice { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 15px 16px; border: 1px solid var(--warning); border-radius: 13px; background: var(--warning-bg); }
+    .attention-payment-notice > div { display: grid; gap: 3px; }
+    .attention-payment-notice > div strong { color: var(--ink); }
+    .attention-payment-notice > div span { color: var(--muted); font-size: .82rem; }
+    .attention-payment-notice dl { display: flex; gap: 8px; margin: 0; }
+    .attention-payment-notice dl div { min-width: 82px; padding: 7px 9px; border-radius: 9px; background: var(--surface); }
+    .attention-payment-notice dt { color: var(--muted); font-size: .65rem; text-transform: uppercase; }
+    .attention-payment-notice dd { margin: 2px 0 0; color: var(--ink); font-size: .78rem; font-weight: 800; }
+    .attention-progress__composer { display: grid; grid-template-columns: minmax(190px, .7fr) minmax(300px, 1.3fr); gap: 20px; padding: 17px; border: 1px solid var(--info); border-radius: 14px; background: var(--info-bg); }
+    .attention-progress__composer-copy h4 { margin: 5px 0; color: var(--ink); }
+    .attention-progress__composer-copy p { margin: 0; color: var(--muted); font-size: .8rem; line-height: 1.45; }
+    .attention-progress__composer form { margin: 0; }
+    .attention-progress__timeline { position: relative; display: grid; gap: 12px; }
+    .attention-progress__entry { position: relative; display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 10px; }
+    .attention-progress__entry:not(:last-child)::before { position: absolute; top: 18px; bottom: -22px; left: 7px; width: 2px; background: var(--line); content: ''; }
+    .attention-progress__marker { z-index: 1; width: 16px; height: 16px; margin-top: 15px; border: 4px solid var(--surface); border-radius: 50%; background: var(--warning); box-shadow: 0 0 0 1px var(--line); }
+    .attention-progress__entry.is-approved .attention-progress__marker { background: var(--success); }
+    .attention-progress__entry-body { min-width: 0; padding: 14px 15px; border: 1px solid var(--line); border-radius: 13px; background: var(--surface-soft); }
+    .attention-progress__entry-body > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .attention-progress__entry-body > header > div { display: flex; align-items: baseline; gap: 8px; }
+    .attention-progress__entry-body time, .attention-progress__meta { color: var(--muted); font-size: .72rem; }
+    .attention-progress__description { margin: 12px 0; color: var(--ink); line-height: 1.55; overflow-wrap: anywhere; white-space: pre-wrap; }
+    .attention-progress__meta { margin: 8px 0 0; }
+    .attention-progress__observation { margin-top: 11px; padding: 10px 12px; border-left: 3px solid var(--info); border-radius: 0 9px 9px 0; background: var(--info-bg); }
+    .attention-progress__observation strong { color: var(--ink); font-size: .75rem; }
+    .attention-progress__observation p { margin: 3px 0 0; color: var(--muted); }
+    .attention-progress__review { display: grid; grid-template-columns: minmax(220px, 1fr) auto; align-items: end; gap: 10px; margin-top: 13px; padding-top: 13px; border-top: 1px dashed var(--line); }
+    .attention-progress__review .form-group { margin: 0; }
+    .attention-progress__empty { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 24px; border: 1px dashed var(--line); border-radius: 12px; color: var(--muted); text-align: left; }
+    .attention-progress__empty svg { width: 24px; height: 24px; }
+    .attention-progress__empty p { margin: 3px 0 0; font-size: .8rem; }
+    #modalSeguimientoHistoria .attention-progress { padding: 14px; }
+
+    @media (max-width: 900px) {
+        .attention-progress__steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .attention-progress__composer { grid-template-columns: 1fr; }
+        .attention-payment-notice { align-items: flex-start; flex-direction: column; }
+    }
+    @media (max-width: 640px) {
+        .attention-hero, .attention-progress__header { align-items: flex-start; flex-direction: column; }
+        .attention-hero { padding: 18px; }
+        .attention-hero__main { align-items: flex-start; }
+        .attention-hero__aside { width: 100%; text-align: left; }
+        .attention-progress__steps { grid-template-columns: 1fr; }
+        .attention-progress__counts { justify-content: flex-start; }
+        .attention-payment-notice dl { width: 100%; flex-wrap: wrap; }
+        .attention-progress__review { grid-template-columns: 1fr; }
+        .attention-reject-action > form { position: static; width: 100%; }
+    }
 
         /* ============================================================
            Paginación de tablas

@@ -39,7 +39,7 @@ class HistoriaController extends Controller
 
     private const ESTADOS_CERRADOS = ['cerrada', 'finalizada', 'culminada', 'completada', 'cancelada', 'completado', 'culminado', 'cancelado'];
 
-    private const SECCIONES_SEGUIMIENTO = ['tratamientos', 'recibos', 'solicitudes', 'controles', 'archivos'];
+    private const SECCIONES_SEGUIMIENTO = ['tratamientos', 'radiologia', 'recibos', 'solicitudes', 'controles', 'archivos'];
 
     protected string $modelClass = HistoriaClinica::class;
 
@@ -60,7 +60,11 @@ class HistoriaController extends Controller
             'clinica:id,especialidad,modulo',
             'estudiante:id,nombre_completo',
             'docente:id,nombre_completo',
-        ])->withCount('tratamientosRealizados')->orderByDesc('id');
+        ])->withCount([
+            'tratamientosRealizados',
+            'solicitudesRadiologicas as solicitudes_radiologicas_pendientes_count' => fn (Builder $query) => $query
+                ->whereIn('estado', [SolicitudRadiologica::PENDIENTE, SolicitudRadiologica::OBSERVADA]),
+        ])->orderByDesc('id');
     }
 
     public function show(Request $request, int $historia): View|JsonResponse
@@ -80,7 +84,13 @@ class HistoriaController extends Controller
             && (AccesoClinico::esAdministrador($usuario)
                 || (AccesoClinico::supervisaHistoria($usuario, $registro)
                     && Especialidad::query()->where('usuario_id', $usuario->id)->where('clinica_id', $registro->clinica_id)->where('habilitado', true)->exists()));
-        $solicitudesRadiologicas = ($puedeAutorizarTratamientos || $usuario->canAny(['radiologias.ver', 'radiologias.gestionar']))
+        $puedeSolicitarRadiologia = $registro->autorizado && ! $cerrada
+            && ((AccesoClinico::esEstudiante($usuario) && (int) $registro->estudiante_id === (int) $usuario->id)
+                || ($usuario->hasRole('docente') && (int) $registro->docente_id === (int) $usuario->id));
+        $puedeRevisarRadiologia = ! $cerrada && AccesoClinico::supervisaHistoria($usuario, $registro);
+        $puedeVerSeccionRadiologia = $puedeSolicitarRadiologia || $puedeRevisarRadiologia
+            || $usuario->canAny(['radiologias.ver', 'radiologias.gestionar']);
+        $solicitudesRadiologicas = $puedeVerSeccionRadiologia
             ? AccesoClinico::solicitudesRadiologicas(SolicitudRadiologica::query(), $usuario)
                 ->where('historia_clinica_id', $registro->id)
                 ->with([
@@ -101,12 +111,6 @@ class HistoriaController extends Controller
                 ->orderByDesc('id')
                 ->get()
             : collect();
-        $puedeSolicitarRadiologia = $registro->autorizado && ! $cerrada
-            && $usuario->canAny(['radiologias.crear', 'radiologias.gestionar'])
-            && ((AccesoClinico::esEstudiante($usuario) && (int) $registro->estudiante_id === (int) $usuario->id)
-                || ($usuario->hasRole('docente') && (int) $registro->docente_id === (int) $usuario->id));
-        $puedeRevisarRadiologia = ! $cerrada && $usuario->canAny(['radiologias.revisar', 'radiologias.gestionar'])
-            && AccesoClinico::supervisaHistoria($usuario, $registro);
         $solicitudes = ($puedeAutorizarTratamientos || $usuario->canAny(['solicitudes-insumos.ver', 'solicitudes-insumos.gestionar', 'insumos.gestionar']))
             ? AccesoClinico::solicitudes(InsumoSolicitado::query(), $usuario)
                 ->where(function (Builder $query) use ($registro, $tratamientoIds): void {
@@ -146,6 +150,7 @@ class HistoriaController extends Controller
             'estudiosRadiologicos',
             'puedeSolicitarRadiologia',
             'puedeRevisarRadiologia',
+            'puedeVerSeccionRadiologia',
         ));
     }
 
@@ -156,16 +161,20 @@ class HistoriaController extends Controller
 
         $usuario = $request->user();
         $registro = $this->buildIndexQuery($request)->findOrFail($historia);
-        $this->autorizarSeccionSeguimiento($usuario, $seccion);
+        $this->autorizarSeccionSeguimiento($usuario, $seccion, $registro);
 
         $cerrada = in_array($registro->estado, self::ESTADOS_CERRADOS, true) || $registro->fecha_fin !== null;
         $datos = ['registro' => $registro, 'cerrada' => $cerrada];
         if ($seccion === 'tratamientos') {
             $registro->load([
-                'tratamientosRealizados' => fn (HasMany $query) => $query->withExists([
-                    'cajaDetalles as tiene_pago' => fn (Builder $detalle) => $detalle->where('monto', '>', 0)
-                        ->whereHas('caja', fn (Builder $caja) => $caja->where('habilitada', true)->where('cancelado', '>', 0)->whereNotNull('recibo')->where('recibo', '!=', '')),
-                ]),
+                'tratamientosRealizados' => fn (HasMany $query) => $query
+                    ->withSum([
+                        'cajas as pago_directo_acumulado' => fn (Builder $caja) => $caja->where('habilitada', true),
+                    ], 'cancelado')
+                    ->withSum([
+                        'cajaDetalles as pago_consolidado_acumulado' => fn (Builder $detalle) => $detalle
+                            ->whereHas('caja', fn (Builder $caja) => $caja->where('habilitada', true)),
+                    ], 'pagado'),
                 'tratamientosRealizados.tratamiento',
                 'tratamientosRealizados.autorizador',
                 'tratamientosRealizados.sesionesAtencion.autorizador',
@@ -180,6 +189,25 @@ class HistoriaController extends Controller
             $datos['puedeAutorizarAvances'] = ! $cerrada
                 && $usuario->canAny(['historias.autorizar', 'historias.gestionar'])
                 && AccesoClinico::supervisaHistoria($usuario, $registro);
+        } elseif ($seccion === 'radiologia') {
+            $datos['solicitudesRadiologicas'] = AccesoClinico::solicitudesRadiologicas(
+                SolicitudRadiologica::query(),
+                $usuario,
+            )->where('historia_clinica_id', $registro->id)
+                ->with([
+                    'solicitante',
+                    'revisor',
+                    'recibos' => fn (HasMany $recibos) => $recibos->where('habilitada', true),
+                    'cajaDetalles.caja',
+                    'estudio' => fn (HasOne $estudio) => $estudio->withCount('archivos'),
+                ])
+                ->orderByDesc('id')
+                ->get();
+            $datos['esEstudiante'] = AccesoClinico::esEstudiante($usuario);
+            $datos['puedeSolicitarRadiologia'] = $registro->autorizado && ! $cerrada
+                && (($datos['esEstudiante'] && (int) $registro->estudiante_id === (int) $usuario->id)
+                    || ($usuario->hasRole('docente') && (int) $registro->docente_id === (int) $usuario->id));
+            $datos['puedeRevisarRadiologia'] = ! $cerrada && AccesoClinico::supervisaHistoria($usuario, $registro);
         } elseif ($seccion === 'archivos') {
             $registro->load(['archivos' => fn (HasMany $query) => $query->orderByDesc('id')]);
             $datos['puedeEditarArchivos'] = $usuario->canAny(['historias.editar', 'historias.gestionar']) && ! $cerrada;
@@ -218,6 +246,7 @@ class HistoriaController extends Controller
 
         $titulos = [
             'tratamientos' => 'Tratamientos',
+            'radiologia' => 'Estudios radiológicos',
             'recibos' => 'Recibos de Caja',
             'solicitudes' => 'Solicitudes de insumos',
             'controles' => 'Controles de esterilizacion',
@@ -234,9 +263,20 @@ class HistoriaController extends Controller
         ]);
     }
 
-    private function autorizarSeccionSeguimiento(Usuario $usuario, string $seccion): void
+    private function autorizarSeccionSeguimiento(Usuario $usuario, string $seccion, HistoriaClinica $registro): void
     {
         if (in_array($seccion, ['tratamientos', 'archivos'], true) || ($seccion === 'recibos' && AccesoClinico::esEstudiante($usuario))) {
+            return;
+        }
+
+        if ($seccion === 'radiologia') {
+            abort_unless(
+                AccesoClinico::esEstudiante($usuario)
+                    || AccesoClinico::supervisaHistoria($usuario, $registro)
+                    || $usuario->canAny(['radiologias.ver', 'radiologias.gestionar']),
+                403,
+            );
+
             return;
         }
 
@@ -282,7 +322,7 @@ class HistoriaController extends Controller
     {
         return [
             'clinicas' => Clinica::orderBy('especialidad')->get(['id', 'especialidad', 'modulo']),
-        ];
+        ] + $this->contextoListado($request->user());
     }
 
     protected function extraDatosData($model): array
@@ -704,11 +744,17 @@ class HistoriaController extends Controller
     {
         $registro = HistoriaClinica::query()->where('estudiante_id', $request->user()->id)
             ->with(['paciente', 'admision', 'clinica', 'docente', 'remision', 'archivos',
-                'tratamientosRealizados' => fn (HasMany $query) => $query->withExists([
-                    'cajaDetalles as tiene_pago' => fn (Builder $detalle) => $detalle->where('monto', '>', 0)
-                        ->whereHas('caja', fn (Builder $caja) => $caja->where('habilitada', true)->where('cancelado', '>', 0)->whereNotNull('recibo')->where('recibo', '!=', '')),
-                ]),
-                'tratamientosRealizados.tratamiento', 'tratamientosRealizados.sesionesAtencion'])
+                'tratamientosRealizados' => fn (HasMany $query) => $query
+                    ->withSum([
+                        'cajas as pago_directo_acumulado' => fn (Builder $caja) => $caja->where('habilitada', true),
+                    ], 'cancelado')
+                    ->withSum([
+                        'cajaDetalles as pago_consolidado_acumulado' => fn (Builder $detalle) => $detalle
+                            ->whereHas('caja', fn (Builder $caja) => $caja->where('habilitada', true)),
+                    ], 'pagado'),
+                'tratamientosRealizados.tratamiento',
+                'tratamientosRealizados.sesionesAtencion.autorizador',
+            ])
             ->findOrFail($historia);
         $tratamientoIds = $registro->tratamientosRealizados->modelKeys();
         $cerrada = in_array($registro->estado, self::ESTADOS_CERRADOS, true) || $registro->fecha_fin !== null;
@@ -726,13 +772,11 @@ class HistoriaController extends Controller
                     ->where(fn (Builder $query) => $query->where('historia_clinica_id', $registro->id)->orWhereIn('tratamiento_realizado_id', $tratamientoIds))
                     ->with(['detalles.insumo', 'detalles.consumos', 'tratamientoRealizado.tratamiento', 'tratamiento'])->orderByDesc('id')->get()
                 : collect(),
-            'solicitudesRadiologicas' => $request->user()->canAny(['radiologias.ver', 'radiologias.crear', 'radiologias.gestionar'])
-                ? SolicitudRadiologica::query()
-                    ->where('historia_clinica_id', $registro->id)
-                    ->with(['estudio', 'cajaDetalles.caja', 'recibos' => fn (HasMany $query) => $query->where('habilitada', true)])
-                    ->orderByDesc('id')
-                    ->get()
-                : collect(),
+            'solicitudesRadiologicas' => SolicitudRadiologica::query()
+                ->where('historia_clinica_id', $registro->id)
+                ->with(['estudio', 'cajaDetalles.caja', 'recibos' => fn (HasMany $query) => $query->where('habilitada', true)])
+                ->orderByDesc('id')
+                ->get(),
             'pagos' => Caja::where('habilitada', true)->where(function (Builder $query) use ($tratamientoIds, $registro): void {
                 $query->whereIn('tratamiento_realizado_id', $tratamientoIds)
                     ->orWhereIn('solicitud_radiologica_id', SolicitudRadiologica::query()->where('historia_clinica_id', $registro->id)->select('id'))
@@ -763,12 +807,29 @@ class HistoriaController extends Controller
             'docente_id', 'estudiante_id', 'estado', 'autorizado', 'fecha_inicio', 'fecha_fin', 'created_at'])
             ->where('estudiante_id', $request->user()->id)
             ->with(['paciente', 'clinica', 'docente', 'admision:id,motivo_consulta', 'remision:id,fecha_asignacion'])
-            ->withCount(['archivos', 'tratamientosRealizados']);
+            ->withCount([
+                'archivos',
+                'tratamientosRealizados',
+                'solicitudesRadiologicas as solicitudes_radiologicas_pendientes_count' => fn (Builder $builder) => $builder
+                    ->whereIn('estado', [SolicitudRadiologica::PENDIENTE, SolicitudRadiologica::OBSERVADA]),
+            ]);
 
-        return $this->respuestaListadoEstudiante($request, 'historias.estudiante', $this->datosListadoEstudiante($request, $query) + [
+        $datos = $this->datosListadoEstudiante($request, $query) + [
             'titulo' => 'Mis Historias Clínicas',
             'estadosCerrados' => self::ESTADOS_CERRADOS,
-        ]);
+        ] + $this->contextoListado($request->user());
+        $datos['items'] = $datos['registros'];
+
+        return $this->respuestaListadoEstudiante($request, 'historias.index', $datos);
+    }
+
+    /** @return array{esPortalEstudiante: bool, esDocente: bool} */
+    private function contextoListado(Usuario $usuario): array
+    {
+        return [
+            'esPortalEstudiante' => AccesoClinico::esEstudiante($usuario),
+            'esDocente' => $usuario->hasRole('docente'),
+        ];
     }
 
     public function indexApi(Request $request): JsonResponse

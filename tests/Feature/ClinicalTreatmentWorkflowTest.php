@@ -27,7 +27,7 @@ class ClinicalTreatmentWorkflowTest extends TestCase
         $this->assertSame(0, $proposal->sesionesAtencion()->count());
 
         $cash = Caja::create(['tratamiento_id' => $case['treatment']->id, 'clinica_id' => $case['clinic']->id, 'usuario_id' => $case['teacher']->id, 'recibo' => 987654, 'cancelado' => 100, 'costo_total' => 100, 'habilitada' => true, 'monto' => 100, 'ci' => 0, 'descripcion' => '', 'tipo' => '', 'tipo_pago' => 'efectivo', 'paciente_nombre_completo' => 'Paciente', 'grado' => '']);
-        $cash->detalles()->create(['tratamiento_realizado_id' => $proposal->id, 'concepto' => 'Tratamiento', 'monto' => 100]);
+        $cash->detalles()->create(['tratamiento_realizado_id' => $proposal->id, 'concepto' => 'Tratamiento', 'monto' => 100, 'pagado' => 100]);
         $this->post(route('sesiones-atencion.store', $proposal->id), ['fecha' => today()->toDateString(), 'descripcion' => 'Avance'])->assertRedirect();
 
         $session = $proposal->sesionesAtencion()->firstOrFail();

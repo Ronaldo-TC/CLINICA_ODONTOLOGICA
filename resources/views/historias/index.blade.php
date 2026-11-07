@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Historias Clínicas')
+@section('title', $esPortalEstudiante ? 'Mis Historias Clínicas' : ($esDocente ? 'Historias de mis estudiantes' : 'Historias Clínicas'))
 
 @section('content')
 <div class="student-patients-page">
@@ -8,31 +8,45 @@
         <div class="student-patients-hero__main">
             <span class="student-patients-hero__icon" aria-hidden="true"><x-icono nombre="historia" /></span>
             <div>
-                <span class="student-patients-hero__eyebrow">Gestión clínica</span>
-                <h1>Historias Clínicas</h1>
-                <p>Consulta cada expediente y accede a las herramientas de seguimiento habilitadas para tu rol.</p>
+                <span class="student-patients-hero__eyebrow">{{ $esPortalEstudiante ? 'Portal estudiantil' : 'Gestión clínica' }}</span>
+                <h1>{{ $esPortalEstudiante ? 'Mis Historias Clínicas' : ($esDocente ? 'Historias de mis estudiantes' : 'Historias Clínicas') }}</h1>
+                <p>
+                    @if($esPortalEstudiante)
+                        Consulta tus historias asignadas y gestiona la atención clínica de cada paciente.
+                    @elseif($esDocente)
+                        Revisa y acompaña las historias clínicas de los estudiantes que tienes asignados.
+                    @else
+                        Consulta cada expediente y accede a las herramientas de seguimiento habilitadas para tu rol.
+                    @endif
+                </p>
             </div>
         </div>
         <div class="student-patients-hero__aside">
             <div class="student-patients-total" aria-label="Total de historias clínicas">
                 <strong id="crud-total-label">{{ $registros->total() }}</strong>
-                <span>historias registradas</span>
+                <span>{{ $esPortalEstudiante ? 'historias asignadas' : ($esDocente ? 'historias supervisadas' : 'historias registradas') }}</span>
             </div>
-            <x-boton-reporte ruta="historias.reporte" />
-            @can('historias.crear')
-                <button type="button" class="btn btn-primary" id="btnNuevaHistoria">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                        stroke-linecap="round" stroke-linejoin="round">
-                        <line x1="12" y1="5" x2="12" y2="19" />
-                        <line x1="5" y1="12" x2="19" y2="12" />
-                    </svg>
-                    Nueva Historia
-                </button>
-            @endcan
+            @if($esPortalEstudiante)
+                <a class="btn btn-secondary" href="{{ route('estudiante.derivados') }}">
+                    <x-icono nombre="asignar" /> Pacientes derivados
+                </a>
+            @else
+                <x-boton-reporte ruta="historias.reporte" />
+                @can('historias.crear')
+                    <button type="button" class="btn btn-primary" id="btnNuevaHistoria">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                            stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="12" y1="5" x2="12" y2="19" />
+                            <line x1="5" y1="12" x2="19" y2="12" />
+                        </svg>
+                        Nueva Historia
+                    </button>
+                @endcan
+            @endif
         </div>
     </section>
 
-    <div class="student-patient-filters student-patient-filters--management">
+    <div class="student-patient-filters student-patient-filters--management" @if($esPortalEstudiante) data-estudiante-filtros @endif>
         <div class="form-group">
             <label for="filtro-buscar">Buscar</label>
             <div class="student-patient-search">
@@ -41,7 +55,7 @@
                     <path d="m21 21-4.35-4.35" />
                 </svg>
                 <input type="text" id="filtro-buscar" class="form-control"
-                    placeholder="Paciente, CI o archivo..." autocomplete="off">
+                    value="{{ request('buscar') }}" placeholder="Paciente, CI o archivo..." autocomplete="off">
             </div>
         </div>
 
@@ -50,7 +64,7 @@
             <select id="filtro-clinica" class="form-control">
                 <option value="">Todas las clínicas</option>
                 @foreach ($clinicas as $c)
-                    <option value="{{ $c->id }}">{{ $c->especialidad }}</option>
+                    <option value="{{ $c->id }}" @selected(request('clinica_id') == $c->id)>{{ $c->especialidad }}</option>
                 @endforeach
             </select>
         </div>
@@ -78,37 +92,43 @@
         </span>
     </div>
 
-    <div class="student-patient-table student-patient-table--management">
-        <div class="table-wrap">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Paciente y ficha</th>
-                        <th>Asignación clínica</th>
-                        <th>Estado y actividad</th>
-                        <th>Seguimiento</th>
-                        <th>Administración</th>
-                    </tr>
-                </thead>
-                <tbody id="tbodyHistorias">
-                    @include('historias.partials.filas')
-                </tbody>
-            </table>
+    <div data-estudiante-tabla>
+        @fragment('tabla-estudiante')
+        <div class="student-patient-table student-patient-table--management">
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Paciente y ficha</th>
+                            <th>{{ $esPortalEstudiante ? 'Atención clínica' : 'Asignación clínica' }}</th>
+                            <th>Estado y actividad</th>
+                            <th>Seguimiento</th>
+                            <th>{{ $esPortalEstudiante ? 'Acceso' : 'Administración' }}</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbodyHistorias">
+                        @include('historias.partials.filas')
+                    </tbody>
+                </table>
+            </div>
         </div>
-    </div>
 
-    <div class="student-patient-pagination" id="paginacionWrap">{{ $registros->links() }}</div>
+        <div class="student-patient-pagination" id="paginacionWrap">{{ $registros->links() }}</div>
+        @endfragment
+    </div>
 </div>
 
-@include('historias.partials.modal')
+{{-- Modales --}}
+@unless($esPortalEstudiante)
+    @include('historias.partials.modal')
+@endunless
 @include('historias.partials.modal-seguimiento')
+
 @if(auth()->user()->hasAnyRole(['estudiante', 'interno']))
     @canany(['solicitudes-insumos.crear', 'solicitudes-insumos.gestionar', 'insumos.gestionar'])
         @include('solicitudes-insumos.partials.modal-designado')
     @endcanany
 @endif
-
-
 @endsection
 
 @push('scripts')
@@ -280,7 +300,6 @@
                     break;
             }
         });
-
 
         async function abrirEdicion(id) {
             setStatus('loading', 'Cargando datos...');

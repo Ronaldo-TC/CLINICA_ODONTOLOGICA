@@ -166,66 +166,14 @@
                                     @endcanany
                                 @endif
 
-                                @if($esEstudiante && in_array($tratamiento->estado, ['autorizado', 'en_proceso'], true) && ! $tratamiento->tiene_pago)
-                                    <div class="alert alert-warning">Debe existir un pago v&aacute;lido en Caja antes de registrar avances.</div>
-                                @endif
-
-                                @if($esEstudiante && ! $cerrada && $tratamiento->tiene_pago && in_array($tratamiento->estado, ['autorizado', 'en_proceso'], true))
-                                    @canany(['historias.editar', 'historias.gestionar'])
-                                        <div class="seguimiento-form-panel">
-                                            <h4>Registrar avance</h4>
-                                            <form action="{{ route('sesiones-atencion.store', $tratamiento->id) }}" method="POST" class="form-grid" data-seguimiento-form>
-                                                @csrf
-                                                <div class="form-group">
-                                                    <label for="seguimiento-fecha-{{ $tratamiento->id }}">Fecha de atenci&oacute;n</label>
-                                                    <input id="seguimiento-fecha-{{ $tratamiento->id }}" name="fecha" type="date" class="form-control" value="{{ today()->toDateString() }}" max="{{ today()->toDateString() }}" required>
-                                                </div>
-                                                <div class="form-group">
-                                                    <label for="seguimiento-avance-{{ $tratamiento->id }}">Avance realizado</label>
-                                                    <textarea id="seguimiento-avance-{{ $tratamiento->id }}" name="descripcion" class="form-control" maxlength="5000" required></textarea>
-                                                </div>
-                                                <div><button type="submit" class="btn btn-primary">Registrar avance</button></div>
-                                            </form>
-                                        </div>
-                                    @endcanany
-                                @endif
-
-                                <div class="seguimiento-subtable">
-                                    <table>
-                                        <thead><tr><th>Avance</th><th>Fecha</th><th>Descripci&oacute;n</th><th>Estado</th><th>Acciones</th></tr></thead>
-                                        <tbody>
-                                            @forelse($tratamiento->sesionesAtencion as $sesion)
-                                                <tr>
-                                                    <td>#{{ $sesion->id }}</td>
-                                                    <td>{{ $sesion->fecha?->format('d/m/Y') }}</td>
-                                                    <td>
-                                                        {{ $sesion->descripcion }}
-                                                        @if($sesion->observacion_docente)<span class="seguimiento-table__secondary">Observaci&oacute;n docente: {{ $sesion->observacion_docente }}</span>@endif
-                                                    </td>
-                                                    <td><span class="badge {{ $sesion->autorizado ? 'badge-success' : 'badge-warning' }}">{{ $sesion->autorizado ? 'Autorizado' : 'Pendiente' }}</span></td>
-                                                    <td>
-                                                        <div class="seguimiento-actions">
-                                                            @if(! $sesion->autorizado && $puedeAutorizarAvances)
-                                                                <form action="{{ route('sesiones-atencion.autorizar', $sesion->id) }}" method="POST" data-seguimiento-form>
-                                                                    @csrf
-                                                                    <input name="observacion_docente" class="form-control" maxlength="2000" placeholder="Observaci&oacute;n opcional">
-                                                                    <button type="submit" class="btn btn-sm btn-primary">Autorizar avance</button>
-                                                                </form>
-                                                            @endif
-                                                            @if($esEstudiante && ! $cerrada && $sesion->autorizado && in_array($tratamiento->estado, ['autorizado', 'en_proceso'], true))
-                                                                @canany(['solicitudes-insumos.crear', 'solicitudes-insumos.gestionar', 'insumos.gestionar'])
-                                                                    <button type="button" class="btn btn-sm btn-primary" data-solicitar-designado data-historia="{{ $registro->id }}" data-tratamiento="{{ $tratamiento->tratamiento_id }}">Solicitar insumos</button>
-                                                                @endcanany
-                                                            @endif
-                                                        </div>
-                                                    </td>
-                                                </tr>
-                                            @empty
-                                                <tr><td colspan="5" class="seguimiento-empty-cell">Todav&iacute;a no se registraron avances.</td></tr>
-                                            @endforelse
-                                        </tbody>
-                                    </table>
-                                </div>
+                                @include('tratamientos-realizados.partials.avances', [
+                                    'registro' => $tratamiento,
+                                    'historiaAtencion' => $registro,
+                                    'cerrada' => $cerrada,
+                                    'esEstudiante' => $esEstudiante,
+                                    'puedeAutorizarAvances' => $puedeAutorizarAvances,
+                                    'modoSolicitudInsumos' => 'designado',
+                                ])
                             </div>
                         </details>
                     </td>

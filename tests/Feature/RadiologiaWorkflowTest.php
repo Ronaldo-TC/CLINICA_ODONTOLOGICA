@@ -21,9 +21,13 @@ class RadiologiaWorkflowTest extends TestCase
     public function test_student_request_requires_teacher_approval_and_can_be_corrected_after_observation(): void
     {
         $case = $this->clinicalCase();
-        $this->permitir($case['student'], 'radiologias.crear');
-        $this->permitir($case['student'], 'radiologias.ver');
-        $this->permitir($case['teacher'], 'radiologias.revisar');
+        $this->permitir($case['student'], 'historias.ver');
+        $this->permitir($case['teacher'], 'historias.ver');
+
+        $this->actingAs($case['student'])->get(route('estudiante.historia', $case['history']))
+            ->assertOk()
+            ->assertSee('Agregar estudio al plan')
+            ->assertSee(route('historias.solicitudes-radiologicas.store', $case['history']), false);
 
         $this->actingAs($case['student'])->post(route('historias.solicitudes-radiologicas.store', $case['history']), [
             'descripcion' => 'Radiografía periapical pieza 16',
@@ -32,6 +36,17 @@ class RadiologiaWorkflowTest extends TestCase
         $request = SolicitudRadiologica::query()->where('solicitante_id', $case['student']->id)->latest('id')->firstOrFail();
         $this->assertSame(SolicitudRadiologica::PENDIENTE, $request->estado);
         $this->assertNull($request->costo_autorizado);
+
+        $this->actingAs($case['teacher'])->get(route('historias.show', $case['history']))
+            ->assertOk()
+            ->assertSee($request->descripcion)
+            ->assertSee('Autorizar');
+
+        $cashier = $this->clinicalUser('cajas');
+        $this->permitir($cashier, 'cajas.ver');
+        $this->actingAs($cashier)->get(route('cajas.index'))
+            ->assertOk()
+            ->assertDontSee($request->descripcion);
 
         $this->actingAs($case['teacher'])->post(route('solicitudes-radiologicas.revisar', $request), [
             'accion' => 'observar',
@@ -51,6 +66,57 @@ class RadiologiaWorkflowTest extends TestCase
         ])->assertRedirect();
         $this->assertSame(SolicitudRadiologica::AUTORIZADA, $request->fresh()->estado);
         $this->assertSame('100.00', $request->fresh()->costo_autorizado);
+
+        $this->actingAs($cashier)->get(route('cajas.index'))
+            ->assertOk()
+            ->assertSee($request->descripcion);
+    }
+
+    public function test_history_modal_supports_ajax_request_and_teacher_authorization_before_cash(): void
+    {
+        $case = $this->clinicalCase();
+        $this->permitir($case['student'], 'historias.ver');
+        $this->permitir($case['teacher'], 'historias.ver');
+
+        $studentModal = $this->actingAs($case['student'])->getJson(route('historias.seguimiento', [
+            'historia' => $case['history'],
+            'seccion' => 'radiologia',
+        ]))->assertOk()->assertJsonPath('success', true);
+        $this->assertStringContainsString('Enviar al docente', $studentModal->json('html'));
+        $this->assertStringContainsString('no aparecerá en Caja', $studentModal->json('html'));
+
+        $this->postJson(route('historias.solicitudes-radiologicas.store', $case['history']), [
+            'descripcion' => 'Radiografía <script>alert(1)</script>',
+        ])->assertOk()->assertJsonPath('success', true);
+        $request = SolicitudRadiologica::query()->where('solicitante_id', $case['student']->id)->latest('id')->firstOrFail();
+        $this->assertSame(SolicitudRadiologica::PENDIENTE, $request->estado);
+
+        $teacherModal = $this->actingAs($case['teacher'])->getJson(route('historias.seguimiento', [
+            'historia' => $case['history'],
+            'seccion' => 'radiologia',
+        ]))->assertOk();
+        $this->assertStringContainsString('Radiografía &lt;script&gt;alert(1)&lt;/script&gt;', $teacherModal->json('html'));
+        $this->assertStringNotContainsString('<script>alert(1)</script>', $teacherModal->json('html'));
+        $this->assertStringContainsString('Autorizar para Caja', $teacherModal->json('html'));
+        $this->assertStringContainsString(route('solicitudes-radiologicas.revisar', $request), $teacherModal->json('html'));
+
+        $this->postJson(route('solicitudes-radiologicas.revisar', $request), [
+            'accion' => 'autorizar',
+            'costo_autorizado' => 85,
+        ])->assertOk()->assertJsonPath('success', true);
+        $this->assertDatabaseHas('solicitudes_radiologicas', [
+            'id' => $request->id,
+            'estado' => SolicitudRadiologica::AUTORIZADA,
+            'costo_autorizado' => 85,
+            'revisado_por' => $case['teacher']->id,
+        ]);
+
+        $studentModal = $this->actingAs($case['student'])->getJson(route('historias.seguimiento', [
+            'historia' => $case['history'],
+            'seccion' => 'radiologia',
+        ]))->assertOk();
+        $this->assertStringContainsString('Autorizada para Caja', $studentModal->json('html'));
+        $this->assertStringContainsString('Bs 85.00', $studentModal->json('html'));
     }
 
     public function test_responsible_teacher_can_start_request_and_radiology_requires_full_payment(): void
@@ -109,7 +175,6 @@ class RadiologiaWorkflowTest extends TestCase
     {
         $case = $this->clinicalCase();
         $otherStudent = $this->clinicalUser('estudiante');
-        $this->permitir($otherStudent, 'radiologias.crear');
 
         $this->actingAs($otherStudent)->post(route('historias.solicitudes-radiologicas.store', $case['history']), [
             'descripcion' => 'Radiografía solicitada sin asignación',

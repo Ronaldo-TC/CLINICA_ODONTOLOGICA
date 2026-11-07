@@ -236,13 +236,10 @@ Route::middleware(['auth.session'])->group(function () {
     });
 
     Route::post('/historias/{historia}/solicitudes-radiologicas', [SolicitudRadiologicaController::class, 'store'])
-        ->middleware('permission:radiologias.crear|radiologias.gestionar')
         ->name('historias.solicitudes-radiologicas.store');
     Route::post('/solicitudes-radiologicas/{solicitud}/revisar', [SolicitudRadiologicaController::class, 'revisar'])
-        ->middleware('permission:radiologias.revisar|radiologias.gestionar')
         ->name('solicitudes-radiologicas.revisar');
     Route::post('/solicitudes-radiologicas/{solicitud}/reenviar', [SolicitudRadiologicaController::class, 'reenviar'])
-        ->middleware('permission:radiologias.crear|radiologias.gestionar')
         ->name('solicitudes-radiologicas.reenviar');
     Route::post('/historias/{historia}/aprobar-plan-clinico', [HistoriaController::class, 'aprobarPlanClinico'])
         ->middleware('permission:atenciones.autorizar|atenciones.gestionar')

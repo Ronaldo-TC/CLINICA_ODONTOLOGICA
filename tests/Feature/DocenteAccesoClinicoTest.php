@@ -80,7 +80,11 @@ class DocenteAccesoClinicoTest extends TestCase
         $other = $this->otherCaseInSameClinic($own);
 
         $this->actingAs($own['teacher'])->get(route('historias.index'))->assertOk()
-            ->assertViewHas('registros', fn ($records): bool => $records->getCollection()->modelKeys() === [$own['history']->id]);
+            ->assertViewIs('historias.index')
+            ->assertViewHas('registros', fn ($records): bool => $records->getCollection()->modelKeys() === [$own['history']->id])
+            ->assertSee('Historias de mis estudiantes')
+            ->assertSee($own['student']->nombre_completo)
+            ->assertDontSee($other['student']->nombre_completo);
         $this->get(route('historias.show', $own['history']->id))->assertOk();
         $this->get(route('historias.show', $other['history']->id))->assertNotFound();
         $this->getJson(route('historias.datos', $other['history']->id))->assertNotFound();

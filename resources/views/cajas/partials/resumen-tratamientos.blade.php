@@ -183,6 +183,7 @@
                     @endphp
                     <article class="cash-treatment-item cash-payment-request-item" data-caja-treatment-card
                         data-payment-request-card data-payment-state="pendiente"
+                        data-payment-request-patient="{{ $paciente?->id }}"
                         data-estudiante="{{ trim(($estudiante?->ci ?? '').' '.($estudiante?->nombre_completo ?? '')) }}">
                         <div class="cash-treatment-item__top">
                             <div class="cash-treatment-item__identity">

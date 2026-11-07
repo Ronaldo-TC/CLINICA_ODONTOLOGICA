@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Caja;
 use App\Models\Clinica;
+use App\Models\TratamientoRealizado;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\CreatesClinicalCase;
 use Tests\TestCase;
@@ -212,6 +213,52 @@ class CajaRecibosFichaTest extends TestCase
             ->assertOk()
             ->assertSee($paidCase['treatment']->nombre)
             ->assertDontSee('Servicios incluidos en el recibo');
+    }
+
+    public function test_cash_index_groups_pending_treatments_by_student_patient_and_admission(): void
+    {
+        $groupedCase = $this->approvedProgress();
+        $groupedCase['realized']->update(['costo_cobrado' => 100]);
+        $secondTreatment = $groupedCase['treatment']->replicate();
+        $secondTreatment->nombre = 'Segundo tratamiento agrupado';
+        $secondTreatment->costo = 80;
+        $secondTreatment->save();
+        $secondRealized = TratamientoRealizado::create([
+            'historia_clinica_id' => $groupedCase['history']->id,
+            'tratamiento_id' => $secondTreatment->id,
+            'clinica_id' => $groupedCase['clinic']->id,
+            'estado' => 'en_proceso',
+            'autorizado_por' => $groupedCase['teacher']->id,
+            'fecha_autorizacion' => now(),
+            'costo_cobrado' => 80,
+            'pieza_dental' => '17',
+        ]);
+        $separateCase = $this->approvedProgress();
+        $separateCase['realized']->update(['costo_cobrado' => 120]);
+
+        $response = $this->actingAs($this->clinicalUser('cajas'))->get(route('cajas.index'))
+            ->assertOk()
+            ->assertSee('Segundo tratamiento agrupado')
+            ->assertSee($separateCase['treatment']->nombre)
+            ->assertSee('2 tratamientos')
+            ->assertSee('Cobrar solicitud');
+
+        $this->assertSame(1, substr_count($response->getContent(), 'data-payment-request-patient="'.$groupedCase['history']->paciente_id.'"'));
+        $this->assertSame(1, substr_count($response->getContent(), 'data-payment-request-patient="'.$separateCase['history']->paciente_id.'"'));
+
+        $response->assertViewHas('solicitudesPendientesCaja', function ($solicitudes) use ($groupedCase, $secondRealized, $separateCase): bool {
+            $solicitudAgrupada = $solicitudes->first(fn (array $solicitud): bool => $solicitud['paciente']?->id === $groupedCase['history']->paciente_id);
+            $solicitudSeparada = $solicitudes->first(fn (array $solicitud): bool => $solicitud['paciente']?->id === $separateCase['history']->paciente_id);
+
+            if (! is_array($solicitudAgrupada) || ! is_array($solicitudSeparada)) {
+                return false;
+            }
+
+            return $solicitudAgrupada['paciente']->id !== $solicitudSeparada['paciente']->id
+                && $solicitudAgrupada['tratamientos']->count() === 2
+                && $solicitudAgrupada['tratamientos']->pluck('tratamiento.id')->contains($secondRealized->id)
+                && $solicitudSeparada['tratamientos']->count() === 1;
+        });
     }
 
     public function test_admission_lookup_autocompletes_assignment_without_selecting_a_clinic_or_having_authorized_treatments(): void

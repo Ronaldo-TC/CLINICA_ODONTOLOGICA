@@ -42,6 +42,7 @@ class HistoriasSeguimientoTest extends TestCase
             ->assertSee(route('admisiones.show', $case['admission']->id), false)
             ->assertSee('id="modalSeguimientoHistoria"', false)
             ->assertSee('data-seguimiento-seccion="tratamientos"', false)
+            ->assertSee('data-seguimiento-seccion="radiologia"', false)
             ->assertSee('data-seguimiento-seccion="recibos"', false)
             ->assertSee('data-seguimiento-seccion="solicitudes"', false)
             ->assertSee('data-seguimiento-seccion="controles"', false)
@@ -50,6 +51,7 @@ class HistoriasSeguimientoTest extends TestCase
         $response = $this->getJson(route('historias.tabla'))->assertOk();
         $this->assertStringContainsString('data-historia-seguimiento="'.$case['history']->id.'"', $response->json('filas'));
         $this->assertStringContainsString('data-seguimiento-seccion="tratamientos"', $response->json('filas'));
+        $this->assertStringContainsString('data-seguimiento-seccion="radiologia"', $response->json('filas'));
         $this->assertStringContainsString('data-seguimiento-seccion="recibos"', $response->json('filas'));
         $this->assertStringContainsString('data-seguimiento-seccion="solicitudes"', $response->json('filas'));
         $this->assertStringContainsString('data-seguimiento-seccion="controles"', $response->json('filas'));
@@ -102,11 +104,12 @@ class HistoriasSeguimientoTest extends TestCase
             ->assertSee('id="modalSeguimientoHistoria"', false)
             ->assertSee('js/historias-seguimiento.js', false)
             ->assertSee('data-seguimiento-seccion="tratamientos"', false)
+            ->assertSee('data-seguimiento-seccion="radiologia"', false)
             ->assertSee('data-seguimiento-seccion="recibos"', false)
             ->assertSee('data-seguimiento-seccion="solicitudes"', false)
             ->assertSee('data-seguimiento-seccion="controles"', false)
             ->assertSee('data-seguimiento-seccion="archivos"', false);
-        foreach (['tratamientos', 'recibos', 'solicitudes', 'controles', 'archivos'] as $section) {
+        foreach (['tratamientos', 'radiologia', 'recibos', 'solicitudes', 'controles', 'archivos'] as $section) {
             $this->getJson(route('historias.seguimiento', ['historia' => $case['history']->id, 'seccion' => $section]))
                 ->assertOk()->assertJsonPath('url', route('estudiante.historia', $case['history']->id));
         }

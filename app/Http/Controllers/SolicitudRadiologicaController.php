@@ -7,6 +7,7 @@ use App\Models\Paciente;
 use App\Models\SolicitudRadiologica;
 use App\Services\AccesoClinico;
 use App\Services\SolicitudRadiologicaWorkflow;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -28,7 +29,7 @@ class SolicitudRadiologicaController extends Controller
         return back()->with('success', 'Solicitud radiológica enviada a Caja para definir el costo y registrar el pago.');
     }
 
-    public function store(Request $request, int $historia, SolicitudRadiologicaWorkflow $workflow): RedirectResponse
+    public function store(Request $request, int $historia, SolicitudRadiologicaWorkflow $workflow): JsonResponse|RedirectResponse
     {
         $data = $request->validate([
             'descripcion' => ['required', 'string', 'max:150'],
@@ -43,10 +44,14 @@ class SolicitudRadiologicaController extends Controller
             isset($data['costo_autorizado']) ? (float) $data['costo_autorizado'] : null,
         );
 
-        return back()->with('success', 'La solicitud radiológica fue registrada.');
+        $mensaje = 'La solicitud radiológica fue registrada.';
+
+        return $request->expectsJson()
+            ? response()->json(['success' => true, 'message' => $mensaje])
+            : back()->with('success', $mensaje);
     }
 
-    public function revisar(Request $request, int $solicitud, SolicitudRadiologicaWorkflow $workflow): RedirectResponse
+    public function revisar(Request $request, int $solicitud, SolicitudRadiologicaWorkflow $workflow): JsonResponse|RedirectResponse
     {
         $data = $request->validate([
             'accion' => ['required', Rule::in(['autorizar', 'observar', 'rechazar'])],
@@ -66,10 +71,14 @@ class SolicitudRadiologicaController extends Controller
             isset($data['costo_autorizado']) ? (float) $data['costo_autorizado'] : null,
         );
 
-        return back()->with('success', 'La revisión de la solicitud radiológica fue registrada.');
+        $mensaje = 'La revisión de la solicitud radiológica fue registrada.';
+
+        return $request->expectsJson()
+            ? response()->json(['success' => true, 'message' => $mensaje])
+            : back()->with('success', $mensaje);
     }
 
-    public function reenviar(Request $request, int $solicitud, SolicitudRadiologicaWorkflow $workflow): RedirectResponse
+    public function reenviar(Request $request, int $solicitud, SolicitudRadiologicaWorkflow $workflow): JsonResponse|RedirectResponse
     {
         $data = $request->validate(['descripcion' => ['required', 'string', 'max:150']]);
         $registro = AccesoClinico::solicitudesRadiologicas(
@@ -79,7 +88,11 @@ class SolicitudRadiologicaController extends Controller
 
         $workflow->reenviar($registro, $request->user(), $data['descripcion']);
 
-        return back()->with('success', 'La solicitud radiológica fue reenviada al docente.');
+        $mensaje = 'La solicitud radiológica fue reenviada al docente.';
+
+        return $request->expectsJson()
+            ? response()->json(['success' => true, 'message' => $mensaje])
+            : back()->with('success', $mensaje);
     }
 
     public function pagar(Request $request, int $solicitud, SolicitudRadiologicaWorkflow $workflow): RedirectResponse

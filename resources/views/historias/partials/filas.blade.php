@@ -1,4 +1,7 @@
+@php($esPortalEstudiante = auth()->user()->hasAnyRole(['estudiante', 'interno']))
+
 @forelse ($items as $historia)
+    @php($historiaCerrada = $historia->fecha_fin !== null || in_array($historia->estado, ['cerrada', 'finalizada', 'culminada', 'completada', 'cancelada', 'completado', 'culminado', 'cancelado'], true))
     <tr data-id="{{ $historia->id }}">
         <td>
             <div class="student-table-patient">
@@ -14,7 +17,9 @@
         <td>
             <div class="student-table-stack">
                 <strong>{{ $historia->clinica?->especialidad ?? 'Sin especialidad' }}</strong>
-                <span><b>Estudiante:</b> {{ $historia->estudiante?->nombre_completo ?? 'Sin asignar' }}</span>
+                @unless($esPortalEstudiante)
+                    <span><b>Estudiante:</b> {{ $historia->estudiante?->nombre_completo ?? 'Sin asignar' }}</span>
+                @endunless
                 <span><b>Docente:</b> {{ $historia->docente?->nombre_completo ?? 'Sin asignar' }}</span>
             </div>
         </td>
@@ -35,7 +40,7 @@
 
         <td>
             <div class="student-table-main-actions">
-                <a class="btn btn-sm btn-primary" href="{{ route('historias.show', $historia->id) }}">
+                <a class="btn btn-sm btn-primary" href="{{ $esPortalEstudiante ? route('estudiante.historia', $historia->id) : route('historias.show', $historia->id) }}">
                     <x-icono nombre="historia" /> Abrir historia
                 </a>
                 <a class="btn btn-sm btn-secondary" href="{{ route('admisiones.show', $historia->admision_id) }}">
@@ -46,46 +51,115 @@
             <details class="student-table-more">
                 <summary>Seguimiento clínico</summary>
                 <div class="student-table-more__actions">
-                    <a class="btn btn-sm btn-secondary" href="{{ route('historias.show', $historia->id) }}#tratamientos"
-                        data-historia-seguimiento="{{ $historia->id }}" data-seguimiento-seccion="tratamientos"
-                        data-seguimiento-titulo="Tratamientos">
-                        <x-icono nombre="tratamientos" /> Ver tratamientos
-                    </a>
-
-                    @canany(['cajas.ver', 'cajas.gestionar'])
-                        <a class="btn btn-sm btn-secondary" href="{{ route('historias.show', $historia->id) }}#cajas"
-                            data-historia-seguimiento="{{ $historia->id }}" data-seguimiento-seccion="recibos"
-                            data-seguimiento-titulo="Recibos de Caja">
-                            <x-icono nombre="recibo" /> Ver recibos
+                    @if($esPortalEstudiante)
+                        <button type="button" class="btn btn-sm btn-secondary estudiante-modal-action"
+                            data-historia-seguimiento="{{ $historia->id }}" data-seguimiento-seccion="tratamientos"
+                            data-seguimiento-titulo="Tratamientos" aria-haspopup="dialog">
+                            <x-icono nombre="tratamientos" /> Gestionar tratamientos
+                        </button>
+                    @else
+                        <a class="btn btn-sm btn-secondary" href="{{ route('historias.show', $historia->id) }}#tratamientos"
+                            data-historia-seguimiento="{{ $historia->id }}" data-seguimiento-seccion="tratamientos"
+                            data-seguimiento-titulo="Tratamientos">
+                            <x-icono nombre="tratamientos" /> Ver tratamientos
                         </a>
-                    @endcanany
+                    @endif
+                    @if($esPortalEstudiante)
+                        <button type="button" class="btn btn-sm btn-secondary estudiante-modal-action"
+                            data-historia-seguimiento="{{ $historia->id }}" data-seguimiento-seccion="radiologia"
+                            data-seguimiento-titulo="Estudios radiológicos" aria-haspopup="dialog">
+                            <x-icono nombre="radiologia" /> {{ $historiaCerrada ? 'Ver radiología' : 'Solicitar radiología' }}
+                            @if(($historia->solicitudes_radiologicas_pendientes_count ?? 0) > 0)
+                                <span class="badge badge-warning">{{ $historia->solicitudes_radiologicas_pendientes_count }}</span>
+                            @endif
+                        </button>
+                    @else
+                        <a class="btn btn-sm btn-secondary" href="{{ route('historias.show', $historia->id) }}#radiologia"
+                            data-historia-seguimiento="{{ $historia->id }}" data-seguimiento-seccion="radiologia"
+                            data-seguimiento-titulo="Estudios radiológicos">
+                            <x-icono nombre="radiologia" /> Revisar radiología
+                            @if(($historia->solicitudes_radiologicas_pendientes_count ?? 0) > 0)
+                                <span class="badge badge-warning">{{ $historia->solicitudes_radiologicas_pendientes_count }}</span>
+                            @endif
+                        </a>
+                    @endif
+
+                    @if($esPortalEstudiante)
+                        <button type="button" class="btn btn-sm btn-secondary estudiante-modal-action"
+                            data-historia-seguimiento="{{ $historia->id }}" data-seguimiento-seccion="recibos"
+                            data-seguimiento-titulo="Recibos de Caja" aria-haspopup="dialog">
+                            <x-icono nombre="recibo" /> Ver pagos
+                        </button>
+                    @else
+                        @canany(['cajas.ver', 'cajas.gestionar'])
+                            <a class="btn btn-sm btn-secondary" href="{{ route('historias.show', $historia->id) }}#cajas"
+                                data-historia-seguimiento="{{ $historia->id }}" data-seguimiento-seccion="recibos"
+                                data-seguimiento-titulo="Recibos de Caja">
+                                <x-icono nombre="recibo" /> Ver recibos
+                            </a>
+                        @endcanany
+                    @endif
 
                     @canany(['solicitudes-insumos.ver', 'solicitudes-insumos.gestionar', 'insumos.gestionar'])
-                        <a class="btn btn-sm btn-secondary" href="{{ route('historias.show', $historia->id) }}#insumos"
-                            data-historia-seguimiento="{{ $historia->id }}" data-seguimiento-seccion="solicitudes"
-                            data-seguimiento-titulo="Solicitudes de insumos">
-                            <x-icono nombre="insumos" /> Ver solicitudes
-                        </a>
+                        @if($esPortalEstudiante)
+                            <button type="button" class="btn btn-sm btn-secondary estudiante-modal-action"
+                                data-historia-seguimiento="{{ $historia->id }}" data-seguimiento-seccion="solicitudes"
+                                data-seguimiento-titulo="Solicitudes de insumos" aria-haspopup="dialog">
+                                <x-icono nombre="insumos" /> Solicitar insumos
+                            </button>
+                            <!-- @unless($historiaCerrada)
+                                @canany(['solicitudes-insumos.crear', 'solicitudes-insumos.gestionar', 'insumos.gestionar'])
+                                    <button type="button" class="btn btn-sm btn-primary" data-solicitar-designado data-historia="{{ $historia->id }}">
+                                        Solicitar insumos
+                                    </button>
+                                @endcanany
+                            @endunless -->
+                        @else
+                            <a class="btn btn-sm btn-secondary" href="{{ route('historias.show', $historia->id) }}#insumos"
+                                data-historia-seguimiento="{{ $historia->id }}" data-seguimiento-seccion="solicitudes"
+                                data-seguimiento-titulo="Solicitudes de insumos">
+                                <x-icono nombre="insumos" /> Solicitudes de insumos
+                            </a>
+                        @endif
                     @endcanany
 
                     @canany(['esterilizaciones.ver', 'esterilizaciones.gestionar'])
-                        <a class="btn btn-sm btn-secondary" href="{{ route('historias.show', $historia->id) }}#esterilizaciones"
-                            data-historia-seguimiento="{{ $historia->id }}" data-seguimiento-seccion="controles"
-                            data-seguimiento-titulo="Controles de esterilización">
-                            <x-icono nombre="control" /> Ver controles
-                        </a>
+                        @if($esPortalEstudiante)
+                            <!-- <button type="button" class="btn btn-sm btn-secondary estudiante-modal-action"
+                                data-historia-seguimiento="{{ $historia->id }}" data-seguimiento-seccion="controles"
+                                data-seguimiento-titulo="Controles de esterilización" aria-haspopup="dialog">
+                                <x-icono nombre="control" /> Ver controles
+                            </button> -->
+                        @else
+                            <a class="btn btn-sm btn-secondary" href="{{ route('historias.show', $historia->id) }}#esterilizaciones"
+                                data-historia-seguimiento="{{ $historia->id }}" data-seguimiento-seccion="controles"
+                                data-seguimiento-titulo="Controles de esterilización">
+                                <x-icono nombre="control" /> Ver controles
+                            </a>
+                        @endif
                     @endcanany
 
-                    <a class="btn btn-sm btn-secondary" href="{{ route('historias.show', $historia->id) }}"
-                        data-historia-seguimiento="{{ $historia->id }}" data-seguimiento-seccion="archivos"
-                        data-seguimiento-titulo="Archivos adjuntos">
-                        <x-icono nombre="archivos" /> Ver archivos
-                    </a>
+                    @if($esPortalEstudiante)
+                        <button type="button" class="btn btn-sm btn-secondary estudiante-modal-action"
+                            data-historia-seguimiento="{{ $historia->id }}" data-seguimiento-seccion="archivos"
+                            data-seguimiento-titulo="Archivos adjuntos" aria-haspopup="dialog">
+                            <x-icono nombre="archivos" /> Gestionar archivos
+                        </button>
+                    @else
+                        <a class="btn btn-sm btn-secondary" href="{{ route('historias.show', $historia->id) }}"
+                            data-historia-seguimiento="{{ $historia->id }}" data-seguimiento-seccion="archivos"
+                            data-seguimiento-titulo="Archivos adjuntos">
+                            <x-icono nombre="archivos" /> Ver archivos
+                        </a>
+                    @endif
                 </div>
             </details>
         </td>
 
         <td>
+            @if($esPortalEstudiante)
+                <span class="student-table-pending">Historia asignada</span>
+            @else
             <div class="student-table-main-actions">
                 @if (! $historia->autorizado)
                     @canany(['historias.autorizar', 'historias.gestionar'])
@@ -119,6 +193,7 @@
                     @endcannot
                 @endcannot
             </div>
+            @endif
         </td>
     </tr>
 @empty

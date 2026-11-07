@@ -13,7 +13,7 @@
         <div class="actions">
             <a class="btn btn-secondary" href="#tratamientos">Tratamientos</a>
             @canany(['cajas.ver', 'cajas.gestionar'])<a class="btn btn-secondary" href="#cajas">Cajas</a>@endcanany
-            @canany(['radiologias.ver', 'radiologias.gestionar'])<a class="btn btn-secondary" href="#radiologia">Radiología</a>@endcanany
+            @if($puedeVerSeccionRadiologia)<a class="btn btn-secondary" href="#radiologia">Radiología</a>@endif
             @canany(['solicitudes-insumos.ver', 'solicitudes-insumos.gestionar', 'insumos.gestionar'])<a class="btn btn-secondary" href="#insumos">Insumos</a>@endcanany
             @canany(['esterilizaciones.ver', 'esterilizaciones.gestionar'])<a class="btn btn-secondary" href="#esterilizaciones">Esterilizaciones</a>@endcanany
         </div>
@@ -52,7 +52,7 @@
 </div>
 @endif
 
-@canany(['radiologias.ver', 'radiologias.gestionar'])
+@if($puedeVerSeccionRadiologia)
 <div class="card mt-20" id="radiologia">
     <div class="card-header"><h2>Radiología · solicitudes y resultados</h2></div>
     @if($puedeSolicitarRadiologia)
@@ -158,7 +158,7 @@
         </div>
     @endif
 </div>
-@endcanany
+@endif
 
 <div class="card mt-20" id="tratamientos">
     <div class="card-header"><h2>Tratamientos de esta historia</h2></div>

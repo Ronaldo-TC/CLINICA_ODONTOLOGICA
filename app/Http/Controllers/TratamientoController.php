@@ -293,31 +293,38 @@ class TratamientoController extends Controller
     public function realizados(Request $request): View
     {
         $this->flujo->exigirPermiso($request->user(), ['atenciones.ver', 'atenciones.gestionar']);
+        $contexto = $this->contextoAtenciones($request);
 
         return view('tratamientos-realizados.index', [
             'registros' => $this->consultaRealizados($request)->paginate(15)->withQueryString(),
-            'historias' => AccesoClinico::historias(HistoriaClinica::query(), $request->user())->where('autorizado', true)->with('paciente')->get(),
-            'catalogo' => Tratamiento::orderBy('nombre')->get(),
+            'historias' => $contexto['esEstudiante']
+                ? AccesoClinico::historias(HistoriaClinica::query(), $request->user())->where('autorizado', true)->with('paciente')->get()
+                : collect(),
+            'catalogo' => $contexto['esEstudiante'] ? Tratamiento::orderBy('nombre')->get() : collect(),
             'estados' => self::ESTADOS_REALIZADOS,
-            'resumenRevision' => $request->user()->hasRole('jefe-catedra')
+            'resumenRevision' => $contexto['puedeRevisar']
                 ? $this->resumenRevision($request)
                 : null,
-            'revisionActual' => $request->user()->hasRole('jefe-catedra')
-                ? $request->query('revision', 'pendientes')
+            'revisionActual' => $contexto['puedeRevisar']
+                ? $request->query('revision', $this->revisionPredeterminada($request))
                 : $request->query('revision', 'todos'),
-        ]);
+        ] + $contexto);
     }
 
     public function tablaRealizados(Request $request): JsonResponse
     {
         $this->flujo->exigirPermiso($request->user(), ['atenciones.ver', 'atenciones.gestionar']);
         $registros = $this->consultaRealizados($request)->paginate(15)->withQueryString();
+        $contexto = $this->contextoAtenciones($request);
 
         return response()->json([
-            'filas' => view('tratamientos-realizados.partials.filas', ['registros' => $registros, 'estados' => self::ESTADOS_REALIZADOS])->render(),
+            'filas' => view('tratamientos-realizados.partials.filas', [
+                'registros' => $registros,
+                'estados' => self::ESTADOS_REALIZADOS,
+            ] + $contexto)->render(),
             'paginacion' => $registros->links()->toHtml(),
             'total' => $registros->total(),
-            'resumenRevision' => $request->user()->hasRole('jefe-catedra') ? $this->resumenRevision($request) : null,
+            'resumenRevision' => $contexto['puedeRevisar'] ? $this->resumenRevision($request) : null,
         ]);
     }
 
@@ -343,6 +350,13 @@ class TratamientoController extends Controller
                 'sesionesAtencion.estudiante',
                 'sesionesAtencion.autorizador',
             ])
+            ->withSum([
+                'cajas as pago_directo_acumulado' => fn (Builder $query) => $query->where('habilitada', true),
+            ], 'cancelado')
+            ->withSum([
+                'cajaDetalles as pago_consolidado_acumulado' => fn (Builder $query) => $query
+                    ->whereHas('caja', fn (Builder $query) => $query->where('habilitada', true)),
+            ], 'pagado')
             ->when(trim($filtros['buscar'] ?? '') !== '', function (Builder $query) use ($filtros): void {
                 $buscar = '%'.trim($filtros['buscar']).'%';
                 $query->where(function (Builder $query) use ($buscar): void {
@@ -351,14 +365,38 @@ class TratamientoController extends Controller
                         ->orWhereHas('historiaClinica.paciente', function (Builder $paciente) use ($buscar): void {
                             $paciente->where('ci', 'like', $buscar)->orWhere('nombre', 'like', $buscar)
                                 ->orWhere('apellido_paterno', 'like', $buscar)->orWhere('apellido_materno', 'like', $buscar);
+                        })
+                        ->orWhereHas('historiaClinica.estudiante', function (Builder $estudiante) use ($buscar): void {
+                            $estudiante->where('ci', 'like', $buscar)->orWhere('nombre_completo', 'like', $buscar);
                         });
                 });
             })
             ->when($filtros['estado'] ?? null, fn (Builder $query, string $estado) => $query->where('estado', $estado))
             ->when($filtros['desde'] ?? null, fn (Builder $query, string $desde) => $query->whereDate('fecha_inicio', '>=', $desde))
             ->when($filtros['hasta'] ?? null, fn (Builder $query, string $hasta) => $query->whereDate('fecha_inicio', '<=', $hasta))
-            ->when($filtros['revision'] ?? ($request->user()->hasRole('jefe-catedra') ? 'pendientes' : 'todos'), fn (Builder $query, string $revision) => $this->filtrarRevision($query, $revision))
+            ->when($filtros['revision'] ?? ($this->puedeRevisarAtenciones($request) ? $this->revisionPredeterminada($request) : 'todos'), fn (Builder $query, string $revision) => $this->filtrarRevision($query, $revision))
             ->orderByDesc('id');
+    }
+
+    /** @return array{esEstudiante: bool, esDocente: bool, puedeRevisar: bool} */
+    private function contextoAtenciones(Request $request): array
+    {
+        return [
+            'esEstudiante' => AccesoClinico::esEstudiante($request->user()),
+            'esDocente' => $request->user()->hasAnyRole(['docente', 'jefe-catedra']),
+            'puedeRevisar' => $this->puedeRevisarAtenciones($request),
+        ];
+    }
+
+    private function puedeRevisarAtenciones(Request $request): bool
+    {
+        return ! AccesoClinico::esEstudiante($request->user())
+            && $request->user()->canAny(['atenciones.autorizar', 'atenciones.gestionar']);
+    }
+
+    private function revisionPredeterminada(Request $request): string
+    {
+        return $request->user()->hasRole('jefe-catedra') ? 'pendientes' : 'todos';
     }
 
     /** @return array{propuestas: int, avances: int, culminaciones: int} */
