@@ -38,7 +38,7 @@
             @endif
             @if ($remision->admision_id)
             @canany(['admisiones.ver', 'admisiones.gestionar'])
-            <a class="btn btn-sm btn-secondary" href="{{ route('admisiones.show', $remision->admision_id) }}"><x-icono nombre="ficha" /> Ver ficha</a>
+            <a class="btn btn-sm btn-secondary" href="{{ route('admisiones.show', ['admision' => $remision->admision_id, 'origen' => 'pacientes-remitidos']) }}"><x-icono nombre="ficha" /> Ver ficha</a>
             @endcanany
             @endif
             @if (($remision->historias_clinicas_count ?? 0) > 0)

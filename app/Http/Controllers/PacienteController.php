@@ -142,7 +142,6 @@ class PacienteController extends Controller
             'ocupacion' => ['nullable', 'string', 'max:200'],
             'direccion' => [...$required, 'string', 'max:200'],
             'emergencia' => [...$required, 'string', 'max:200'],
-            'telefono_emergencia' => [...$required, 'string', 'max:30'],
         ];
     }
 
@@ -159,7 +158,6 @@ class PacienteController extends Controller
             'telefono.required' => 'El teléfono es obligatorio.',
             'direccion.required' => 'La dirección es obligatoria.',
             'emergencia.required' => 'El contacto de emergencia es obligatorio.',
-            'telefono_emergencia.required' => 'El teléfono de emergencia es obligatorio.',
         ];
     }
 

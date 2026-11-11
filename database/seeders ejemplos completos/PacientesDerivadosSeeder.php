@@ -55,7 +55,7 @@ class PacientesDerivadosSeeder extends Seeder
     {
         return [
             [
-                'paciente' => ['ci' => '6743210', 'nombre' => 'Ana Lucía', 'apellido_paterno' => 'Quispe', 'apellido_materno' => 'Mamani', 'genero' => 'Femenino', 'fecha_nacimiento' => '1994-05-18', 'telefono' => '72031456', 'estado_civil' => 'Soltera', 'ocupacion' => 'Contadora', 'direccion' => 'Zona Miraflores', 'emergencia' => 'Rosa Mamani', 'telefono_emergencia' => '71204563'],
+                'paciente' => ['ci' => '6743210', 'nombre' => 'Ana Lucía', 'apellido_paterno' => 'Quispe', 'apellido_materno' => 'Mamani', 'genero' => 'Femenino', 'fecha_nacimiento' => '1994-05-18', 'telefono' => '72031456', 'estado_civil' => 'Soltera', 'ocupacion' => 'Contadora', 'direccion' => 'Zona Miraflores', 'emergencia' => 'Rosa Mamani'],
                 'especialidad' => 'Operatoria Dental',
                 'tratamiento' => 'Resina compuesta',
                 'pieza' => '16',
@@ -65,7 +65,7 @@ class PacientesDerivadosSeeder extends Seeder
                 'costo_radiografia' => 30,
             ],
             [
-                'paciente' => ['ci' => '8124567', 'nombre' => 'Carlos Andrés', 'apellido_paterno' => 'Choque', 'apellido_materno' => 'Flores', 'genero' => 'Masculino', 'fecha_nacimiento' => '1988-11-02', 'telefono' => '76520981', 'estado_civil' => 'Casado', 'ocupacion' => 'Técnico electricista', 'direccion' => 'Zona Villa Fátima', 'emergencia' => 'Elena Flores', 'telefono_emergencia' => '73019842'],
+                'paciente' => ['ci' => '8124567', 'nombre' => 'Carlos Andrés', 'apellido_paterno' => 'Choque', 'apellido_materno' => 'Flores', 'genero' => 'Masculino', 'fecha_nacimiento' => '1988-11-02', 'telefono' => '76520981', 'estado_civil' => 'Casado', 'ocupacion' => 'Técnico electricista', 'direccion' => 'Zona Villa Fátima', 'emergencia' => 'Elena Flores'],
                 'especialidad' => 'Endodoncia',
                 'tratamiento' => 'Endodoncia unirradicular',
                 'pieza' => '21',
@@ -75,7 +75,7 @@ class PacientesDerivadosSeeder extends Seeder
                 'costo_radiografia' => 30,
             ],
             [
-                'paciente' => ['ci' => '5987342', 'nombre' => 'María Elena', 'apellido_paterno' => 'Condori', 'apellido_materno' => 'Rojas', 'genero' => 'Femenino', 'fecha_nacimiento' => '1979-03-27', 'telefono' => '70547812', 'estado_civil' => 'Casada', 'ocupacion' => 'Comerciante', 'direccion' => 'Zona San Pedro', 'emergencia' => 'Jorge Condori', 'telefono_emergencia' => '72569014'],
+                'paciente' => ['ci' => '5987342', 'nombre' => 'María Elena', 'apellido_paterno' => 'Condori', 'apellido_materno' => 'Rojas', 'genero' => 'Femenino', 'fecha_nacimiento' => '1979-03-27', 'telefono' => '70547812', 'estado_civil' => 'Casada', 'ocupacion' => 'Comerciante', 'direccion' => 'Zona San Pedro', 'emergencia' => 'Jorge Condori'],
                 'especialidad' => 'Operatoria Dental',
                 'tratamiento' => 'Resina simple',
                 'pieza' => '24',
@@ -125,7 +125,6 @@ class PacientesDerivadosSeeder extends Seeder
                 'ocupacion' => $paciente->ocupacion,
                 'direccion' => $paciente->direccion,
                 'emergencia' => $paciente->emergencia,
-                'telefono_emergencia' => $paciente->telefono_emergencia,
                 'motivo_consulta' => 'Dolor localizado y sensibilidad al masticar.',
                 'historia_enfermedad_actual' => 'Molestia de evolución progresiva durante la última semana.',
                 'antecedentes' => 'Sin antecedentes sistémicos de relevancia referidos.',

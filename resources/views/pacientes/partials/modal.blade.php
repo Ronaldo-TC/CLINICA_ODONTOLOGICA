@@ -93,7 +93,7 @@
                         <span class="form-error" data-error-for="estado_civil"></span>
                     </div>
 
-                    @foreach(['telefono' => ['Teléfono', 30, true], 'ocupacion' => ['Ocupación', 200, false], 'direccion' => ['Dirección', 200, true], 'emergencia' => ['Contacto de emergencia', 200, true], 'telefono_emergencia' => ['Teléfono de emergencia', 30, true]] as $campo => [$etiqueta, $limite, $obligatorio])
+                    @foreach(['telefono' => ['Teléfono', 30, true], 'ocupacion' => ['Ocupación', 200, false], 'direccion' => ['Dirección', 200, true], 'emergencia' => ['Contacto de emergencia', 200, true]] as $campo => [$etiqueta, $limite, $obligatorio])
                     <div class="form-group">
                         <label for="paciente-{{ $campo }}">{{ $etiqueta }} @if($obligatorio)<span class="req">*</span>@endif</label>
                         <input type="{{ str_starts_with($campo, 'telefono') ? 'tel' : 'text' }}" id="paciente-{{ $campo }}" name="{{ $campo }}" @if($obligatorio)required @endif class="form-control" maxlength="{{ $limite }}">
@@ -164,7 +164,7 @@
 
                 const p = data.registro || data;
 
-                ['telefono', 'estado_civil', 'ocupacion', 'direccion', 'emergencia', 'telefono_emergencia'].forEach((campo) => {
+                ['telefono', 'estado_civil', 'ocupacion', 'direccion', 'emergencia'].forEach((campo) => {
                     $form.elements.namedItem(campo).value = p[campo] ?? '';
                 });
 

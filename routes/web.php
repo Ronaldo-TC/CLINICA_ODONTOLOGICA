@@ -42,6 +42,9 @@ Route::middleware(['auth.session'])->group(function () {
     Route::get('/mis-inscripciones', [EspecialidadController::class, 'misInscripciones'])
         ->middleware('auth.session')
         ->name('especialidades.mis-inscripciones');
+    Route::delete('/mis-inscripciones/{clinica}', [EspecialidadController::class, 'darDeBaja'])
+        ->whereNumber('clinica')
+        ->name('especialidades.mis-inscripciones.destroy');
 
     Route::prefix('especialidades')->name('especialidades.')->controller(EspecialidadController::class)->group(function () {
 

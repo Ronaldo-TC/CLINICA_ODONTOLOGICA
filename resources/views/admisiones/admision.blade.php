@@ -53,22 +53,8 @@ $vistaOdontogramaInicial = ($odontograma3d ?? false) ? '3d' : '2d';
                 </div>
                 <span class="form-error" data-error-for="paciente_id"></span>
             </div>
-            <div class="form-group">
-                <label for="adm-motivo">Motivo de consulta <span class="req">*</span></label>
-                <select id="adm-motivo" name="motivo_consulta_id" class="form-control" required>
-                    <option value="">Sin motivo</option>
-                    @php($motivoSeleccionado = old('motivo_consulta_id', $ficha?->motivo_consulta_id))
-                    @if(filled($motivoSeleccionado) && ! $motivos->contains('id', $motivoSeleccionado))
-                    <option value="{{ $motivoSeleccionado }}" selected>Motivo registrado en la ficha</option>
-                    @endif
-                    @foreach($motivos as $motivo)
-                    <option value="{{ $motivo->id }}" @selected((string) old('motivo_consulta_id', $ficha?->motivo_consulta_id) === (string) $motivo->id)>{{ $motivo->nombre }}</option>
-                    @endforeach
-                </select>
-                <span class="form-error" data-error-for="motivo_consulta_id"></span>
-            </div>
             @isset($admision)
-            @foreach(['telefono' => ['Teléfono', 30], 'estado_civil' => ['Estado civil', 200], 'ocupacion' => ['Ocupación', 200], 'direccion' => ['Dirección', 200], 'emergencia' => ['Contacto de emergencia', 200], 'telefono_emergencia' => ['Teléfono de emergencia', 30]] as $campo => [$etiqueta, $limite])
+            @foreach(['telefono' => ['Teléfono', 30], 'estado_civil' => ['Estado civil', 200], 'ocupacion' => ['Ocupación', 200], 'direccion' => ['Dirección', 200], 'emergencia' => ['Contacto de emergencia', 200]] as $campo => [$etiqueta, $limite])
             <div class="form-group">
                 <label for="adm-{{ $campo }}">{{ $etiqueta }}</label>
                 <input type="{{ str_starts_with($campo, 'telefono') ? 'tel' : 'text' }}" name="{{ $campo }}" id="adm-{{ $campo }}" maxlength="{{ $limite }}" class="form-control" value="{{ old($campo, $ficha?->$campo) }}">

@@ -318,10 +318,13 @@ class MenuBuilder
                 'pacientes.index', 'admisiones.index', 'pacientes-remitidos.index',
                 'historias.index', 'tratamientos-realizados.index', 'estudiante.admitidos',
                 'estudiante.derivados', 'estudiante.historias',
-                'especialidades.mis-inscripciones', 'radiologia.index',
+                'radiologia.index',
             ]],
             ['label' => 'Operaciones', 'rutas' => [
                 'insumos.index', 'solicitudes-insumos.index', 'esterilizacion.index', 'cajas.index',
+            ]],
+            ['label' => 'Mi cuenta', 'rutas' => [
+                'especialidades.mis-inscripciones',
             ]],
         ];
 

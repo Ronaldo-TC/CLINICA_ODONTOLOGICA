@@ -1,4 +1,5 @@
 @php($esPortalEstudiante = auth()->user()->hasAnyRole(['estudiante', 'interno']))
+@php($puedeAdministrarHistorias = $puedeAdministrarHistorias ?? (! $esPortalEstudiante && auth()->user()->canAny(['historias.editar', 'historias.eliminar'])))
 
 @forelse ($items as $historia)
     @php($historiaCerrada = $historia->fecha_fin !== null || in_array($historia->estado, ['cerrada', 'finalizada', 'culminada', 'completada', 'cancelada', 'completado', 'culminado', 'cancelado'], true))
@@ -43,7 +44,7 @@
                 <a class="btn btn-sm btn-primary" href="{{ $esPortalEstudiante ? route('estudiante.historia', $historia->id) : route('historias.show', $historia->id) }}">
                     <x-icono nombre="historia" /> Abrir historia
                 </a>
-                <a class="btn btn-sm btn-secondary" href="{{ route('admisiones.show', $historia->admision_id) }}">
+                <a class="btn btn-sm btn-secondary" href="{{ route('admisiones.show', ['admision' => $historia->admision_id, 'origen' => 'historias']) }}">
                     <x-icono nombre="ficha" /> Ver ficha
                 </a>
             </div>
@@ -156,10 +157,8 @@
             </details>
         </td>
 
+        @if($puedeAdministrarHistorias)
         <td>
-            @if($esPortalEstudiante)
-                <span class="student-table-pending">Historia asignada</span>
-            @else
             <div class="student-table-main-actions">
                 @if (! $historia->autorizado)
                     @canany(['historias.autorizar', 'historias.gestionar'])
@@ -184,21 +183,13 @@
                         <x-icono nombre="eliminar" /> Eliminar
                     </button>
                 @endcan
-
-                @cannot('historias.editar')
-                    @cannot('historias.eliminar')
-                        @if ($historia->autorizado || ! auth()->user()->canAny(['historias.autorizar', 'historias.gestionar']))
-                            <span class="student-table-pending">Acceso de consulta</span>
-                        @endif
-                    @endcannot
-                @endcannot
             </div>
-            @endif
         </td>
+        @endif
     </tr>
 @empty
     <tr>
-        <td colspan="5">
+        <td colspan="{{ $puedeAdministrarHistorias ? 5 : 4 }}">
             <div class="empty-state">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
                     stroke-linecap="round" stroke-linejoin="round">

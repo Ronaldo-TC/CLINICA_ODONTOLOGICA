@@ -68,6 +68,20 @@ class SidebarNavigationTest extends TestCase
             ->assertDontSee('href="'.route('historias.index').'"', false);
     }
 
+    public function test_personal_inscriptions_link_is_the_last_sidebar_option(): void
+    {
+        $user = $this->createUser();
+        $role = Role::create(['name' => 'docente', 'guard_name' => 'web']);
+        $user->assignRole($role);
+        $user->givePermissionTo(Permission::create(['name' => 'cajas.ver', 'guard_name' => 'web']));
+
+        $response = $this->actingAs($user)->get(route('auth.profile'))->assertOk();
+        $menu = $this->navigationIndex($response->getContent());
+
+        $this->assertContains('Cajas', array_column($menu, 'label'));
+        $this->assertSame('Mis inscripciones', $menu[array_key_last($menu)]['label']);
+    }
+
     public function test_inscription_page_highlights_only_its_own_direct_link(): void
     {
         $user = $this->createUser();

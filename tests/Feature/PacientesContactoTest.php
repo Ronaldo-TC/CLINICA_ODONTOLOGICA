@@ -18,7 +18,6 @@ class PacientesContactoTest extends TestCase
         'ocupacion' => 'Estudiante',
         'direccion' => 'El Alto',
         'emergencia' => 'Familiar responsable',
-        'telefono_emergencia' => '007000002',
     ];
 
     private const DATOS_REQUERIDOS = [
@@ -30,25 +29,31 @@ class PacientesContactoTest extends TestCase
     public function test_puede_registrar_consultar_y_editar_los_datos_de_contacto_del_paciente(): void
     {
         $this->actingAs($this->clinicalUser('admin'));
-        $respuesta = $this->postJson(route('pacientes.store'), [...self::DATOS_REQUERIDOS, ...self::CONTACTO])->assertCreated();
+        $respuesta = $this->postJson(route('pacientes.store'), [
+            ...self::DATOS_REQUERIDOS,
+            ...self::CONTACTO,
+            'telefono_emergencia' => '007000002',
+        ])->assertCreated();
         $id = $respuesta->json('id');
 
         $consulta = $this->getJson(route('pacientes.datos', $id))->assertOk();
         foreach (self::CONTACTO as $campo => $valor) {
             $consulta->assertJsonPath('registro.'.$campo, $valor);
         }
+        $consulta->assertJsonMissingPath('registro.telefono_emergencia');
         $this->assertDatabaseHas('pacientes', ['id' => $id, ...self::CONTACTO]);
+        $this->assertDatabaseHas('pacientes', ['id' => $id, 'telefono_emergencia' => null]);
 
         $this->putJson(route('pacientes.update', $id), ['nombre' => self::DATOS_REQUERIDOS['nombre'], 'telefono' => '007000003', 'direccion' => 'La Paz'])
             ->assertOk();
-        $this->assertDatabaseHas('pacientes', ['id' => $id, 'telefono' => '007000003', 'direccion' => 'La Paz', 'emergencia' => self::CONTACTO['emergencia'], 'telefono_emergencia' => self::CONTACTO['telefono_emergencia']]);
+        $this->assertDatabaseHas('pacientes', ['id' => $id, 'telefono' => '007000003', 'direccion' => 'La Paz', 'emergencia' => self::CONTACTO['emergencia'], 'telefono_emergencia' => null]);
     }
 
     public function test_el_registro_rechaza_campos_obligatorios_vacios_y_no_crea_pacientes_invalidos(): void
     {
         $this->actingAs($this->clinicalUser('admin'));
         $cantidad = Paciente::count();
-        $camposRequeridos = ['ci', 'nombre', 'fecha_nacimiento', 'telefono', 'direccion', 'emergencia', 'telefono_emergencia'];
+        $camposRequeridos = ['ci', 'nombre', 'fecha_nacimiento', 'telefono', 'direccion', 'emergencia'];
 
         $this->postJson(route('pacientes.store'), [])
             ->assertUnprocessable()
@@ -149,6 +154,9 @@ class PacientesContactoTest extends TestCase
         $pacientes = $this->get(route('pacientes.index'))->assertOk();
         $creacion = $this->get(route('admisiones.create'))->assertOk();
         $creacion3d = $this->get(route('admisiones.create-3d'))->assertOk();
+        $pacientes->assertDontSee('name="telefono_emergencia"', false);
+        $creacion->assertDontSee('name="telefono_emergencia"', false);
+        $creacion3d->assertDontSee('name="telefono_emergencia"', false);
         foreach (Paciente::CAMPOS_CONTACTO as $campo) {
             if ($campo === 'escuela') {
                 $pacientes->assertDontSee('name="'.$campo.'"', false);
@@ -158,7 +166,7 @@ class PacientesContactoTest extends TestCase
             $creacion->assertDontSee('name="'.$campo.'"', false);
             $creacion3d->assertDontSee('name="'.$campo.'"', false);
         }
-        foreach (['ci', 'nombre', 'fecha_nacimiento', 'telefono', 'direccion', 'emergencia', 'telefono_emergencia'] as $campo) {
+        foreach (['ci', 'nombre', 'fecha_nacimiento', 'telefono', 'direccion', 'emergencia'] as $campo) {
             $pacientes->assertSee('name="'.$campo.'" required', false);
         }
     }
@@ -169,15 +177,23 @@ class PacientesContactoTest extends TestCase
         $paciente = $caso['admission']->paciente;
         $paciente->update(self::CONTACTO);
         $this->actingAs($this->clinicalUser('admin'));
-        $respuesta = $this->postJson(route('admisiones.store'), ['paciente_id' => $paciente->id, 'gpe' => 'Bueno'])->assertCreated();
+        $respuesta = $this->postJson(route('admisiones.store'), [
+            'paciente_id' => $paciente->id,
+            'gpe' => 'Bueno',
+            'telefono_emergencia' => '007000002',
+        ])->assertCreated();
         $id = $respuesta->json('id');
         $this->assertDatabaseHas('admisiones', ['id' => $id, ...self::CONTACTO]);
+        $this->assertDatabaseHas('admisiones', ['id' => $id, 'telefono_emergencia' => null]);
 
         $this->putJson(route('pacientes.update', $paciente->id), ['nombre' => $paciente->nombre, 'telefono' => '007000004', 'direccion' => 'Cochabamba'])->assertOk();
         $this->assertDatabaseHas('admisiones', ['id' => $id, ...self::CONTACTO]);
         $edicion = $this->get(route('admisiones.edit', $id))->assertOk();
-        foreach (Paciente::CAMPOS_CONTACTO as $campo) {
+        foreach (array_diff(Paciente::CAMPOS_CONTACTO, ['escuela']) as $campo) {
             $edicion->assertSee('name="'.$campo.'"', false);
         }
+        $edicion->assertDontSee('name="telefono_emergencia"', false);
+        $this->get(route('admisiones.show', $id))->assertOk()->assertDontSee('Teléfono de emergencia');
+        $this->get(route('admisiones.ficha-pdf', $id))->assertOk()->assertDontSee('Teléfono de emergencia');
     }
 }

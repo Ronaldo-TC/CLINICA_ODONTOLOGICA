@@ -188,6 +188,7 @@
     </nav>
     @endunless
     <main class="report-paper">
+        @unless($soloFicha ?? false)
         <header class="report-header">
             <div class="brand">
                 <div class="brand-mark"><img src="{{ $logoClinica }}" alt=""></div>
@@ -196,6 +197,7 @@
             <div class="report-reference"><strong>{{ $codigo }}</strong><p>Emitido: {{ $emitidoEn->format('d/m/Y H:i') }}</p><p>Por: {{ $emitidoPor }}</p></div>
         </header>
         <h1>{{ $titulo }}</h1>
+        @endunless
         @yield('reporte')
         @unless($esPdf)<footer class="report-footer"><span>Clínica Odontológica UPEA · {{ $codigo }}</span><span>Documento de uso interno · Información confidencial</span></footer>@endunless
     </main>

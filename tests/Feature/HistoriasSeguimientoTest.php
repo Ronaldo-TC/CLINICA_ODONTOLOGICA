@@ -30,8 +30,12 @@ class HistoriasSeguimientoTest extends TestCase
     public function test_history_list_and_ajax_rows_link_each_follow_up_column_to_its_history(): void
     {
         $case = $this->approvedProgress();
-        $this->teacher($case);
+        $this->teacher($case)->givePermissionTo('historias.editar');
         $url = route('historias.show', $case['history']->id);
+        $admissionUrl = route('admisiones.show', [
+            'admision' => $case['admission']->id,
+            'origen' => 'historias',
+        ]);
 
         $this->get(route('historias.index'))->assertOk()
             ->assertSee('<th>Paciente y ficha</th>', false)
@@ -39,7 +43,7 @@ class HistoriasSeguimientoTest extends TestCase
             ->assertSee('<th>Seguimiento</th>', false)
             ->assertSee('<th>Administración</th>', false)
             ->assertSee('Ver ficha')
-            ->assertSee(route('admisiones.show', $case['admission']->id), false)
+            ->assertSee($admissionUrl, false)
             ->assertSee('id="modalSeguimientoHistoria"', false)
             ->assertSee('data-seguimiento-seccion="tratamientos"', false)
             ->assertSee('data-seguimiento-seccion="radiologia"', false)
@@ -57,6 +61,33 @@ class HistoriasSeguimientoTest extends TestCase
         $this->assertStringContainsString('data-seguimiento-seccion="controles"', $response->json('filas'));
         $this->assertStringContainsString('data-seguimiento-seccion="archivos"', $response->json('filas'));
         $this->get(route('historias.index'))->assertViewHas('registros', fn ($rows): bool => $rows->first()->tratamientos_realizados_count === 1);
+        $this->get($admissionUrl)->assertOk()
+            ->assertSee('href="'.route('historias.index').'"', false)
+            ->assertSee('Volver a historias clínicas');
+    }
+
+    public function test_history_list_hides_administration_column_without_edit_or_delete_permissions(): void
+    {
+        $case = $this->approvedProgress();
+        $reader = $this->clinicalUser('kardex');
+        $reader->givePermissionTo(['historias.autorizar', 'historias.gestionar']);
+
+        $this->actingAs($reader)->get(route('historias.index'))
+            ->assertSee($case['history']->paciente->nombre_completo)
+            ->assertDontSee('<th>Administración</th>', false)
+            ->assertDontSee('Acceso de consulta')
+            ->assertSee('<div class="student-patient-table">', false)
+            ->assertDontSee('<div class="student-patient-table student-patient-table--management">', false);
+
+        $response = $this->getJson(route('historias.tabla'))->assertOk();
+        $renderedRows = substr_count($response->json('filas'), '<tr data-id=');
+
+        $this->assertSame($renderedRows * 4, substr_count($response->json('filas'), '<td'));
+        $this->assertStringNotContainsString('Acceso de consulta', $response->json('filas'));
+
+        $emptyResponse = $this->getJson(route('historias.tabla', ['buscar' => 'paciente inexistente']))->assertOk();
+
+        $this->assertStringContainsString('colspan="4"', $emptyResponse->json('filas'));
     }
 
     public function test_ajax_follow_up_modal_returns_only_the_selected_history_records(): void

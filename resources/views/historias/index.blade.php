@@ -2,6 +2,12 @@
 
 @section('title', $esPortalEstudiante ? 'Mis Historias Clínicas' : ($esDocente ? 'Historias de mis estudiantes' : 'Historias Clínicas'))
 
+@php
+    $esPortalEstudiante = auth()->user()->hasAnyRole(['estudiante', 'interno']);
+    $puedeAdministrarHistorias = !$esPortalEstudiante
+        && auth()->user()->canAny(['historias.editar', 'historias.eliminar']);
+@endphp
+
 @section('content')
 <div class="student-patients-page">
     <section class="student-patients-hero">
@@ -94,7 +100,7 @@
 
     <div data-estudiante-tabla>
         @fragment('tabla-estudiante')
-        <div class="student-patient-table student-patient-table--management">
+        <div class="student-patient-table{{ $puedeAdministrarHistorias ? ' student-patient-table--management' : '' }}">
             <div class="table-wrap">
                 <table>
                     <thead>
@@ -103,7 +109,9 @@
                             <th>{{ $esPortalEstudiante ? 'Atención clínica' : 'Asignación clínica' }}</th>
                             <th>Estado y actividad</th>
                             <th>Seguimiento</th>
-                            <th>{{ $esPortalEstudiante ? 'Acceso' : 'Administración' }}</th>
+                            @if($puedeAdministrarHistorias)
+                                <th>Administración</th>
+                            @endif
                         </tr>
                     </thead>
                     <tbody id="tbodyHistorias">
@@ -151,6 +159,7 @@
         const $status = document.getElementById('crud-status');
         const $statusText = document.getElementById('crud-status-text');
         const $totalLabel = document.getElementById('crud-total-label');
+        const columnasTabla = @json($puedeAdministrarHistorias ? 5 : 4);
 
         const $filtroBuscar = document.getElementById('filtro-buscar');
         const $filtroClinica = document.getElementById('filtro-clinica');
@@ -243,7 +252,7 @@
             } catch (err) {
                 console.error('[Historias] Error:', err);
                 $tbody.innerHTML = `
-                <tr><td colspan="11">
+                <tr><td colspan="${columnasTabla}">
                     <div class="empty-state"><p>Error al cargar historias.</p></div>
                 </td></tr>`;
                 setStatus('error', 'Error al cargar');

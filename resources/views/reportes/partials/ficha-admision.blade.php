@@ -1,3 +1,6 @@
+@if(($soloFicha ?? false) && isset($esPdf))
+    @include('reportes.partials.ficha-admision-pdf')
+@else
 <article class="report-admission">
     <header class="admission-heading">
         <h2>Ficha de admisión #{{ $ficha->id }}</h2>
@@ -8,7 +11,7 @@
         <section class="admission-block">
             <h3 class="admission-block-title">Contacto y datos complementarios</h3>
             <dl class="report-grid compact-facts">
-                @foreach(['telefono' => 'Teléfono', 'estado_civil' => 'Estado civil', 'ocupacion' => 'Ocupación', 'direccion' => 'Dirección', 'emergencia' => 'Contacto de emergencia', 'telefono_emergencia' => 'Teléfono de emergencia'] as $campo => $etiqueta)
+                @foreach(['telefono' => 'Teléfono', 'estado_civil' => 'Estado civil', 'ocupacion' => 'Ocupación', 'direccion' => 'Dirección', 'emergencia' => 'Contacto de emergencia'] as $campo => $etiqueta)
                     <div class="report-field"><dt>{{ $etiqueta }}</dt><dd>{{ $ficha->$campo ?: 'Sin registrar' }}</dd></div>
                 @endforeach
             </dl>
@@ -176,3 +179,4 @@
         @endif
     </div>
 </article>
+@endif

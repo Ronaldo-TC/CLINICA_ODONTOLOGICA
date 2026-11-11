@@ -38,7 +38,10 @@ class EstudiantePacientesTest extends TestCase
             ->assertSee('Mis Historias Clínicas')->assertSee('Mis Pacientes Admitidos')
             ->assertDontSee('Mis Pacientes Designados')
             ->assertSee('Pacientes derivados')->assertSee('Esterilización')->assertSee('data-estudiante-filtros', false)
-            ->assertSee('Ver ficha')->assertSee(route('admisiones.show', $case['admission']->id), false)
+            ->assertSee('Ver ficha')->assertSee(route('admisiones.show', [
+                'admision' => $case['admission']->id,
+                'origen' => 'historias',
+            ]), false)
             ->assertDontSee('Nueva Historia')
             ->assertDontSee('Paciente ajeno');
     }
@@ -89,8 +92,37 @@ class EstudiantePacientesTest extends TestCase
             ->assertOk()->assertJsonPath('total', 1);
 
         $this->assertStringContainsString(route('estudiante.historia', $case['history']->id), $response->json('tabla'));
-        $this->assertStringContainsString(route('admisiones.show', $case['admission']->id), $response->json('tabla'));
+        $this->assertStringContainsString(route('admisiones.show', [
+            'admision' => $case['admission']->id,
+            'origen' => 'derivados',
+        ]), $response->json('tabla'));
         $this->assertStringContainsString('Ver ficha', $response->json('tabla'));
+    }
+
+    public function test_admission_card_returns_to_the_student_page_that_opened_it(): void
+    {
+        $case = $this->clinicalCase();
+
+        $this->actingAs($case['student'])->get(route('admisiones.show', [
+            'admision' => $case['admission']->id,
+            'origen' => 'historias',
+        ]))->assertOk()
+            ->assertSee('href="'.route('estudiante.historias').'"', false)
+            ->assertSee('Volver a mis historias clínicas');
+
+        $this->get(route('admisiones.show', [
+            'admision' => $case['admission']->id,
+            'origen' => 'derivados',
+        ]))->assertOk()
+            ->assertSee('href="'.route('estudiante.derivados').'"', false)
+            ->assertSee('Volver a mis pacientes derivados');
+
+        $this->get(route('admisiones.show', [
+            'admision' => $case['admission']->id,
+            'origen' => 'https://sitio-no-permitido.example',
+        ]))->assertOk()
+            ->assertSee('href="'.route('admisiones.index').'"', false)
+            ->assertDontSee('sitio-no-permitido.example');
     }
 
     public function test_admitted_patients_include_own_admissions_and_exclude_cases_only_referred_to_student(): void

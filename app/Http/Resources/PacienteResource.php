@@ -32,7 +32,6 @@ class PacienteResource extends JsonResource
             'ocupacion' => $this->ocupacion,
             'direccion' => $this->direccion,
             'emergencia' => $this->emergencia,
-            'telefono_emergencia' => $this->telefono_emergencia,
             'created_at' => $this->created_at?->toIso8601String(),
         ];
     }

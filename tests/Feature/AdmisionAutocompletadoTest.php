@@ -68,18 +68,19 @@ class AdmisionAutocompletadoTest extends TestCase
     public function test_prefill_preserves_zero_false_decimal_and_phone_values(): void
     {
         $patient = $this->registeredPatient();
-        $this->previousAdmission($patient, [
-            'telefono' => '007000001', 'telefono_emergencia' => '000700002',
+        $previousAdmission = $this->previousAdmission($patient, [
+            'telefono' => '007000001',
             'pulso' => 0, 'peso_kg' => 0, 'talla_mts' => 1.65,
             'asimetria_facial' => false, 'cambio_color' => true, 'abultamiento' => null,
             'antecedentes' => 'Alergia referida', 'gpe' => 'Regular',
             'bm_estado' => 'Con alteraciones', 'bm' => 'Observación conservada',
             'odontograma_denticion' => 'mixto', 'odontograma_pintado' => '{"55":{"o":"caries"}}',
         ]);
+        $previousAdmission->forceFill(['telefono_emergencia' => '000700002'])->save();
 
         $this->actingAs($this->clinicalUser('admision'))->getJson(route('admisiones.buscar-pacientes.datos', $patient->id))
             ->assertOk()->assertJsonPath('admision_anterior.datos.telefono', '007000001')
-            ->assertJsonPath('admision_anterior.datos.telefono_emergencia', '000700002')
+            ->assertJsonMissingPath('admision_anterior.datos.telefono_emergencia')
             ->assertJsonPath('admision_anterior.datos.pulso', 0)
             ->assertJsonPath('admision_anterior.datos.peso_kg', '0.00')
             ->assertJsonPath('admision_anterior.datos.talla_mts', '1.65')

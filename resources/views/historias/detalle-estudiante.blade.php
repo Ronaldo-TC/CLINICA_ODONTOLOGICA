@@ -327,7 +327,7 @@
                         <a class="btn btn-sm btn-secondary" href="#esterilizacion">Esterilización</a>
                     @endcanany
                     @canany(['admisiones.ver', 'admisiones.gestionar'])
-                        <a class="btn btn-sm btn-secondary" href="{{ route('admisiones.show', $registro->admision_id) }}">
+                        <a class="btn btn-sm btn-secondary" href="{{ route('admisiones.show', ['admision' => $registro->admision_id, 'origen' => 'historias']) }}">
                             Ficha de admisión y odontograma
                         </a>
                     @endcanany

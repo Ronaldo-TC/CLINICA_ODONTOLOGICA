@@ -58,9 +58,10 @@ class AdmisionInicialTest extends TestCase
             $this->assertNull($ficha->$campo);
         }
         $this->assertSame($admin->id, $ficha->registrado_por);
-        foreach (['telefono', 'direccion', 'emergencia', 'telefono_emergencia', 'historia_enfermedad_actual', 'antecedentes', 'bm_estado', 'gm_estado', 'bm', 'gm', 'ee', 'cn', 'atm', 'diagnostico', 'examen', 'firma'] as $campo) {
+        foreach (['telefono', 'direccion', 'emergencia', 'historia_enfermedad_actual', 'antecedentes', 'bm_estado', 'gm_estado', 'bm', 'gm', 'ee', 'cn', 'atm', 'diagnostico', 'examen', 'firma'] as $campo) {
             $this->assertSame($datos[$campo], $ficha->$campo);
         }
+        $this->assertNull($ficha->telefono_emergencia);
         $this->assertSame('1.65', $ficha->talla_mts);
         $this->assertSame('65.50', $ficha->peso_kg);
         $this->assertFalse($ficha->asimetria_facial);

@@ -15,11 +15,11 @@
 
     {{-- ============ TOOLBAR ============ --}}
     <div class="ficha-toolbar" role="toolbar" aria-label="Acciones de la ficha">
-        <a class="btn btn-secondary" href="{{ route('admisiones.index') }}">
+        <a class="btn btn-secondary" href="{{ $navegacionRetorno['url'] }}">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/>
             </svg>
-            Volver
+            {{ $navegacionRetorno['texto'] }}
         </a>
         <div class="spacer"></div>
         <a class="btn btn-secondary" href="{{ route('admisiones.ficha-pdf', ['admision' => $registro->id, 'formato' => 'pdf']) }}">PDF de la ficha</a>

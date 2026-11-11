@@ -69,7 +69,7 @@
                                 <td><span class="badge badge-info">{{ ucfirst($remision->estado) }}</span></td>
                                 <td>
                                     <div class="student-table-main-actions">
-                                        <a class="btn btn-sm btn-secondary" href="{{ route('admisiones.show', $remision->admision_id) }}">
+                                        <a class="btn btn-sm btn-secondary" href="{{ route('admisiones.show', ['admision' => $remision->admision_id, 'origen' => 'derivados']) }}">
                                             <x-icono nombre="ficha" /> Ver ficha
                                         </a>
                                         @forelse($historiasDelEstudiante as $historia)

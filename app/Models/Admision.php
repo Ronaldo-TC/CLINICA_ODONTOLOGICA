@@ -21,7 +21,6 @@ class Admision extends Model
         'direccion',
         'emergencia',
         'telefono',
-        'telefono_emergencia',
         'historia_enfermedad_actual',
         'peso_kg',
         'talla_mts',
@@ -68,6 +67,10 @@ class Admision extends Model
         'especialidad_estudiante',
         'responsable_id',
         'especialidad_responsable',
+    ];
+
+    protected $hidden = [
+        'telefono_emergencia',
     ];
 
     protected $casts = [

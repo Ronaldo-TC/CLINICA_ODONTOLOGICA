@@ -32,7 +32,7 @@ class AdmisionController extends Controller
     use HasCrudAjax;
 
     private const CAMPOS_AUTOCOMPLETAR = [
-        'telefono', 'estado_civil', 'escuela', 'ocupacion', 'direccion', 'emergencia', 'telefono_emergencia',
+        'telefono', 'estado_civil', 'escuela', 'ocupacion', 'direccion', 'emergencia',
         'motivo_consulta_id', 'motivo_consulta', 'historia_enfermedad_actual', 'antecedentes', 'gmh',
         'gpe', 'peso_kg', 'talla_mts', 'temperatura_c', 'pulso', 'presion_arterial', 'frecuencia_respiratoria', 'signos_vitales',
         'asimetria_facial', 'cambio_color', 'abultamiento', 'ganglios_palpables', 'ruidos_articulares',
@@ -121,7 +121,28 @@ class AdmisionController extends Controller
     {
         $model->load(['paciente', 'motivoConsulta', 'registradoPor', 'estudiante', 'responsable', 'clinicaEstudiante', 'clinicaResponsable', 'remisiones.clinica']);
 
-        return [];
+        $esEstudiante = AccesoClinico::esEstudiante(request()->user());
+
+        $navegacionRetorno = match (request()->string('origen')->toString()) {
+            'derivados' => [
+                'url' => route('estudiante.derivados'),
+                'texto' => 'Volver a mis pacientes derivados',
+            ],
+            'historias' => [
+                'url' => route($esEstudiante ? 'estudiante.historias' : 'historias.index'),
+                'texto' => $esEstudiante ? 'Volver a mis historias clínicas' : 'Volver a historias clínicas',
+            ],
+            'pacientes-remitidos' => [
+                'url' => route('pacientes-remitidos.index'),
+                'texto' => 'Volver a pacientes remitidos',
+            ],
+            default => [
+                'url' => route('admisiones.index'),
+                'texto' => 'Volver a admisiones',
+            ],
+        };
+
+        return ['navegacionRetorno' => $navegacionRetorno];
     }
 
     /* ============================================================
@@ -258,7 +279,6 @@ class AdmisionController extends Controller
             'direccion' => ['nullable', 'string', 'max:200'],
             'emergencia' => ['nullable', 'string', 'max:200'],
             'telefono' => ['nullable', 'string', 'max:30', 'regex:/^[+0-9() .\-]+$/'],
-            'telefono_emergencia' => ['nullable', 'string', 'max:30'],
             'historia_enfermedad_actual' => ['nullable', 'string', 'max:10000'],
             'peso_kg' => ['nullable', 'numeric', 'between:0,9999.99'],
             'talla_mts' => ['nullable', 'numeric', 'between:0,9.99'],

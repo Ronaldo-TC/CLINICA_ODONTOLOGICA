@@ -90,6 +90,50 @@ class ReportesClinicosTest extends TestCase
         $this->get(route('admisiones.tabla', ['buscar' => $caso['admission']->paciente->ci]))->assertSee('Reporte del paciente');
     }
 
+    public function test_la_ficha_de_admision_usa_el_formato_odontologico_y_solo_sus_campos(): void
+    {
+        $caso = $this->clinicalCase();
+        $caso['admission']->update([
+            'historia_enfermedad_actual' => 'Dolor localizado desde hace tres días.',
+            'antecedentes' => 'Sin antecedentes patológicos relevantes.',
+            'gmh' => 'Dato médico que no pertenece al formulario impreso.',
+            'talla_mts' => 1.67,
+            'signos_vitales' => 'Observación adicional que no pertenece al formulario impreso.',
+            'oclusion' => 'Normal',
+        ]);
+
+        $respuesta = $this->actingAs($this->clinicalUser('admin'))->get(route('admisiones.ficha-pdf', $caso['admission']->id));
+
+        $respuesta->assertOk()->assertViewIs('reportes.paciente')
+            ->assertSeeText([
+                'Clínica de Admisión',
+                'Ficha Odontológica',
+                'Operación responsable',
+                'Identificación y contacto del paciente',
+                'Anamnesis',
+                'Evaluación clínica general',
+                'Odontograma clínico',
+                'Hallazgos, diagnóstico y derivación',
+                'Declaración y consentimiento informado',
+                'Historia de la enfermedad actual',
+                'Antecedentes patológicos personales',
+                'Examen extraoral',
+                'Mucosa bucal',
+                'Mucosa gingival',
+                'Examen complementario requerido',
+                'Firma del paciente o responsable',
+            ])
+            ->assertSee('class="admission-form__odontogram"', false)
+            ->assertDontSeeText([
+                'Historia médica general',
+                'Dato médico que no pertenece al formulario impreso.',
+                'Talla',
+                'Observaciones de signos vitales',
+                'Observación adicional que no pertenece al formulario impreso.',
+                'Oclusión',
+            ]);
+    }
+
     public function test_un_estudiante_no_puede_generar_el_reporte_de_otro_estudiante(): void
     {
         $caso = $this->clinicalCase();

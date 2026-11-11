@@ -69,17 +69,21 @@ class EspecialidadController extends Controller
             ->withPivot(['habilitado', 'rotacion', 'fecha_inicio'])
             ->orderBy('clinicas.especialidad')
             ->get(['clinicas.id', 'clinicas.especialidad', 'clinicas.modulo'])
-            ->map(function ($clinica) {
+            ->map(function (Clinica $clinica) use ($usuario): array {
                 $pivot = $clinica->pivot;
+                $estaHabilitada = (bool) $pivot?->habilitado;
 
                 return [
                     'id' => $clinica->id,
-                    'nombre_completo' => auth()->user()->nombre_completo,
+                    'nombre_completo' => $usuario->nombre_completo,
                     'especialidad' => $clinica->especialidad,
                     'fecha_inscripcion' => $pivot?->fecha_inicio
                         ? Carbon::parse($pivot->fecha_inicio)->format('d-m-Y H:i:s a')
                         : '—',
-                    'fecha_baja' => $pivot?->habilitado ? '—' : 'Sin baja registrada',
+                    'fecha_baja' => ! $estaHabilitada && $pivot?->updated_at
+                        ? Carbon::parse($pivot->updated_at)->format('d-m-Y H:i:s a')
+                        : '—',
+                    'habilitada' => $estaHabilitada,
                 ];
             });
 
@@ -87,6 +91,30 @@ class EspecialidadController extends Controller
             'usuario' => $usuario,
             'inscripciones' => $inscripciones,
         ]);
+    }
+
+    public function darDeBaja(Request $request, Clinica $clinica): RedirectResponse
+    {
+        $usuario = $request->user();
+        $tieneInscripcionActiva = $usuario->especialidades()
+            ->where('clinicas.id', $clinica->id)
+            ->wherePivot('habilitado', true)
+            ->exists();
+
+        if (! $tieneInscripcionActiva) {
+            return back()->with('error', 'La inscripción no existe o ya está dada de baja.');
+        }
+
+        DB::transaction(function () use ($usuario, $clinica): void {
+            $usuario->especialidades()->updateExistingPivot($clinica->id, [
+                'habilitado' => false,
+            ]);
+        });
+
+        return back()->with(
+            'success',
+            "Te diste de baja de {$clinica->especialidad}. Tus registros anteriores se conservan."
+        );
     }
 
     /* ============================================================

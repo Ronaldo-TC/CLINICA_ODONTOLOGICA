@@ -207,7 +207,6 @@
                 {{-- ============ ODONTOGRAMA ============ --}}
                 <div class="form-grid mt-18">
                     <div class="form-group"><label>Fecha de admisión</label><input type="date" name="fecha_admision" class="form-control" value="{{ today()->toDateString() }}"></div>
-                    <div class="form-group"><label>Teléfono de emergencia</label><input type="tel" name="telefono_emergencia" class="form-control" maxlength="30"></div>
                     <div class="form-group form-grid-full"><label>Historia de la enfermedad actual</label><textarea name="historia_enfermedad_actual" class="form-control" rows="3"></textarea></div>
                     <div class="form-group"><label>Estado físico general</label><select name="gpe" class="form-control"><option value="">Sin registrar</option><option value="bueno">Bueno</option><option value="regular">Regular</option><option value="malo">Malo</option></select></div>
                     @foreach (['peso_kg' => ['Peso (kg)', '0.01'], 'temperatura_c' => ['Temperatura (°C)', '0.1'], 'pulso' => ['Pulso por minuto', '1'], 'frecuencia_respiratoria' => ['Frecuencia respiratoria por minuto', '1']] as $campo => $configuracion)
@@ -370,7 +369,7 @@
 
                 // Resto de campos
                 ['telefono', 'estado_civil', 'ocupacion', 'direccion', 'emergencia',
-                    'antecedentes', 'motivo_consulta', 'fecha_admision', 'telefono_emergencia', 'historia_enfermedad_actual',
+                    'antecedentes', 'motivo_consulta', 'fecha_admision', 'historia_enfermedad_actual',
                     'peso_kg', 'temperatura_c', 'pulso', 'presion_arterial', 'frecuencia_respiratoria', 'gmh', 'gpe', 'ee', 'cn', 'atm', 'bm', 'gm', 'calculo', 'oclusion', 'pieza_dental', 'diagnostico', 'examen'
                 ].forEach((f) => {
                     if ($form[f] && a[f] !== undefined && a[f] !== null) {

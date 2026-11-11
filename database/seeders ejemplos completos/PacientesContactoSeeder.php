@@ -13,7 +13,7 @@ class PacientesContactoSeeder extends Seeder
      */
     public function run(): void
     {
-        $campos = ['telefono', 'estado_civil', 'escuela', 'ocupacion', 'direccion', 'emergencia', 'telefono_emergencia'];
+        $campos = ['telefono', 'estado_civil', 'escuela', 'ocupacion', 'direccion', 'emergencia'];
 
         DB::table('pacientes')->select(['id', ...$campos])->chunkById(200, function (Collection $pacientes) use ($campos): void {
             $admisiones = DB::table('admisiones')

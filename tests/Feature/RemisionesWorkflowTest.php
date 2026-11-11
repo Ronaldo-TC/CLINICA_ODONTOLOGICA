@@ -113,6 +113,24 @@ class RemisionesWorkflowTest extends TestCase
         $this->get(route('pacientes-remitidos.index'))->assertRedirect(route('auth.login'));
     }
 
+    public function test_patient_inbox_admission_card_returns_to_patient_inbox(): void
+    {
+        $case = $this->clinicalCase();
+        $this->pendingReferral($case);
+        $admissionUrl = route('admisiones.show', [
+            'admision' => $case['admission']->id,
+            'origen' => 'pacientes-remitidos',
+        ]);
+
+        $this->actingAs($case['teacher'])->get(route('pacientes-remitidos.index'))
+            ->assertOk()
+            ->assertSee($admissionUrl, false);
+
+        $this->get($admissionUrl)->assertOk()
+            ->assertSee('href="'.route('pacientes-remitidos.index').'"', false)
+            ->assertSee('Volver a pacientes remitidos');
+    }
+
     public function test_teacher_with_director_role_keeps_global_referral_visibility(): void
     {
         $case = $this->clinicalCase();

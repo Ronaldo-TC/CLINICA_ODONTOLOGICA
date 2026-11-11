@@ -11,7 +11,7 @@ class Paciente extends Model
 {
     use SoftDeletes;
 
-    public const CAMPOS_CONTACTO = ['telefono', 'estado_civil', 'escuela', 'ocupacion', 'direccion', 'emergencia', 'telefono_emergencia'];
+    public const CAMPOS_CONTACTO = ['telefono', 'estado_civil', 'escuela', 'ocupacion', 'direccion', 'emergencia'];
 
     protected $table = 'pacientes';
 
@@ -23,6 +23,10 @@ class Paciente extends Model
         'genero',
         'fecha_nacimiento',
         ...self::CAMPOS_CONTACTO,
+    ];
+
+    protected $hidden = [
+        'telefono_emergencia',
     ];
 
     protected $casts = [
