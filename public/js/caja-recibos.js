@@ -23,6 +23,9 @@
     const carritoItems = document.getElementById('caja-carrito-items');
     const carritoTotal = document.getElementById('caja-carrito-total');
     const detallesPaso = document.querySelector('[data-payment-details-step]');
+    const facturaModal = document.getElementById('modalFacturaRegistrada');
+    const facturaNumero = document.getElementById('facturaRegistradaNumero');
+    const facturaImprimir = document.getElementById('facturaRegistradaImprimir');
     let atenciones = [];
     let servicios = [];
     const seleccionados = new Set();
@@ -270,6 +273,20 @@
         document.body.classList.remove('modal-open');
     }
 
+    function mostrarFacturaRegistrada(result) {
+        if (!result.recibo_url || !facturaModal) return;
+        facturaNumero.textContent = result.registro?.recibo || '—';
+        facturaImprimir.href = result.recibo_url;
+        facturaModal.classList.add('open');
+        document.body.classList.add('modal-open');
+        facturaImprimir.focus();
+    }
+
+    function cerrarFacturaRegistrada() {
+        facturaModal?.classList.remove('open');
+        document.body.classList.remove('modal-open');
+    }
+
     function reset() {
         ++requestSequence;
         clearTimeout(debounce);
@@ -382,7 +399,11 @@
     form.cancelado.addEventListener('input', resumen);
     form.habilitada.addEventListener('change', resumen);
     modal.addEventListener('click', event => { if (event.target === modal || event.target.closest('[data-caja-close]')) close(); });
-    document.addEventListener('keydown', event => { if (event.key === 'Escape' && modal.classList.contains('open')) close(); });
+    document.addEventListener('keydown', event => {
+        if (event.key !== 'Escape') return;
+        if (facturaModal?.classList.contains('open')) cerrarFacturaRegistrada();
+        else if (modal.classList.contains('open')) close();
+    });
     form.addEventListener('submit', async event => {
         event.preventDefault();
         if (save.disabled) return;
@@ -412,8 +433,18 @@
             close();
             const numeroRecibo = result.registro?.recibo;
             window.CajasLista?.toast('success', result.message + (numeroRecibo ? ' Número asignado: ' + numeroRecibo + '.' : ''));
+            mostrarFacturaRegistrada(result);
             window.dispatchEvent(new Event('caja:guardada'));
         } catch (failure) { error.textContent = failure.message; }
         finally { save.disabled = false; }
     });
+    facturaModal?.addEventListener('click', event => {
+        if (event.target === facturaModal || event.target.closest('[data-factura-close]')) cerrarFacturaRegistrada();
+    });
+    if (facturaModal?.dataset.facturaUrl) {
+        mostrarFacturaRegistrada({
+            recibo_url: facturaModal.dataset.facturaUrl,
+            registro: {recibo: facturaModal.dataset.facturaNumero},
+        });
+    }
 })();

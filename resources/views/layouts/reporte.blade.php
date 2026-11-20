@@ -17,7 +17,7 @@
         body { margin:0; background:#e9efec; color:var(--ink); font:11.5px/1.35 Arial, sans-serif; }
         .report-actions { max-width:{{ ($horizontal ?? false) ? '1120' : '880' }}px; margin:20px auto; display:flex; gap:10px; align-items:center; padding:0 12px; flex-wrap:wrap; }
         .report-actions a, .report-actions button { border:1px solid var(--line); border-radius:6px; background:white; color:var(--ink); padding:10px 16px; text-decoration:none; font:600 13px Arial,sans-serif; cursor:pointer; }
-        .report-actions button { background:var(--teal); color:white; border-color:var(--teal); }
+        .report-actions .primary { background:var(--teal); color:white; border-color:var(--teal); }
         .report-actions span { color:var(--muted); }
         .report-paper { max-width:{{ ($horizontal ?? false) ? '1120' : '880' }}px; margin:0 auto 24px; padding:24px; background:white; box-shadow:0 8px 32px #183b3810; }
         .report-header { display:flex; justify-content:space-between; gap:14px; padding-bottom:10px; border-bottom:2px solid var(--teal); }
@@ -66,9 +66,9 @@
         .diente.es-ausente .diente-ausente { display:block; }
         .odontograma-hint { display:none; }
         @media(max-width:720px) { .report-paper { padding:20px; } .report-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .report-header { flex-wrap:wrap; } .report-reference { text-align:left; } }
-        @page { size:{{ ($tamanoPapel ?? 'a4') === 'oficio' ? (($horizontal ?? false) ? '330mm 216mm' : '216mm 330mm') : 'A4 '.(($horizontal ?? false) ? 'landscape' : 'portrait') }}; margin:7mm 7mm 10mm; }
+        @page { size:{{ ($tamanoPapel ?? 'a4') === 'oficio' ? (($horizontal ?? false) ? '330mm 216mm' : '216mm 330mm') : 'A4 '.(($horizontal ?? false) ? 'landscape' : 'portrait') }}; margin:{{ $esPdf ? '7mm 7mm 10mm' : '0' }}; }
         @media print {
-            body { background:white; font-size:10.5px; line-height:1.25; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+            body { padding:{{ $esPdf ? '0' : '7mm 7mm 10mm' }}; background:white; font-size:10.5px; line-height:1.25; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
             .report-actions, .odontograma-controles { display:none !important; }
             .report-paper { width:100%; margin:0; padding:0; max-width:none; box-shadow:none; }
             .report-header { gap:10px; padding-bottom:6px; }
@@ -184,11 +184,11 @@
     <nav class="report-actions" aria-label="Acciones del reporte">
         <a href="{{ $volver }}">Volver al módulo</a>
         <a href="{{ $descargarPdf }}">Descargar PDF</a>
-        <button type="button" id="imprimir-reporte">Imprimir / Guardar PDF</button>
+        <a class="primary" href="{{ $imprimirPdf }}" target="_blank" rel="noopener">Imprimir / Guardar PDF</a>
     </nav>
     @endunless
     <main class="report-paper">
-        @unless($soloFicha ?? false)
+        @unless(($soloFicha ?? false) || ($usarDisenoFicha ?? false))
         <header class="report-header">
             <div class="brand">
                 <div class="brand-mark"><img src="{{ $logoClinica }}" alt=""></div>
@@ -205,7 +205,6 @@
     @stack('scripts')
     @endunless
     <script>
-        document.getElementById('imprimir-reporte')?.addEventListener('click', () => window.print());
         const prepararPdf = async () => {
             await document.fonts.ready;
             await Promise.all(Array.from(document.images, imagen => imagen.complete ? Promise.resolve() : new Promise(resolve => {

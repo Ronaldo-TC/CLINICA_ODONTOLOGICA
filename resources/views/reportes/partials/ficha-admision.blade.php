@@ -17,18 +17,11 @@
             </dl>
         </section>
 
-        <div class="clinical-columns">
-            <section class="clinical-card">
-                <h3>Motivo e historia de la enfermedad actual</h3>
-                <p><span class="clinical-label">Motivo de consulta:</span> {{ $ficha->motivo_consulta ?: $ficha->motivoConsulta?->nombre ?: 'Sin registrar' }}</p>
-                <p><span class="clinical-label">Historia de la enfermedad actual:</span> {{ $ficha->historia_enfermedad_actual ?: 'Sin registrar' }}</p>
-            </section>
-            <section class="clinical-card">
-                <h3>Antecedentes clínicos</h3>
-                <p><span class="clinical-label">Antecedentes patológicos personales:</span> {{ $ficha->antecedentes ?: 'Sin registrar' }}</p>
-                @if($ficha->gmh)<p><span class="clinical-label">Historia médica general:</span> {{ $ficha->gmh }}</p>@endif
-            </section>
-        </div>
+        <section class="clinical-card">
+            <h3>Motivo e historia de la enfermedad actual</h3>
+            <p><span class="clinical-label">Motivo de consulta:</span> {{ $ficha->motivo_consulta ?: $ficha->motivoConsulta?->nombre ?: 'Sin registrar' }}</p>
+            <p><span class="clinical-label">Historia de la enfermedad actual:</span> {{ $ficha->historia_enfermedad_actual ?: 'Sin registrar' }}</p>
+        </section>
 
         <section class="admission-block">
             <h3 class="admission-block-title">Estado físico general y signos vitales</h3>

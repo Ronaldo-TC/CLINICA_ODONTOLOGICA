@@ -425,12 +425,8 @@ class HistoriaController extends Controller
 
     public function aprobarPlanClinico(Request $request, int $historia, AprobacionPlanClinico $aprobacion): RedirectResponse
     {
-        $data = $request->validate([
-            'radiologias' => ['nullable', 'array', 'max:50'],
-            'radiologias.*' => ['required', 'numeric', 'min:0.01', 'max:99999999.99', 'decimal:0,2'],
-        ]);
         $registro = AccesoClinico::historias(HistoriaClinica::query(), $request->user())->findOrFail($historia);
-        $resultado = $aprobacion->aprobar($registro, $request->user(), $data['radiologias'] ?? []);
+        $resultado = $aprobacion->aprobar($registro, $request->user());
 
         return back()->with(
             'success',

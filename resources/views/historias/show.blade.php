@@ -41,11 +41,9 @@
                 <strong>{{ $insumosPendientesPlan->count() }} solicitud(es) de insumos</strong>
                 <small class="display-block">Se podrán revisar ahora; la entrega seguirá bloqueada hasta el pago completo.</small>
             </div>
-            @foreach($radiologiasPendientesPlan as $radiologiaPendiente)
-                <label class="form-group">Costo de “{{ $radiologiaPendiente->descripcion }}” (Bs)
-                    <input class="form-control" name="radiologias[{{ $radiologiaPendiente->id }}]" type="number" min="0.01" max="99999999.99" step="0.01" required>
-                </label>
-            @endforeach
+            @if($radiologiasPendientesPlan->isNotEmpty())
+                <div class="form-group"><strong>{{ $radiologiasPendientesPlan->count() }} estudio(s) radiol&oacute;gico(s)</strong><small class="display-block">Caja definirá el costo de cada estudio antes de cobrarlo.</small></div>
+            @endif
             <div class="form-group form-grid-full"><button class="btn btn-primary" type="submit">Aprobar todo el plan clínico</button></div>
         </form>
     </div>
@@ -64,10 +62,7 @@
                     <input class="form-control" name="descripcion" maxlength="150" required placeholder="Ej.: Radiografía periapical, pieza 16">
                 </label>
                 @if(auth()->user()->hasRole('docente') && (int)$registro->docente_id === (int)auth()->id())
-                    <label class="form-group">Costo autorizado (Bs)
-                        <input class="form-control" name="costo_autorizado" type="number" min="0.01" max="99999999.99" step="0.01" required>
-                    </label>
-                    <p>Como docente responsable, esta solicitud quedará autorizada directamente.</p>
+                    <p>Como docente responsable, esta solicitud quedará autorizada directamente. Caja definirá el costo.</p>
                 @else
                     <p>La solicitud quedará pendiente de revisión del docente responsable.</p>
                 @endif
@@ -95,8 +90,7 @@
                     <form action="{{ route('solicitudes-radiologicas.revisar', $solicitudRadiologica) }}" method="POST" class="actions">
                         @csrf
                         <input type="hidden" name="accion" value="autorizar">
-                        <label>Costo (Bs) <input class="form-control" name="costo_autorizado" type="number" min="0.01" max="99999999.99" step="0.01" required></label>
-                        <button class="btn btn-sm btn-primary" type="submit">Autorizar</button>
+                        <button class="btn btn-sm btn-primary" type="submit">Autorizar para Caja</button>
                     </form>
                     <form action="{{ route('solicitudes-radiologicas.revisar', $solicitudRadiologica) }}" method="POST" class="actions">
                         @csrf
@@ -176,7 +170,7 @@
                 <td>
                     @if($puedeAutorizarTratamientos && in_array($tratamiento->estado, ['pendiente', 'propuesta'], true) && !$tratamiento->estaAutorizado())
                         <form action="{{ route('tratamientos-realizados.autorizar', $tratamiento->id) }}" method="POST">
-                            @csrf<button type="submit" class="btn btn-sm btn-primary">Autorizar tratamiento</button>
+                            @csrf<button type="submit" class="btn btn-sm btn-primary">Habilitar pago en Caja</button>
                         </form>
                     @elseif($tratamiento->estaAutorizado() && in_array($tratamiento->estado, ['autorizado', 'en_proceso'], true))
                         <small>Disponible para emitir recibo en Caja.</small>

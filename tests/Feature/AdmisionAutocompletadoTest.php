@@ -72,7 +72,7 @@ class AdmisionAutocompletadoTest extends TestCase
             'telefono' => '007000001',
             'pulso' => 0, 'peso_kg' => 0, 'talla_mts' => 1.65,
             'asimetria_facial' => false, 'cambio_color' => true, 'abultamiento' => null,
-            'antecedentes' => 'Alergia referida', 'gpe' => 'Regular',
+            'antecedentes' => 'Alergia referida', 'gmh' => 'Historia médica anterior', 'gpe' => 'Regular',
             'bm_estado' => 'Con alteraciones', 'bm' => 'Observación conservada',
             'odontograma_denticion' => 'mixto', 'odontograma_pintado' => '{"55":{"o":"caries"}}',
         ]);
@@ -87,7 +87,8 @@ class AdmisionAutocompletadoTest extends TestCase
             ->assertJsonPath('admision_anterior.datos.asimetria_facial', false)
             ->assertJsonPath('admision_anterior.datos.cambio_color', true)
             ->assertJsonPath('admision_anterior.datos.abultamiento', null)
-            ->assertJsonPath('admision_anterior.datos.antecedentes', 'Alergia referida')
+            ->assertJsonMissingPath('admision_anterior.datos.antecedentes')
+            ->assertJsonMissingPath('admision_anterior.datos.gmh')
             ->assertJsonPath('admision_anterior.datos.gpe', 'Regular')
             ->assertJsonPath('admision_anterior.datos.bm', 'Observación conservada')
             ->assertJsonPath('admision_anterior.datos.odontograma_denticion', 'mixto')
@@ -188,13 +189,13 @@ class AdmisionAutocompletadoTest extends TestCase
     public function test_student_receives_latest_accessible_source_instead_of_a_newer_foreign_admission(): void
     {
         $case = $this->clinicalCase();
-        $case['admission']->update(['fecha_admision' => '2026-09-01', 'antecedentes' => 'Antecedente propio']);
-        $this->previousAdmission($case['admission']->paciente, ['fecha_admision' => '2026-10-01', 'antecedentes' => 'Antecedente de otro autor']);
+        $case['admission']->update(['fecha_admision' => '2026-09-01', 'telefono' => '07000001']);
+        $this->previousAdmission($case['admission']->paciente, ['fecha_admision' => '2026-10-01', 'telefono' => '07000002']);
 
         $this->actingAs($case['student'])->getJson(route('admisiones.buscar-pacientes.datos', $case['admission']->paciente_id))
             ->assertOk()->assertJsonPath('admision_anterior.id', $case['admission']->id)
-            ->assertJsonPath('admision_anterior.datos.antecedentes', 'Antecedente propio')
-            ->assertJsonMissing(['antecedentes' => 'Antecedente de otro autor']);
+            ->assertJsonPath('admision_anterior.datos.telefono', '07000001')
+            ->assertJsonMissing(['telefono' => '07000002']);
     }
 
     public function test_student_can_prefill_an_unassigned_admission_that_they_registered(): void
@@ -239,8 +240,8 @@ class AdmisionAutocompletadoTest extends TestCase
         $this->assertNotSame($previous->id, $newAdmission->id);
         $this->assertDatabaseHas('admisiones', [
             'id' => $newAdmission->id, 'paciente_id' => $previous->paciente_id, 'telefono' => '007000001',
-            'antecedentes' => 'Antecedente que se reutiliza', 'fecha_admision' => '2026-10-06', 'registrado_por' => $operator->id,
-            'estado' => 'revision', 'estudiante_id' => null, 'responsable_id' => null, 'periodo_id' => null,
+            'antecedentes' => null, 'gmh' => null, 'fecha_admision' => '2026-10-06', 'registrado_por' => $operator->id,
+            'estado' => 'revision', 'estudiante_id' => null, 'responsable_id' => null,
             'consentimiento_datos' => false, 'consentimiento_fotografias' => false, 'consentimiento_investigacion' => false,
         ]);
         $this->assertEmpty($newAdmission->firma);
@@ -259,11 +260,17 @@ class AdmisionAutocompletadoTest extends TestCase
         ]);
 
         $this->actingAs($this->clinicalUser('admision'))->get(route('admisiones.create'))->assertOk()
-            ->assertViewHas('camposAutocompletar', fn (array $fields): bool => in_array('telefono', $fields, true) && in_array('odontograma_pintado', $fields, true) && ! in_array('firma', $fields, true))
+            ->assertViewHas('camposAutocompletar', fn (array $fields): bool => in_array('telefono', $fields, true)
+                && in_array('odontograma_pintado', $fields, true)
+                && ! in_array('firma', $fields, true)
+                && ! in_array('antecedentes', $fields, true)
+                && ! in_array('gmh', $fields, true))
             ->assertSee('admision-autocompletado.js', false)->assertSee('inicializarFormularioAdmision')
-            ->assertSee('modo: "crear"', false)->assertSee('__ID__', false);
+            ->assertSee('modo: "crear"', false)->assertSee('__ID__', false)
+            ->assertDontSee('name="antecedentes"', false)->assertDontSee('name="gmh"', false);
         $edit = $this->get(route('admisiones.edit', $case['admission']->id))->assertOk()
-            ->assertSee('modo: "editar"', false)->assertSee('Evaluación propia de esta ficha')
+            ->assertSee('modo: "editar"', false)->assertDontSee('Evaluación propia de esta ficha')
+            ->assertDontSee('name="antecedentes"', false)->assertDontSee('name="gmh"', false)
             ->assertSee('value="007000001"', false)
             ->assertSee('<option value="'.$reason->id.'" selected>Motivo registrado en la ficha</option>', false)
             ->assertSee('<option value="Presente" selected>Presente</option>', false)

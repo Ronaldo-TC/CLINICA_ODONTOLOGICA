@@ -108,7 +108,7 @@
             <a class="admisiones-action admisiones-action--primary" href="{{ route('admisiones.show', $admision->id) }}" title="Ver ficha" aria-label="Ver ficha">
                 <x-icono nombre="ficha" /><span class="admisiones-sr-only">Ver ficha</span>
             </a>
-            <a class="admisiones-action" href="{{ route('admisiones.ficha-pdf', ['admision' => $admision->id, 'formato' => 'pdf']) }}" title="PDF de la ficha" aria-label="PDF de la ficha">
+            <a class="admisiones-action" href="{{ route('admisiones.ficha-pdf', $admision->id) }}" title="PDF de la ficha" aria-label="PDF de la ficha">
                 <x-icono nombre="pdf" /><span class="admisiones-sr-only">PDF de la ficha</span>
             </a>
             <!-- <a class="admisiones-action" href="{{ route('admisiones.reporte-paciente', ['admision' => $admision->id, 'formato' => 'pdf']) }}" title="PDF del paciente" aria-label="PDF del paciente">

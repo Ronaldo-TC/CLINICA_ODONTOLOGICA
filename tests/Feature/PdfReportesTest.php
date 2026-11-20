@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Http\Controllers\ReporteController;
+use App\Models\Admision;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -56,7 +57,7 @@ class PdfReportesTest extends TestCase
         $imagen = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9Zl1sAAAAASUVORK5CYII=');
         Storage::disk('public')->put('odontograma/adulto/posterior/frontal/11_incisivo_central_superior_derecho_frontal.png', $imagen);
         $caso = $this->clinicalCase();
-        $caso['admission']->update(['antecedentes' => '<script>alert(1)</script>', 'odontograma_pintado' => json_encode(['11' => ['o' => 'caries']])]);
+        $caso['admission']->update(['motivo_consulta' => '<script>alert(1)</script>', 'odontograma_pintado' => json_encode(['11' => ['o' => 'caries']])]);
 
         $this->actingAs($this->clinicalUser('admin'))->get(route('admisiones.reporte-paciente', ['admision' => $caso['admission']->id]))
             ->assertOk()->assertSee('Caries')->assertSee('&lt;script&gt;alert(1)&lt;/script&gt;', false)
@@ -84,6 +85,8 @@ class PdfReportesTest extends TestCase
         $this->actingAs($usuario)->get(route('admisiones.reporte', ['formato' => 'pdf']))->assertForbidden();
         $this->actingAs($this->clinicalUser('admin'))->getJson(route('admisiones.reporte', ['formato' => 'exe']))
             ->assertUnprocessable()->assertJsonValidationErrors('formato');
+        $this->getJson(route('admisiones.reporte', ['formato' => 'pdf', 'visualizar' => 'invalido']))
+            ->assertUnprocessable()->assertJsonValidationErrors('visualizar');
     }
 
     public function test_el_reporte_estadistico_exporta_todos_los_indicadores_sin_recursos_externos(): void
@@ -133,13 +136,12 @@ class PdfReportesTest extends TestCase
         $this->assertGreaterThan(20000, strlen($respuesta->getContent()));
     }
 
-    public function test_la_ficha_y_el_historial_clinico_habitual_caben_en_una_hoja_oficio(): void
+    public function test_la_ficha_ocupa_una_hoja_y_el_pdf_del_paciente_genera_una_pagina_por_admision(): void
     {
         $caso = $this->approvedProgress();
         $caso['admission']->update([
             'motivo_consulta' => 'Dolor al masticar en el sector posterior derecho.',
             'historia_enfermedad_actual' => 'Molestia de intensidad moderada desde hace cinco días.',
-            'antecedentes' => 'Sin antecedentes patológicos de relevancia.',
             'peso_kg' => 65,
             'talla_mts' => 1.65,
             'temperatura_c' => 36.5,
@@ -148,6 +150,12 @@ class PdfReportesTest extends TestCase
             'frecuencia_respiratoria' => 18,
             'diagnostico' => 'Caries dental en pieza 16.',
             'odontograma_pintado' => json_encode(['16' => ['o' => 'caries']]),
+        ]);
+        Admision::create([
+            'paciente_id' => $caso['admission']->paciente_id,
+            'fecha_admision' => '2026-11-18',
+            'motivo_consulta' => 'Control preventivo de la segunda ficha.',
+            'gpe' => 'Bueno',
         ]);
         $admin = $this->clinicalUser('admin');
 
@@ -161,7 +169,9 @@ class PdfReportesTest extends TestCase
         ]))->assertOk();
 
         $this->assertPdfOficioDeUnaPagina($ficha->getContent());
-        $this->assertPdfOficioDeUnaPagina($historial->getContent());
+        $this->assertSame(2, preg_match_all('/\/Type\s*\/Page(?!s)\b/', $historial->getContent()));
+        $this->assertGreaterThanOrEqual(32, preg_match_all('/\/Subtype\s*\/Image\b/', $historial->getContent()));
+        $this->assertPdfOficio($historial->getContent());
     }
 
     public function test_laravel_pdf_genera_un_pdf_real_horizontal_del_modulo_filtrado(): void
@@ -187,6 +197,11 @@ class PdfReportesTest extends TestCase
     {
         $this->assertSame(1, preg_match_all('/\/Type\s*\/Page(?!s)\b/', $contenido));
         $this->assertGreaterThanOrEqual(32, preg_match_all('/\/Subtype\s*\/Image\b/', $contenido));
+        $this->assertPdfOficio($contenido);
+    }
+
+    private function assertPdfOficio(string $contenido): void
+    {
         $this->assertSame(1, preg_match(
             '/\/MediaBox\s*\[\s*0(?:\.0+)?\s+0(?:\.0+)?\s+([\d.]+)\s+([\d.]+)\s*\]/',
             $contenido,

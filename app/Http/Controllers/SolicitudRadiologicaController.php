@@ -33,7 +33,6 @@ class SolicitudRadiologicaController extends Controller
     {
         $data = $request->validate([
             'descripcion' => ['required', 'string', 'max:150'],
-            'costo_autorizado' => ['nullable', 'numeric', 'min:0.01', 'max:99999999.99', 'decimal:0,2'],
         ]);
         $registro = AccesoClinico::historias(HistoriaClinica::query(), $request->user())->findOrFail($historia);
 
@@ -41,7 +40,6 @@ class SolicitudRadiologicaController extends Controller
             $registro,
             $request->user(),
             $data['descripcion'],
-            isset($data['costo_autorizado']) ? (float) $data['costo_autorizado'] : null,
         );
 
         $mensaje = 'La solicitud radiológica fue registrada.';
@@ -56,7 +54,6 @@ class SolicitudRadiologicaController extends Controller
         $data = $request->validate([
             'accion' => ['required', Rule::in(['autorizar', 'observar', 'rechazar'])],
             'observacion' => ['required_if:accion,observar,rechazar', 'nullable', 'string', 'max:2000'],
-            'costo_autorizado' => ['required_if:accion,autorizar', 'nullable', 'numeric', 'min:0.01', 'max:99999999.99', 'decimal:0,2'],
         ]);
         $registro = AccesoClinico::solicitudesRadiologicas(
             SolicitudRadiologica::query(),
@@ -68,7 +65,6 @@ class SolicitudRadiologicaController extends Controller
             $request->user(),
             $data['accion'],
             $data['observacion'] ?? null,
-            isset($data['costo_autorizado']) ? (float) $data['costo_autorizado'] : null,
         );
 
         $mensaje = 'La revisión de la solicitud radiológica fue registrada.';
@@ -112,7 +108,16 @@ class SolicitudRadiologicaController extends Controller
             isset($data['costo_autorizado']) ? (float) $data['costo_autorizado'] : null,
         );
 
-        return back()->with('success', 'Pago registrado como recibo #'.$recibo->recibo.'.');
+        $response = back()->with('success', 'Pago registrado como recibo #'.$recibo->recibo.'.');
+
+        if ($registro->fresh()->resumenPago()['estado'] === 'pagado') {
+            $response->with('factura_registrada', [
+                'numero' => $recibo->recibo,
+                'url' => route('cajas.recibo', $recibo),
+            ]);
+        }
+
+        return $response;
     }
 
     public function realizar(Request $request, int $solicitud, SolicitudRadiologicaWorkflow $workflow): RedirectResponse

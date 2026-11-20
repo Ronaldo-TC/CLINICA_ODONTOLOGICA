@@ -13,6 +13,7 @@ use App\Models\Tratamiento;
 use App\Models\TratamientoRealizado;
 use App\Models\Usuario;
 use App\Services\CobroPlanClinico;
+use App\Services\FormatoRecibo;
 use App\Services\NotificacionService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -583,15 +584,16 @@ class CajaController extends Controller
             'success' => true,
             'message' => 'Pago único registrado correctamente.',
             'registro' => $recibo,
+            'recibo_url' => route('cajas.recibo', $recibo),
         ]);
     }
 
-    public function recibo(Caja $caja): View
+    public function recibo(Caja $caja, FormatoRecibo $formatoRecibo): View
     {
         $this->authorizeReceipt();
 
         $caja->load([
-            'clinica:id,especialidad,modulo',
+            'clinica:id,especialidad,modulo,curso',
             'detalles:id,caja_id,tratamiento_realizado_id,solicitud_radiologica_id,concepto,cantidad,precio_unitario,monto,pagado',
             'detalles.clinica:id,especialidad,modulo',
             'detalles.tratamientoRealizado.historiaClinica.estudiante:id,ci,nombre_completo',
@@ -603,7 +605,7 @@ class CajaController extends Controller
             'tratamiento:id,nombre',
             'tratamientoRealizado.historiaClinica.estudiante:id,ci,nombre_completo',
             'tratamientoRealizado.historiaClinica.paciente:id,ci,nombre,apellido_paterno,apellido_materno',
-            'usuario:id,nombre_completo',
+            'usuario:id,ci,nombre_completo',
         ]);
 
         $historia = $caja->solicitudRadiologica?->historiaClinica
@@ -634,6 +636,12 @@ class CajaController extends Controller
         }
 
         $totalPagado = (float) $recibosRelacionados->sum('cancelado');
+        $saldo = max(0, (float) $caja->costo_total - $totalPagado);
+        $historia?->loadMissing([
+            'docente:id,ci,nombre_completo',
+            'estudiante:id,ci,nombre_completo',
+            'paciente:id,ci,nombre,apellido_paterno,apellido_materno',
+        ]);
 
         return view('cajas.recibo', [
             'caja' => $caja,
@@ -642,8 +650,15 @@ class CajaController extends Controller
             'estudiante' => $historia?->estudiante,
             'ficha' => $historia?->admision_id,
             'paciente' => $historia?->paciente,
-            'saldo' => max(0, (float) $caja->costo_total - $totalPagado),
+            'saldo' => $saldo,
             'totalPagado' => $totalPagado,
+            'formato' => $formatoRecibo->datos(
+                $caja,
+                $historia,
+                $concepto ?: 'Servicio odontológico',
+                $totalPagado,
+                $saldo,
+            ),
         ]);
     }
 

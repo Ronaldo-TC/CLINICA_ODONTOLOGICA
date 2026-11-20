@@ -65,7 +65,7 @@ class RadiologiaWorkflowTest extends TestCase
             'costo_autorizado' => 100,
         ])->assertRedirect();
         $this->assertSame(SolicitudRadiologica::AUTORIZADA, $request->fresh()->estado);
-        $this->assertSame('100.00', $request->fresh()->costo_autorizado);
+        $this->assertNull($request->fresh()->costo_autorizado);
 
         $this->actingAs($cashier)->get(route('cajas.index'))
             ->assertOk()
@@ -102,12 +102,11 @@ class RadiologiaWorkflowTest extends TestCase
 
         $this->postJson(route('solicitudes-radiologicas.revisar', $request), [
             'accion' => 'autorizar',
-            'costo_autorizado' => 85,
         ])->assertOk()->assertJsonPath('success', true);
         $this->assertDatabaseHas('solicitudes_radiologicas', [
             'id' => $request->id,
             'estado' => SolicitudRadiologica::AUTORIZADA,
-            'costo_autorizado' => 85,
+            'costo_autorizado' => null,
             'revisado_por' => $case['teacher']->id,
         ]);
 
@@ -116,7 +115,8 @@ class RadiologiaWorkflowTest extends TestCase
             'seccion' => 'radiologia',
         ]))->assertOk();
         $this->assertStringContainsString('Autorizada para Caja', $studentModal->json('html'));
-        $this->assertStringContainsString('Bs 85.00', $studentModal->json('html'));
+        $this->assertStringNotContainsString('name="costo_autorizado"', $teacherModal->json('html'));
+        $this->assertStringContainsString('Autorizada y disponible en Caja', $studentModal->json('html'));
     }
 
     public function test_responsible_teacher_can_start_request_and_radiology_requires_full_payment(): void
@@ -127,7 +127,6 @@ class RadiologiaWorkflowTest extends TestCase
 
         $this->actingAs($case['teacher'])->post(route('historias.solicitudes-radiologicas.store', $case['history']), [
             'descripcion' => 'Radiografía panorámica',
-            'costo_autorizado' => 100,
         ])->assertRedirect();
 
         $request = SolicitudRadiologica::query()->where('solicitante_id', $case['teacher']->id)->latest('id')->firstOrFail();
@@ -136,9 +135,10 @@ class RadiologiaWorkflowTest extends TestCase
         $cashier = $this->clinicalUser('cajas');
         $this->permitir($cashier, 'cajas.crear');
         $this->actingAs($cashier)->post(route('cajas.solicitudes-radiologicas.pago', $request), [
+            'costo_autorizado' => 100,
             'monto' => 60,
             'tipo_pago' => 'Efectivo',
-        ])->assertRedirect();
+        ])->assertRedirect()->assertSessionMissing('factura_registrada');
         $this->assertSame('parcial', $request->fresh()->resumenPago()['estado']);
 
         $radiology = $this->clinicalUser('radiologia');
@@ -153,7 +153,7 @@ class RadiologiaWorkflowTest extends TestCase
         ])->assertSessionHasErrors('monto');
         $this->assertSame('parcial', $request->fresh()->resumenPago()['estado']);
 
-        $this->actingAs($cashier)->post(route('cajas.solicitudes-radiologicas.pago', $request), [
+        $response = $this->actingAs($cashier)->post(route('cajas.solicitudes-radiologicas.pago', $request), [
             'monto' => 40,
             'tipo_pago' => 'Transferencia',
         ])->assertRedirect();
@@ -161,6 +161,10 @@ class RadiologiaWorkflowTest extends TestCase
         $recibos = $request->recibos()->orderBy('id')->get();
         $this->assertCount(2, $recibos);
         $this->assertSame((int) $recibos[0]->recibo + 1, (int) $recibos[1]->recibo);
+        $response->assertSessionHas('factura_registrada', fn (array $factura): bool => $factura === [
+            'numero' => $recibos[1]->recibo,
+            'url' => route('cajas.recibo', $recibos[1]),
+        ]);
 
         $this->actingAs($radiology)->post(route('radiologia.solicitudes.realizar', $request))
             ->assertRedirect();
@@ -302,7 +306,6 @@ class RadiologiaWorkflowTest extends TestCase
         $this->permitir($case['teacher'], 'radiologias.ver');
         $this->actingAs($case['teacher'])->post(route('historias.solicitudes-radiologicas.store', $case['history']), [
             'descripcion' => 'Radiografía bitewing pieza 26',
-            'costo_autorizado' => 80,
         ])->assertRedirect();
         $request = SolicitudRadiologica::query()->where('solicitante_id', $case['teacher']->id)->latest('id')->firstOrFail();
 
@@ -314,6 +317,7 @@ class RadiologiaWorkflowTest extends TestCase
             ->assertSee('Radiografía bitewing pieza 26')
             ->assertSee('Buscar por paciente, CI, estudiante o ficha');
         $this->actingAs($cashier)->post(route('cajas.solicitudes-radiologicas.pago', $request), [
+            'costo_autorizado' => 80,
             'monto' => 80,
             'tipo_pago' => 'Efectivo',
         ])->assertRedirect();

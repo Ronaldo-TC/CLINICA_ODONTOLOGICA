@@ -14,7 +14,13 @@ class Element {
         this.dataset = {};
         this.children = [];
         this.attributes = new Map();
-        this.classList = {add() {}, remove() {}, toggle() {}, contains() { return true; }};
+        const classes = new Set();
+        this.classList = {
+            add: (...names) => names.forEach(name => classes.add(name)),
+            remove: (...names) => names.forEach(name => classes.delete(name)),
+            toggle: name => classes.has(name) ? classes.delete(name) : classes.add(name),
+            contains: name => classes.has(name),
+        };
     }
     addEventListener(name, handler) { this.listeners.set(name, handler); }
     emit(name, details = {}) { return this.listeners.get(name)?.({target: this, preventDefault() {}, ...details}); }
@@ -27,21 +33,33 @@ class Element {
     scrollIntoView() {}
 }
 
-function harness(fetch) {
-    const ids = ['modalCaja', 'formCajaId', 'caja-clinica', 'caja-ficha', 'caja-atencion', 'caja-paciente', 'caja-estudiante', 'caja-costo-total', 'caja-anterior', 'caja-total-cancelado', 'caja-saldo', 'formCajaErrorText', 'btnGuardarCaja', 'modalCajaTitulo', 'caja-paciente-buscar', 'caja-paciente-busqueda', 'caja-paciente-resultados', 'caja-paciente-buscar-estado'];
+function harness(fetch, options = {}) {
+    const ids = ['modalCaja', 'formCajaId', 'caja-clinica', 'caja-ficha', 'caja-atencion', 'caja-paciente', 'caja-estudiante', 'caja-costo-total', 'caja-anterior', 'caja-total-cancelado', 'caja-saldo', 'formCajaErrorText', 'btnGuardarCaja', 'modalCajaTitulo', 'caja-paciente-buscar', 'caja-paciente-busqueda', 'caja-paciente-resultados', 'caja-paciente-buscar-estado', 'caja-carrito-panel', 'caja-carrito-items', 'caja-carrito-total', 'modalFacturaRegistrada', 'facturaRegistradaNumero', 'facturaRegistradaImprimir'];
     const elements = Object.fromEntries(ids.map(id => [id, new Element()]));
+    if (options.factura) {
+        elements.modalFacturaRegistrada.dataset.facturaNumero = options.factura.numero;
+        elements.modalFacturaRegistrada.dataset.facturaUrl = options.factura.url;
+    }
     const form = new Element();
     elements.formCaja = form;
-    form.dataset = {store: '/cajas', update: '/cajas/__ID__', ficha: '/cajas/buscar-ficha', pacientes: '/cajas/buscar-pacientes'};
+    form.dataset = {store: '/cajas', cart: '/cajas/carrito', update: '/cajas/__ID__', ficha: '/cajas/buscar-ficha', pacientes: '/cajas/buscar-pacientes'};
     const names = {clinica_id: 'caja-clinica', ficha: 'caja-ficha', tratamiento_realizado_id: 'caja-atencion'};
     for (const [name, id] of Object.entries(names)) form[name] = elements[id];
-    for (const name of ['tratamiento_id', 'cancelado', 'recibo', 'descripcion', 'tipo_pago', 'habilitada']) form[name] = new Element();
+    for (const name of ['tratamiento_id', 'cancelado', 'recibo', 'descripcion', 'tipo_pago', 'tipo', 'habilitada']) form[name] = new Element();
     form.reset = () => { for (const name of [...Object.keys(names), 'tratamiento_id', 'cancelado', 'recibo', 'descripcion', 'tipo_pago']) form[name].value = ''; form.habilitada.checked = true; };
     const timers = new Map();
     let timerId = 0;
+    const detailsStep = new Element();
     const window = {dispatchEvent() {}};
     runInNewContext(source, {
-        document: {getElementById: id => elements[id], createElement: () => new Element(), addEventListener() {}, body: new Element()}, window,
+        document: {
+            getElementById: id => elements[id],
+            createElement: () => new Element(),
+            querySelector: selector => selector === '[data-payment-details-step]' ? detailsStep : null,
+            querySelectorAll: () => [],
+            addEventListener() {},
+            body: new Element(),
+        }, window,
         fetch, URLSearchParams, Option: class {constructor(label, value) {this.text = label; this.value = value;}},
         Event: class {constructor(type) {this.type = type;}},
         setTimeout: callback => {timers.set(++timerId, callback); return timerId;}, clearTimeout: id => timers.delete(id),
@@ -140,7 +158,7 @@ test('la ficha completa los nombres aunque no tenga tratamientos autorizados y b
     assert.equal(ui.elements['caja-paciente'].value, 'Paciente sin tratamiento');
     assert.equal(ui.elements['caja-estudiante'].value, 'Estudiante asignado');
     assert.equal(ui.elements.btnGuardarCaja.disabled, true);
-    assert.match(ui.elements.formCajaErrorText.textContent, /no tiene tratamientos autorizados/);
+    assert.match(ui.elements.formCajaErrorText.textContent, /no tiene tratamientos ni estudios radiológicos autorizados/);
 });
 
 test('varios tratamientos mantienen la designación y requieren elegir uno para guardar el recibo', async () => {
@@ -355,4 +373,30 @@ test('Enter sólo completa el paciente con una opción elegida y cambiar clínic
     await ui.elements['caja-paciente-buscar'].emit('keydown', {key: 'Enter'});
     assert.equal(ui.form.ficha.value, '11');
     assert.equal(ui.elements['caja-paciente'].value, 'Ana Montes');
+});
+
+test('el pago total muestra la factura lista para imprimir', async () => {
+    const ui = harness(async () => ({ok: true, json: async () => ({
+        success: true,
+        message: 'Payment registered.',
+        registro: {recibo: 500},
+        recibo_url: '/cajas/5/recibo',
+    })}));
+    ui.window.CajaModal.abrirCrear();
+    ui.elements.btnGuardarCaja.disabled = false;
+    await ui.form.emit('submit');
+
+    assert.equal(ui.elements.modalFacturaRegistrada.classList.contains('open'), true);
+    assert.equal(ui.elements.facturaRegistradaNumero.textContent, 500);
+    assert.equal(ui.elements.facturaRegistradaImprimir.href, '/cajas/5/recibo');
+});
+
+test('el pago total de radiografía muestra la factura después de volver a Caja', () => {
+    const ui = harness(async () => response(), {
+        factura: {numero: '501', url: '/cajas/6/recibo'},
+    });
+
+    assert.equal(ui.elements.modalFacturaRegistrada.classList.contains('open'), true);
+    assert.equal(ui.elements.facturaRegistradaNumero.textContent, '501');
+    assert.equal(ui.elements.facturaRegistradaImprimir.href, '/cajas/6/recibo');
 });

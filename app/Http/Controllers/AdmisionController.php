@@ -33,7 +33,7 @@ class AdmisionController extends Controller
 
     private const CAMPOS_AUTOCOMPLETAR = [
         'telefono', 'estado_civil', 'escuela', 'ocupacion', 'direccion', 'emergencia',
-        'motivo_consulta_id', 'motivo_consulta', 'historia_enfermedad_actual', 'antecedentes', 'gmh',
+        'motivo_consulta_id', 'motivo_consulta', 'historia_enfermedad_actual',
         'gpe', 'peso_kg', 'talla_mts', 'temperatura_c', 'pulso', 'presion_arterial', 'frecuencia_respiratoria', 'signos_vitales',
         'asimetria_facial', 'cambio_color', 'abultamiento', 'ganglios_palpables', 'ruidos_articulares',
         'bm_estado', 'gm_estado', 'ee', 'cn', 'atm', 'bm', 'gm', 'calculo', 'oclusion',
@@ -288,8 +288,6 @@ class AdmisionController extends Controller
             'frecuencia_respiratoria' => ['nullable', 'integer', 'between:0,1000'],
 
             'motivo_consulta' => ['nullable', 'string', 'max:10000'],
-            'antecedentes' => ['nullable', 'string', 'max:10000'],
-            'gmh' => ['nullable', 'string', 'max:10000'],
             'gpe' => [$id === null ? 'required' : 'sometimes', 'required', Rule::in(['Bueno', 'Regular', 'Malo'])],
             'asimetria_facial' => ['nullable', 'boolean'],
             'cambio_color' => ['nullable', 'boolean'],
@@ -352,8 +350,6 @@ class AdmisionController extends Controller
             'direccion',
             'emergencia',
             'motivo_consulta',
-            'antecedentes',
-            'gmh',
             'gpe',
             'signos_vitales',
             'ee',

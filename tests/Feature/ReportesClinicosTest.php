@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Admision;
 use App\Models\Caja;
 use App\Models\CajaDetalle;
 use App\Models\Insumo;
@@ -73,20 +74,29 @@ class ReportesClinicosTest extends TestCase
             ->assertViewHas('filas', fn ($filas): bool => $filas->isEmpty());
     }
 
-    public function test_el_reporte_incluye_ficha_odontograma_derivaciones_avances_y_pagos_del_paciente(): void
+    public function test_el_reporte_del_paciente_repite_el_formato_de_ficha_por_cada_admision(): void
     {
         $caso = $this->approvedProgress();
-        $caso['admission']->update(['motivo_consulta' => 'Dolor al masticar', 'antecedentes' => 'Antecedente de ejemplo', 'peso_kg' => 65, 'odontograma_pintado' => json_encode(['16' => ['o' => 'caries', 'marcas' => [['estado' => 'corona', 'color' => 'azul']]]])]);
+        $caso['admission']->update(['fecha_admision' => '2026-11-17', 'motivo_consulta' => 'Dolor al masticar', 'antecedentes' => 'Antecedente de ejemplo', 'gmh' => 'Historia médica anterior', 'peso_kg' => 65, 'odontograma_pintado' => json_encode(['16' => ['o' => 'caries', 'marcas' => [['estado' => 'corona', 'color' => 'azul']]]])]);
+        $segundaAdmision = Admision::create([
+            'paciente_id' => $caso['admission']->paciente_id,
+            'fecha_admision' => '2026-11-18',
+            'motivo_consulta' => 'Control preventivo anual',
+            'gpe' => 'Bueno',
+        ]);
         $remision = Remision::create(['paciente_id' => $caso['admission']->paciente_id, 'admision_id' => $caso['admission']->id, 'clinica_id' => $caso['clinic']->id, 'periodo_id' => $caso['history']->periodo_id, 'estado' => 'asignada', 'habilitado' => true]);
         $pago = $this->crearPago($caso, ['costo_total' => 100, 'cancelado' => 40]);
 
         $respuesta = $this->actingAs($this->clinicalUser('admin'))->get(route('admisiones.reporte-paciente', $caso['admission']->id));
 
         $respuesta->assertOk()->assertViewIs('reportes.paciente')
-            ->assertSeeText(['Dolor al masticar', 'Antecedente de ejemplo', '65.00 kg', 'Caries', 'Corona', 'Avance'])
+            ->assertSeeText(['Clínica de Admisión', 'Ficha Odontológica', 'Dolor al masticar', 'Control preventivo anual'])
+            ->assertDontSeeText(['Antecedente de ejemplo', 'Historia médica anterior', 'Resumen consolidado', 'Historias clínicas y evolución de tratamientos', 'Pagos del paciente'])
+            ->assertViewHas('admisiones', fn ($registros): bool => $registros->modelKeys() === [$segundaAdmision->id, $caso['admission']->id])
             ->assertViewHas('remisiones', fn ($registros) => $registros->modelKeys() === [$remision->id])
             ->assertViewHas('pagos', fn ($registros) => $registros->modelKeys() === [$pago->id])
             ->assertHeaderContains('Cache-Control', 'no-store');
+        $this->assertSame(2, substr_count($respuesta->getContent(), 'class="report-admission admission-sheet"'));
         $this->get(route('admisiones.tabla', ['buscar' => $caso['admission']->paciente->ci]))->assertSee('Reporte del paciente');
     }
 
@@ -116,7 +126,7 @@ class ReportesClinicosTest extends TestCase
                 'Hallazgos, diagnóstico y derivación',
                 'Declaración y consentimiento informado',
                 'Historia de la enfermedad actual',
-                'Antecedentes patológicos personales',
+                'Talla',
                 'Examen extraoral',
                 'Mucosa bucal',
                 'Mucosa gingival',
@@ -125,9 +135,10 @@ class ReportesClinicosTest extends TestCase
             ])
             ->assertSee('class="admission-form__odontogram"', false)
             ->assertDontSeeText([
+                'Antecedentes patológicos personales',
+                'Sin antecedentes patológicos relevantes.',
                 'Historia médica general',
                 'Dato médico que no pertenece al formulario impreso.',
-                'Talla',
                 'Observaciones de signos vitales',
                 'Observación adicional que no pertenece al formulario impreso.',
                 'Oclusión',
@@ -150,13 +161,13 @@ class ReportesClinicosTest extends TestCase
         $otro = $this->clinicalUser('estudiante');
         $otro->especialidades()->attach($caso['clinic']->id, ['habilitado' => true]);
         $otraAdmision = $caso['admission']->replicate();
-        $otraAdmision->fill(['estudiante_id' => $otro->id, 'antecedentes' => 'ANTECEDENTE AJENO RESERVADO'])->save();
+        $otraAdmision->fill(['estudiante_id' => $otro->id, 'motivo_consulta' => 'ADMISIÓN AJENA RESERVADA'])->save();
         $otraHistoria = $caso['history']->replicate();
         $otraHistoria->fill(['admision_id' => $otraAdmision->id, 'estudiante_id' => $otro->id])->save();
 
         $respuesta = $this->actingAs($caso['student'])->get(route('admisiones.reporte-paciente', $caso['admission']->id));
 
-        $respuesta->assertOk()->assertDontSeeText('ANTECEDENTE AJENO RESERVADO')
+        $respuesta->assertOk()->assertDontSeeText('ADMISIÓN AJENA RESERVADA')
             ->assertViewHas('admisiones', fn ($registros) => $registros->modelKeys() === [$caso['admission']->id])
             ->assertViewHas('historias', fn ($registros) => $registros->modelKeys() === [$caso['history']->id]);
         $this->assertModelExists($otraHistoria);
@@ -196,7 +207,7 @@ class ReportesClinicosTest extends TestCase
     {
         $caso = $this->clinicalCase();
         $texto = '<script>alert("dato clínico")</script>';
-        $caso['admission']->update(['antecedentes' => $texto]);
+        $caso['admission']->update(['motivo_consulta' => $texto]);
 
         $respuesta = $this->actingAs($this->clinicalUser('admin'))->get(route('admisiones.reporte-paciente', $caso['admission']->id));
 

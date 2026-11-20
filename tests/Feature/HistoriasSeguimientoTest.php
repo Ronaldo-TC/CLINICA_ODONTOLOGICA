@@ -219,7 +219,7 @@ class HistoriasSeguimientoTest extends TestCase
             ->assertOk()->json('html');
         $this->assertStringContainsString(route('tratamientos-realizados.autorizar', $treatment->id), $modal);
         $this->assertStringContainsString(route('tratamientos-realizados.rechazar', $treatment->id), $modal);
-        $this->get($historyUrl)->assertSee('Autorizar tratamiento')
+        $this->get($historyUrl)->assertSee('Habilitar pago en Caja')
             ->assertSee('action="'.route('tratamientos-realizados.autorizar', $treatment->id).'"', false);
         $this->from($historyUrl)->post(route('tratamientos-realizados.autorizar', $treatment->id))
             ->assertRedirect($historyUrl)->assertSessionHas('success', 'Tratamiento autorizado para Cajas.');
@@ -227,7 +227,7 @@ class HistoriasSeguimientoTest extends TestCase
         $this->assertDatabaseHas('tratamientos_realizados', ['id' => $treatment->id, 'estado' => 'autorizado',
             'autorizado_por' => $case['teacher']->id, 'fecha_autorizacion' => now()]);
         $this->assertDatabaseMissing('cajas', ['tratamiento_realizado_id' => $treatment->id]);
-        $this->get($historyUrl)->assertDontSee('Autorizar tratamiento')->assertSee('Disponible para emitir recibo en Caja.');
+        $this->get($historyUrl)->assertDontSee('Habilitar pago en Caja')->assertSee('Disponible para emitir recibo en Caja.');
         $this->actingAs($cashier)->getJson(route('cajas.buscar-ficha', ['ficha' => $case['admission']->id]))
             ->assertOk()->assertJsonPath('atenciones.0.id', $treatment->id);
         $response = $this->postJson(route('cajas.store'), $receipt)->assertCreated();
@@ -246,7 +246,7 @@ class HistoriasSeguimientoTest extends TestCase
         $this->actingAs($otherTeacher)->get(route('historias.show', $case['history']->id))->assertNotFound();
         $this->postJson(route('tratamientos-realizados.autorizar', $treatment->id))->assertNotFound();
         $case['student']->givePermissionTo(['historias.ver', 'atenciones.autorizar']);
-        $this->actingAs($case['student'])->get(route('historias.show', $case['history']->id))->assertDontSee('Autorizar tratamiento');
+        $this->actingAs($case['student'])->get(route('historias.show', $case['history']->id))->assertDontSee('Habilitar pago en Caja');
         $this->postJson(route('tratamientos-realizados.autorizar', $treatment->id))->assertForbidden();
         $this->assertDatabaseHas('tratamientos_realizados', ['id' => $treatment->id, 'estado' => 'pendiente', 'autorizado_por' => null]);
     }
@@ -258,7 +258,7 @@ class HistoriasSeguimientoTest extends TestCase
         $case['history']->update(['estado' => 'cerrada']);
         $this->teacher($case)->givePermissionTo('atenciones.autorizar');
 
-        $this->get(route('historias.show', $case['history']->id))->assertSee($case['treatment']->nombre)->assertDontSee('Autorizar tratamiento');
+        $this->get(route('historias.show', $case['history']->id))->assertSee($case['treatment']->nombre)->assertDontSee('Habilitar pago en Caja');
         $this->postJson(route('tratamientos-realizados.autorizar', $treatment->id))->assertUnprocessable()
             ->assertJsonValidationErrors('historia_clinica_id');
         $this->assertDatabaseHas('tratamientos_realizados', ['id' => $treatment->id, 'estado' => 'pendiente', 'autorizado_por' => null]);
@@ -272,7 +272,7 @@ class HistoriasSeguimientoTest extends TestCase
         $case['history']->update(['fecha_fin' => today()]);
         $this->teacher($case)->givePermissionTo('atenciones.autorizar');
 
-        $this->get(route('historias.show', $case['history']->id))->assertDontSee('Autorizar tratamiento');
+        $this->get(route('historias.show', $case['history']->id))->assertDontSee('Habilitar pago en Caja');
         $this->postJson(route('tratamientos-realizados.autorizar', $treatment->id))->assertUnprocessable()
             ->assertJsonValidationErrors('historia_clinica_id');
         $this->assertDatabaseHas('tratamientos_realizados', ['id' => $treatment->id, 'estado' => 'pendiente', 'autorizado_por' => null]);

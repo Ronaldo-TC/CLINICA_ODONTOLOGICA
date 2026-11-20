@@ -13,11 +13,8 @@ use Illuminate\Validation\ValidationException;
 
 class AprobacionPlanClinico
 {
-    /**
-     * @param  array<int, float|int|string>  $costosRadiologia
-     * @return array{tratamientos: int, radiologias: int, insumos: int}
-     */
-    public function aprobar(HistoriaClinica $historia, Usuario $actor, array $costosRadiologia): array
+    /** @return array{tratamientos: int, radiologias: int, insumos: int} */
+    public function aprobar(HistoriaClinica $historia, Usuario $actor): array
     {
         abort_unless(
             $actor->canAny(['atenciones.autorizar', 'atenciones.gestionar'])
@@ -26,7 +23,7 @@ class AprobacionPlanClinico
             'Solo el docente responsable puede aprobar este plan clínico.',
         );
 
-        $resultado = DB::transaction(function () use ($historia, $actor, $costosRadiologia): array {
+        $resultado = DB::transaction(function () use ($historia, $actor): array {
             $historia = HistoriaClinica::query()->lockForUpdate()->findOrFail($historia->id);
             $this->exigirHistoriaActiva($historia);
 
@@ -62,16 +59,9 @@ class AprobacionPlanClinico
                 ->get();
 
             foreach ($radiologias as $radiologia) {
-                $costo = isset($costosRadiologia[$radiologia->id]) ? (float) $costosRadiologia[$radiologia->id] : 0;
-                if ($costo <= 0) {
-                    throw ValidationException::withMessages([
-                        "radiologias.{$radiologia->id}" => 'Indique el costo de cada estudio radiológico pendiente.',
-                    ]);
-                }
-
                 $radiologia->update([
                     'estado' => SolicitudRadiologica::AUTORIZADA,
-                    'costo_autorizado' => $costo,
+                    'costo_autorizado' => null,
                     'observacion' => null,
                     'revisado_por' => $actor->id,
                     'fecha_revision' => now(),

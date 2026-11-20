@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="es">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width,initial-scale=1" />
+        <title>Ficha Odontológica UPEA - Oficio</title>
+        <style>
+            * {
+                box-sizing: border-box;
+            }
+            body {
+                margin: 0;
+                background: #e8e8e8;
+                display: flex;
+                justify-content: center;
+                align-items: flex-start;
+                font-family: Arial, Helvetica, sans-serif;
+                color: #111;
+            }
+            .sheet {
+                width: 215.9mm;
+                min-height: 330.2mm;
+                background: #fff;
+                margin: 16px auto;
+                padding: 6mm;
+                border: 1px solid #bbb;
+                font-size: 9px;
+            }
+            .frame {
+                border: 2px solid #111;
+                border-radius: 12px;
+                padding: 4mm;
+                height: 318.2mm;
+                width: 100%;
+                display: flex;
+                flex-direction: column;
+                gap: 3mm;
+            }
+            .header {
+                display: grid;
+                grid-template-columns: 28% 45% 27%;
+                align-items: center;
+                min-height: 34mm;
+            }
+            .brand {
+                display: flex;
+                align-items: center;
+                gap: 5px;
+                border-right: 2px solid #111;
+                height: 100%;
+            }
+            .tooth-logo {
+                width: 52px;
+                height: 65px;
+            }
+            .brand b {
+                font-size: 19px;
+                line-height: 1.03;
+            }
+            .brand small {
+                font-size: 10px;
+                font-weight: bold;
+            }
+            .headline {
+                text-align: center;
+            }
+            .headline small {
+                font-size: 10px;
+                font-weight: bold;
+            }
+            .headline h1 {
+                font-size: 22px;
+                line-height: 1.05;
+                margin: 8px 0 0;
+            }
+            .responsible {
+                border: 1.5px solid;
+                border-radius: 8px;
+                padding: 7px;
+                font-size: 10px;
+            }
+            .responsible b {
+                display: block;
+                margin-bottom: 8px;
+            }
+            .responsible .line {
+                border-bottom: 1px solid;
+                margin-bottom: 7px;
+                height: 12px;
+            }
+            .num {
+                text-align: center;
+                font-size: 18px;
+                font-weight: bold;
+            }
+            .row {
+                display: flex;
+                align-items: baseline;
+                gap: 5px;
+                min-height: 16px;
+            }
+            .row label {
+                font-weight: bold;
+                white-space: nowrap;
+            }
+            .fill {
+                border-bottom: 1px solid #111;
+                flex: 1;
+                min-width: 12px;
+                height: 13px;
+            }
+            .personal {
+                display: flex;
+                flex-direction: column;
+                gap: 2px;
+            }
+            .section-title {
+                font-size: 12px;
+                font-weight: 800;
+                margin: 0 0 3px;
+            }
+            .writing {
+                border-bottom: 1px solid #111;
+                height: 16px;
+            }
+            .history {
+                display: flex;
+                flex-direction: column;
+                gap: 2px;
+            }
+            .inline-section {
+                display: flex;
+                gap: 5px;
+                align-items: center;
+                font-size: 9px;
+                min-height: 19px;
+            }
+            .inline-section strong {
+                font-size: 11px;
+                white-space: nowrap;
+            }
+            .square {
+                display: inline-block;
+                width: 12px;
+                height: 12px;
+                border: 1px solid #111;
+                vertical-align: middle;
+                margin: 0 3px;
+            }
+            .clinical {
+                display: flex;
+                flex-direction: column;
+                gap: 5px;
+            }
+            .clinical .row {
+                font-size: 9px;
+            }
+            .clinical .row label:first-child {
+                font-size: 11px;
+                min-width: 132px;
+            }
+            .clinical .fill {
+                height: 11px;
+            }
+            .exam-grid {
+                display: grid;
+                grid-template-columns: 61% 37%;
+                gap: 2%;
+                flex: 1;
+                min-height: 0;
+            }
+            .panel {
+                border: 1.5px solid;
+                border-radius: 8px;
+                overflow: hidden;
+            }
+            .panel-title {
+                font-size: 12px;
+                font-weight: bold;
+                background: #eee;
+                padding: 4px 7px;
+                border-bottom: 1px solid #aaa;
+            }
+            .odontogram {
+                display: flex;
+                flex-direction: column;
+                justify-content: space-between;
+                padding: 7px 8px;
+                height: calc(100% - 25px);
+            }
+            .teeth-row {
+                display: flex;
+                justify-content: center;
+                gap: 2px;
+            }
+            .tooth {
+                flex: 1;
+                text-align: center;
+                min-width: 0;
+            }
+            .tooth span {
+                font-size: 8px;
+                font-weight: bold;
+            }
+            .tooth svg {
+                display: block;
+                width: 100%;
+                height: 35px;
+            }
+            .boxes {
+                display: flex;
+                justify-content: center;
+            }
+            .boxes i {
+                height: 13px;
+                border: 1px solid #111;
+                flex: 1;
+                max-width: 22px;
+            }
+            .divider {
+                height: 2px;
+                background: #111;
+                margin: 3px 0;
+            }
+            .right-panels {
+                display: flex;
+                flex-direction: column;
+                gap: 6px;
+            }
+            .right-panels .panel {
+                padding-bottom: 6px;
+            }
+            .right-panels p {
+                margin: 5px 8px;
+                font-size: 10px;
+            }
+            .right-panels .fillline {
+                border-bottom: 1px solid;
+                margin: 8px 8px 0;
+                height: 12px;
+            }
+            .bottom {
+                display: flex;
+                flex-direction: column;
+                gap: 6px;
+            }
+            .consent {
+                font-size: 10px;
+                text-align: justify;
+                line-height: 1.35;
+                border: 1px solid;
+                border-radius: 8px;
+                padding: 8px;
+            }
+            .signatures {
+                display: flex;
+                justify-content: space-between;
+                gap: 30px;
+                margin-top: 13px;
+                font-weight: bold;
+            }
+            .signatures span {
+                display: block;
+                border-top: 1px solid;
+                padding-top: 4px;
+                text-align: center;
+                min-width: 45%;
+            }
+            @page {
+                size: 215.9mm 330.2mm;
+                margin: 0;
+            }
+            @media print {
+                html,
+                body {
+                    width: 215.9mm;
+                    height: 330.2mm;
+                    margin: 0 !important;
+                    padding: 0 !important;
+                    background: #fff;
+                    display: block;
+                    overflow: hidden;
+                }
+                .sheet {
+                    position: relative;
+                    margin: 0 auto !important;
+                    border: 0;
+                    width: 215.9mm;
+                    height: 330.2mm;
+                    min-height: 0;
+                    break-after: avoid;
+                    page-break-after: avoid;
+                    print-color-adjust: exact;
+                    -webkit-print-color-adjust: exact;
+                }
+                .frame {
+                    width: 100%;
+                    height: 318.2mm;
+                }
+            }
+            @media screen and (max-width: 850px) {
+                body {
+                    display: block;
+                    overflow-x: auto;
+                }
+                .sheet {
+                    margin: 12px auto;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <main class="sheet">
+            <div class="frame">
+                <header class="header">
+                    <div class="brand">
+                        <svg
+                            class="tooth-logo"
+                            viewBox="0 0 90 110"
+                            fill="none"
+                            stroke="#111"
+                            stroke-width="5"
+                        >
+                            <path
+                                d="M44 17C16 -1 4 22 11 51c7 25 12 52 24 45 8-5 1-35 12-35 12 0 6 30 16 35 12 6 19-35 23-54 5-27-17-42-42-25Z"
+                            />
+                        </svg>
+                        <div>
+                            <b>UPEA<br />CLÍNICA</b><br /><small
+                                >ODONTOLÓGICA</small
+                            >
+                        </div>
+                    </div>
+                    <div class="headline">
+                        <small
+                            >HISTORIA CLÍNICA - CLÍNICA ODONTOLÓGICA -
+                            UPEA</small
+                        >
+                        <h1>CLÍNICA DE ADMISIÓN<br />FICHA ODONTOLÓGICA</h1>
+                    </div>
+                    <div>
+                        <div class="num">
+                            Nº <span contenteditable="true">4900</span>
+                        </div>
+                        <div class="responsible">
+                            <b>OPERACIÓN RESPONSABLE</b>UNIV.:
+                            <div class="line"></div>
+                            <b>DOCENTE RESPONSABLE</b>Dr.(A):
+                            <div class="line"></div>
+                        </div>
+                    </div>
+                </header>
+                <section class="personal">
+                    <div class="row">
+                        <label>APELLIDOS:</label>
+                        <div class="fill"></div>
+                        <label>NOMBRES:</label>
+                        <div class="fill"></div>
+                    </div>
+                    <div class="row">
+                        <label>EDAD:</label>
+                        <div class="fill"></div>
+                        <label>SEXO:</label>
+                        <div class="fill"></div>
+                        <label>FECHA DE NACIMIENTO:</label>
+                        <div class="fill"></div>
+                        <label>ESTADO CIVIL:</label>
+                        <div class="fill"></div>
+                    </div>
+                    <div class="row">
+                        <label>OCUPACIÓN:</label>
+                        <div class="fill"></div>
+                        <label>DIRECCIÓN:</label>
+                        <div class="fill"></div>
+                        <label>TELÉFONO:</label>
+                        <div class="fill"></div>
+                    </div>
+                    <div class="row">
+                        <label>EN CASO DE EMERGENCIA:</label>
+                        <div class="fill"></div>
+                        <label>TELÉFONO:</label>
+                        <div class="fill"></div>
+                    </div>
+                </section>
+                <section class="history">
+                    <div class="section-title">MOTIVO DE LA CONSULTA</div>
+                    <div class="writing"></div>
+                    <div class="section-title">
+                        HISTORIA DE LA ENFERMEDAD ACTUAL
+                    </div>
+                    <div class="writing"></div>
+                    <div class="writing"></div>
+                    <div class="writing"></div>
+                </section>
+                <section class="clinical">
+                    <div class="row">
+                        <label>ESTADO FÍSICO GENERAL</label> BUENO
+                        <i class="square"></i> REGULAR
+                        <i class="square"></i> MALO <i class="square"></i> Peso:
+                        <div class="fill"></div>
+                        Kg
+                    </div>
+                    <div class="row">
+                        <label>SIGNOS VITALES</label> T°:
+                        <div class="fill"></div>
+                        °C &nbsp; Pulso:
+                        <div class="fill"></div>
+                        por minuto &nbsp; P.A.:
+                        <div class="fill"></div>
+                        mmHg &nbsp; F.R.:
+                        <div class="fill"></div>
+                        C/min
+                    </div>
+                    <div class="row">
+                        <label>EXAMEN EXTRAORAL</label> Asimetría facial SI
+                        <i class="square"></i> NO <i class="square"></i> Cambio
+                        de color SI <i class="square"></i> NO
+                        <i class="square"></i> Abultamiento SI
+                        <i class="square"></i> NO <i class="square"></i>
+                    </div>
+                    <div class="row">
+                        <label>GANGLIOS CERVICALES</label> NO Palpables
+                        <i class="square"></i> SI Palpables
+                        <i class="square"></i> Obs.:
+                        <div class="fill"></div>
+                    </div>
+                </section>
+                <div class="exam-grid">
+                    <section class="panel">
+                        <div class="panel-title">ODONTOGRAMA</div>
+                        <div class="odontogram">
+                            <div class="boxes" id="topboxes"></div>
+                            <div class="teeth-row" id="upper"></div>
+                            <div class="teeth-row" id="babyupper"></div>
+                            <div class="divider"></div>
+                            <div class="teeth-row" id="babylower"></div>
+                            <div class="teeth-row" id="lower"></div>
+                            <div class="boxes" id="bottomboxes"></div>
+                        </div>
+                    </section>
+                    <aside class="right-panels">
+                        <div class="panel">
+                            <div class="panel-title">ATM</div>
+                            <p>
+                                Ruidos articulares &nbsp;&nbsp; SI
+                                <i class="square"></i> NO <i class="square"></i>
+                            </p>
+                            <p>
+                                Unilaterales <i class="square"></i> Bilaterales
+                                <i class="square"></i>
+                            </p>
+                            <p>OBS.: ______________________________</p>
+                        </div>
+                        <div class="panel">
+                            <div class="panel-title">MUCOSA BUCAL</div>
+                            <p>
+                                <i class="square"></i> Sin alteraciones
+                                aparentemente
+                            </p>
+                            <p><i class="square"></i> Con alteraciones</p>
+                            <div class="fillline">OBS.:</div>
+                        </div>
+                        <div class="panel">
+                            <div class="panel-title">MUCOSA GINGIVAL</div>
+                            <p>
+                                <i class="square"></i> Sin alteraciones
+                                aparentemente
+                            </p>
+                            <p><i class="square"></i> Con alteraciones</p>
+                            <div class="fillline">OBS.:</div>
+                        </div>
+                        <div class="panel">
+                            <div class="panel-title">
+                                CÁLCULOS &nbsp;&nbsp;&nbsp; SI
+                                <i class="square"></i> NO <i class="square"></i>
+                            </div>
+                        </div>
+                    </aside>
+                </div>
+                <section class="bottom">
+                    <div class="row">
+                        <label>PIEZA(S) DENTAL(ES)</label>
+                        <div class="fill"></div>
+                    </div>
+                    <div class="row">
+                        <label>DIAGNÓSTICO(O) PRESUNTIVO(S)</label>
+                        <div class="fill"></div>
+                    </div>
+                    <div class="writing"></div>
+                    <div class="row">
+                        <label>ÁREA(S) DERIVADA(S)</label>
+                        <div class="fill"></div>
+                    </div>
+                    <div class="row">
+                        <label>EXAMEN COMPLEMENTARIO REQUERIDO</label>
+                        <div class="fill"></div>
+                    </div>
+                </section>
+                <footer class="consent">
+                    DECLARO QUE HE CONTESTADO TODAS LAS PREGUNTAS CON HONESTIDAD
+                    Y EN BASE A MI CONOCIMIENTO. ACEPTO SER DERIVADO(A) A LA
+                    ESPECIALIDAD QUE CORRESPONDE Y ASÍ MISMO HE SIDO
+                    INFORMADO(A) QUE LOS DATOS REGISTRADOS Y FOTOGRAFÍAS PUEDEN
+                    SER USADOS CON FINES DIDÁCTICOS Y/O DE INVESTIGACIÓN.
+                    <div class="signatures">
+                        <span>FIRMA DEL PACIENTE O RESPONSABLE</span
+                        ><span>C.I. ____________________</span>
+                    </div>
+                </footer>
+            </div>
+        </main>
+        <script>
+            const tooth = (n, flip = false) =>
+                `<div class="tooth"><span>${n}</span><svg viewBox="0 0 25 40" aria-hidden="true"><g transform="${flip ? "translate(0 40) scale(1 -1)" : ""}" fill="none" stroke="black" stroke-width="1.6" stroke-linejoin="round"><path d="M5 4 Q12 0 20 4 Q24 10 19 20 L16 36 Q13 40 12 30 Q11 40 8 36 L5 20 Q1 10 5 4Z"/><ellipse cx="12.5" cy="11" rx="8" ry="5"/><path d="M7 8l11 6M18 8L7 14"/></g></svg></div>`;
+            const rows = {
+                upper: [
+                    18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27,
+                    28,
+                ],
+                babyupper: [55, 54, 53, 52, 51, 61, 62, 63, 64, 65],
+                babylower: [85, 84, 83, 82, 81, 71, 72, 73, 74, 75],
+                lower: [
+                    48, 47, 46, 45, 44, 43, 42, 41, 31, 32, 33, 34, 35, 36, 37,
+                    38,
+                ],
+            };
+            for (const [id, nums] of Object.entries(rows))
+                document.getElementById(id).innerHTML = nums
+                    .map((n) => tooth(n, id.includes("lower")))
+                    .join("");
+            for (const id of ["topboxes", "bottomboxes"])
+                document.getElementById(id).innerHTML = Array.from(
+                    { length: 16 },
+                    () => "<i></i>",
+                ).join("");
+        </script>
+    </body>
+</html>

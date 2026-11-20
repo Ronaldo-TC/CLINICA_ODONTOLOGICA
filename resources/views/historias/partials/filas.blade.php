@@ -106,15 +106,15 @@
                             <button type="button" class="btn btn-sm btn-secondary estudiante-modal-action"
                                 data-historia-seguimiento="{{ $historia->id }}" data-seguimiento-seccion="solicitudes"
                                 data-seguimiento-titulo="Solicitudes de insumos" aria-haspopup="dialog">
-                                <x-icono nombre="insumos" /> Solicitar insumos
+                                <x-icono nombre="insumos" /> Ver solicitudes
                             </button>
-                            <!-- @unless($historiaCerrada)
+                            @unless($historiaCerrada)
                                 @canany(['solicitudes-insumos.crear', 'solicitudes-insumos.gestionar', 'insumos.gestionar'])
                                     <button type="button" class="btn btn-sm btn-primary" data-solicitar-designado data-historia="{{ $historia->id }}">
                                         Solicitar insumos
                                     </button>
                                 @endcanany
-                            @endunless -->
+                            @endunless
                         @else
                             <a class="btn btn-sm btn-secondary" href="{{ route('historias.show', $historia->id) }}#insumos"
                                 data-historia-seguimiento="{{ $historia->id }}" data-seguimiento-seccion="solicitudes"

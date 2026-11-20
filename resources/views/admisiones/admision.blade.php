@@ -14,7 +14,7 @@ $vistaOdontogramaInicial = ($odontograma3d ?? false) ? '3d' : '2d';
 <div class="dashboard-toolbar">
     <a href="{{ route('admisiones.index') }}" class="btn btn-secondary">Volver a Admisiones</a>
     @isset($admision)
-    <a href="{{ route('admisiones.ficha-pdf', ['admision' => $admision->id, 'formato' => 'pdf']) }}" class="btn btn-secondary">PDF de la ficha</a>
+    <a href="{{ route('admisiones.ficha-pdf', $admision->id) }}" class="btn btn-secondary">PDF de la ficha</a>
     @endisset
 </div>
 <form id="formAdmision" method="POST" action="{{ isset($admision) ? route('admisiones.update', $admision->id) : route('admisiones.store') }}">
@@ -66,10 +66,10 @@ $vistaOdontogramaInicial = ($odontograma3d ?? false) ? '3d' : '2d';
     </div>
     <div class="card">
         <div class="card-header">
-            <h2>Motivo y antecedentes</h2>
+            <h2>Motivo e historia de la enfermedad actual</h2>
         </div>
         <div class="card-body">
-            @foreach(['motivo_consulta' => 'Motivo de consulta', 'historia_enfermedad_actual' => 'Historia de la enfermedad actual', 'antecedentes' => 'Antecedentes patológicos personales', 'gmh' => 'Historia médica general'] as $campo => $etiqueta)
+            @foreach(['motivo_consulta' => 'Motivo de consulta', 'historia_enfermedad_actual' => 'Historia de la enfermedad actual'] as $campo => $etiqueta)
             <div class="form-group">
                 <label for="adm-{{ $campo }}">{{ $etiqueta }}</label>
                 <textarea id="adm-{{ $campo }}" name="{{ $campo }}" class="form-control" rows="3" maxlength="10000">{{ old($campo, $ficha?->$campo) }}</textarea>

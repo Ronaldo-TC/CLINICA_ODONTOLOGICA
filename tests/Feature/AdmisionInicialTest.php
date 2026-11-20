@@ -38,7 +38,8 @@ class AdmisionInicialTest extends TestCase
             'paciente_id' => $caso['admission']->paciente_id, 'gpe' => 'Bueno',
             'telefono' => '+591 070000001', 'estado_civil' => 'Soltero', 'ocupacion' => 'Estudiante',
             'direccion' => 'El Alto', 'emergencia' => 'Familiar responsable', 'telefono_emergencia' => '070000002',
-            'motivo_consulta' => 'Dolor dental', 'historia_enfermedad_actual' => 'Dolor desde ayer', 'antecedentes' => 'Alergia referida',
+            'motivo_consulta' => 'Dolor dental', 'historia_enfermedad_actual' => 'Dolor desde ayer',
+            'antecedentes' => 'Alergia referida', 'gmh' => 'Historia médica que ya no se captura',
             'peso_kg' => 65.5, 'talla_mts' => 1.65, 'temperatura_c' => 36.5, 'pulso' => 72,
             'presion_arterial' => '120/80', 'frecuencia_respiratoria' => 18,
             'asimetria_facial' => false, 'cambio_color' => true, 'abultamiento' => false,
@@ -58,9 +59,11 @@ class AdmisionInicialTest extends TestCase
             $this->assertNull($ficha->$campo);
         }
         $this->assertSame($admin->id, $ficha->registrado_por);
-        foreach (['telefono', 'direccion', 'emergencia', 'historia_enfermedad_actual', 'antecedentes', 'bm_estado', 'gm_estado', 'bm', 'gm', 'ee', 'cn', 'atm', 'diagnostico', 'examen', 'firma'] as $campo) {
+        foreach (['telefono', 'direccion', 'emergencia', 'historia_enfermedad_actual', 'bm_estado', 'gm_estado', 'bm', 'gm', 'ee', 'cn', 'atm', 'diagnostico', 'examen', 'firma'] as $campo) {
             $this->assertSame($datos[$campo], $ficha->$campo);
         }
+        $this->assertNull($ficha->antecedentes);
+        $this->assertNull($ficha->gmh);
         $this->assertNull($ficha->telefono_emergencia);
         $this->assertSame('1.65', $ficha->talla_mts);
         $this->assertSame('65.50', $ficha->peso_kg);
@@ -111,17 +114,29 @@ class AdmisionInicialTest extends TestCase
     {
         $caso = $this->clinicalCase();
         $caso['admission']->update(['gpe' => 'Bueno', 'asimetria_facial' => false, 'firma' => self::FIRMA, 'bm_estado' => 'Con alteraciones', 'bm' => 'Observación bucal conservada', 'talla_mts' => 1.65]);
+        $vistaPreviaFicha = route('admisiones.ficha-pdf', $caso['admission']->id);
+        $descargaDirectaFicha = route('admisiones.ficha-pdf', ['admision' => $caso['admission']->id, 'formato' => 'pdf']);
         $this->actingAs($this->clinicalUser('admin'))->get(route('admisiones.create'))->assertOk()
             ->assertSee('name="talla_mts"', false)->assertSee('name="clinica_ids[]"', false)
-            ->assertSee('name="odontograma_pintado"', false)->assertDontSee('name="estudiante_id"', false)->assertDontSee('name="responsable_id"', false);
+            ->assertSee('name="odontograma_pintado"', false)->assertDontSee('name="estudiante_id"', false)->assertDontSee('name="responsable_id"', false)
+            ->assertDontSee('name="antecedentes"', false)->assertDontSee('name="gmh"', false);
         $edicion = $this->get(route('admisiones.edit', $caso['admission']->id))->assertOk()
-            ->assertSee('Observación bucal conservada')->assertSee(self::FIRMA, false);
+            ->assertSee('Observación bucal conservada')->assertSee(self::FIRMA, false)
+            ->assertDontSee('name="antecedentes"', false)->assertDontSee('name="gmh"', false)
+            ->assertSee('href="'.$vistaPreviaFicha.'"', false)
+            ->assertDontSee('href="'.$descargaDirectaFicha.'"', false);
         $this->assertMatchesRegularExpression('/id="adm-asimetria_facial".*?<option value="0"\s+selected/s', $edicion->getContent());
         $this->get(route('admisiones.show', $caso['admission']->id))->assertOk()
             ->assertSee('Observación bucal conservada')->assertSee('1.65 m')->assertSee(self::FIRMA, false)->assertSee('PDF de la ficha')
+            ->assertSee('href="'.$vistaPreviaFicha.'"', false)
+            ->assertDontSee('href="'.$descargaDirectaFicha.'"', false)
             ->assertSee('Vista 2D')->assertSee('Vista 3D')
             ->assertSee('data-ficha-odontograma-visor', false)
             ->assertSee('data-model-url="'.asset('models/odontograma.glb').'"', false);
+        $this->get(route('admisiones.index'))->assertOk()
+            ->assertDontSee('name="antecedentes"', false)->assertDontSee('name="gmh"', false)
+            ->assertSee('href="'.$vistaPreviaFicha.'"', false)
+            ->assertDontSee('href="'.$descargaDirectaFicha.'"', false);
     }
 
     public function test_el_visor_3d_solo_aparece_en_la_ficha_interactiva_y_conserva_el_odontograma_guardado(): void
@@ -227,9 +242,18 @@ class AdmisionInicialTest extends TestCase
         $caso = $this->clinicalCase();
         $caso['admission']->update(['talla_mts' => 1.65, 'firma' => self::FIRMA, 'bm' => 'Observación única de esta ficha', 'asimetria_facial' => false]);
         Admision::create(['paciente_id' => $caso['admission']->paciente_id, 'gpe' => 'Bueno', 'motivo_consulta' => 'Otra admisión que no debe incluirse']);
+        $imprimirPdf = route('admisiones.ficha-pdf', [
+            'admision' => $caso['admission']->id,
+            'formato' => 'pdf',
+            'visualizar' => 1,
+        ]);
         $this->actingAs($this->clinicalUser('admin'))->get(route('admisiones.ficha-pdf', ['admision' => $caso['admission']->id]))
             ->assertOk()->assertViewHas('admisiones', fn ($admisiones): bool => $admisiones->count() === 1)
             ->assertSee('1.65 m')->assertSee('Observación única de esta ficha')
+            ->assertSeeText(['Descargar PDF', 'Imprimir / Guardar PDF'])
+            ->assertSee('href="'.route('admisiones.ficha-pdf', ['admision' => $caso['admission']->id, 'formato' => 'pdf']).'"', false)
+            ->assertSee($imprimirPdf)
+            ->assertDontSee('window.print()', false)
             ->assertSee(self::FIRMA, false)->assertDontSee('Otra admisión que no debe incluirse')
             ->assertDontSee('Historias clínicas y evolución de tratamientos');
 
@@ -237,6 +261,10 @@ class AdmisionInicialTest extends TestCase
             ->assertOk()->assertHeader('Content-Type', 'application/pdf')
             ->assertHeaderContains('Content-Disposition', 'attachment; filename="ficha-'.$caso['admission']->id.'-');
         $this->assertStringStartsWith('%PDF-', $respuesta->getContent());
+
+        $this->get($imprimirPdf)
+            ->assertOk()->assertHeader('Content-Type', 'application/pdf')
+            ->assertHeaderContains('Content-Disposition', 'inline; filename="ficha-'.$caso['admission']->id.'-');
     }
 
     public function test_la_ficha_pdf_exige_autenticacion_y_permiso(): void

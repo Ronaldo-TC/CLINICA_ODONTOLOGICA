@@ -30,7 +30,7 @@
     </li>
     <li class="radiology-flow__step {{ $solicitudesAutorizadas > 0 || $estudiosDisponibles > 0 ? 'is-complete' : ($solicitudesPendientes > 0 ? 'is-current' : '') }}">
         <span>2</span>
-        <div><strong>Revisi&oacute;n docente</strong><small>Autoriza el estudio y define el costo.</small></div>
+        <div><strong>Revisi&oacute;n docente</strong><small>Autoriza el estudio para Caja.</small></div>
     </li>
     <li class="radiology-flow__step {{ $estudiosDisponibles > 0 ? 'is-complete' : ($solicitudesAutorizadas > 0 ? 'is-current' : '') }}">
         <span>3</span>
@@ -55,13 +55,6 @@
                     maxlength="150" required placeholder="Ej.: Radiograf&iacute;a periapical de la pieza 16">
                 <small>Indica el tipo de estudio, la pieza o zona y el motivo cl&iacute;nico.</small>
             </div>
-            @unless($esEstudiante)
-                <div class="form-group">
-                    <label for="radiologia-costo-{{ $registro->id }}">Costo autorizado (Bs) <span class="req">*</span></label>
-                    <input id="radiologia-costo-{{ $registro->id }}" class="form-control" name="costo_autorizado"
-                        type="number" min="0.01" max="99999999.99" step="0.01" required>
-                </div>
-            @endunless
             <div class="radiology-request-form__action">
                 <button class="btn btn-primary" type="submit">
                     {{ $esEstudiante ? 'Enviar al docente' : 'Autorizar y enviar a Caja' }}
@@ -70,7 +63,7 @@
         </form>
         <p class="radiology-help">
             {{ $esEstudiante
-                ? 'La solicitud no aparecerá en Caja hasta que el docente la autorice y defina el costo.'
+                ? 'La solicitud no aparecerá en Caja hasta que el docente la autorice.'
                 : 'Al registrarla como docente responsable quedará disponible directamente en Caja.' }}
         </p>
     </details>
@@ -132,11 +125,6 @@
                         class="radiology-authorize-form" data-seguimiento-form>
                         @csrf
                         <input type="hidden" name="accion" value="autorizar">
-                        <div class="form-group">
-                            <label for="radiologia-autorizar-costo-{{ $solicitudRadiologica->id }}">Costo autorizado (Bs)</label>
-                            <input id="radiologia-autorizar-costo-{{ $solicitudRadiologica->id }}" class="form-control"
-                                name="costo_autorizado" type="number" min="0.01" max="99999999.99" step="0.01" required>
-                        </div>
                         <button class="btn btn-primary" type="submit">Autorizar para Caja</button>
                     </form>
                     <div class="radiology-secondary-decisions">

@@ -19,7 +19,7 @@ class ReportePaciente
         $admisiones = AccesoClinico::admisiones(Admision::query(), $usuario)
             ->where('paciente_id', $paciente->id)
             ->when($soloFicha, fn (Builder $query) => $query->whereKey($admision->id))
-            ->with(['motivoConsulta', 'estudiante', 'responsable', 'clinicaEstudiante', 'clinicaResponsable', 'registradoPor', 'remisiones.clinica'])
+            ->with(['paciente', 'motivoConsulta', 'estudiante', 'responsable', 'clinicaEstudiante', 'clinicaResponsable', 'registradoPor', 'remisiones.clinica'])
             ->orderByDesc('fecha_admision')->orderByDesc('id')->get();
         $permisos = collect(['historias', 'remisiones', 'radiologias', 'cajas'])
             ->mapWithKeys(fn (string $modulo): array => [$modulo => ! $soloFicha && ($usuario->hasRole('admin') || $usuario->canAny([$modulo.'.ver', $modulo.'.gestionar']))])->all();
@@ -85,6 +85,7 @@ class ReportePaciente
             'remisiones' => $remisiones, 'radiologias' => $radiologias, 'pagos' => $pagos,
             'hallazgos' => $hallazgos, 'permisos' => $permisos,
             'soloFicha' => $soloFicha,
+            'usarDisenoFicha' => ! $soloFicha,
             'imagenesOdontograma' => request('formato') === 'pdf' ? app(ImagenOdontograma::class)->incrustadas() : [],
         ], request(), ($soloFicha ? 'ficha-'.$admision->id : 'paciente-'.$paciente->id).'-'.now()->format('Ymd-His').'.pdf');
     }

@@ -75,7 +75,7 @@ class SolicitudRadiologicaWorkflow
         return $solicitud;
     }
 
-    public function crear(HistoriaClinica $historia, Usuario $actor, string $descripcion, ?float $costo): SolicitudRadiologica
+    public function crear(HistoriaClinica $historia, Usuario $actor, string $descripcion): SolicitudRadiologica
     {
         $esDocenteResponsable = $actor->hasRole('docente') && (int) $historia->docente_id === (int) $actor->id;
         $esEstudianteAsignado = AccesoClinico::esEstudiante($actor) && (int) $historia->estudiante_id === (int) $actor->id;
@@ -83,14 +83,11 @@ class SolicitudRadiologicaWorkflow
             abort(403);
         }
 
-        $solicitud = DB::transaction(function () use ($historia, $actor, $descripcion, $costo, $esDocenteResponsable): SolicitudRadiologica {
+        $solicitud = DB::transaction(function () use ($historia, $actor, $descripcion, $esDocenteResponsable): SolicitudRadiologica {
             $historia = HistoriaClinica::query()->lockForUpdate()->findOrFail($historia->id);
             $this->asegurarHistoriaAbierta($historia);
             if (! $historia->autorizado) {
                 throw ValidationException::withMessages(['historia' => 'La historia clínica debe estar autorizada antes de solicitar el estudio.']);
-            }
-            if ($esDocenteResponsable && ($costo === null || $costo <= 0)) {
-                throw ValidationException::withMessages(['costo_autorizado' => 'El docente debe indicar el costo al generar directamente la solicitud.']);
             }
 
             return SolicitudRadiologica::create([
@@ -103,7 +100,7 @@ class SolicitudRadiologicaWorkflow
                 'estado' => $esDocenteResponsable ? SolicitudRadiologica::AUTORIZADA : SolicitudRadiologica::PENDIENTE,
                 'descripcion' => trim($descripcion),
                 'observacion' => null,
-                'costo_autorizado' => $esDocenteResponsable ? $costo : null,
+                'costo_autorizado' => null,
                 'fecha_revision' => $esDocenteResponsable ? now() : null,
             ]);
         });
@@ -121,9 +118,9 @@ class SolicitudRadiologicaWorkflow
         return $solicitud;
     }
 
-    public function revisar(SolicitudRadiologica $solicitud, Usuario $actor, string $accion, ?string $observacion, ?float $costo): SolicitudRadiologica
+    public function revisar(SolicitudRadiologica $solicitud, Usuario $actor, string $accion, ?string $observacion): SolicitudRadiologica
     {
-        $solicitud = DB::transaction(function () use ($solicitud, $actor, $accion, $observacion, $costo): SolicitudRadiologica {
+        $solicitud = DB::transaction(function () use ($solicitud, $actor, $accion, $observacion): SolicitudRadiologica {
             $solicitud = SolicitudRadiologica::query()->with('historiaClinica')->lockForUpdate()->findOrFail($solicitud->id);
             if (! $solicitud->historiaClinica || ! AccesoClinico::supervisaHistoria($actor, $solicitud->historiaClinica)) {
                 abort(403);
@@ -133,11 +130,8 @@ class SolicitudRadiologicaWorkflow
             }
 
             if ($accion === 'autorizar') {
-                if ($costo === null || $costo <= 0) {
-                    throw ValidationException::withMessages(['costo_autorizado' => 'Indique un costo autorizado mayor a cero.']);
-                }
                 $solicitud->estado = SolicitudRadiologica::AUTORIZADA;
-                $solicitud->costo_autorizado = $costo;
+                $solicitud->costo_autorizado = null;
                 $solicitud->observacion = null;
             } elseif ($accion === 'observar') {
                 $solicitud->estado = SolicitudRadiologica::OBSERVADA;
@@ -220,9 +214,6 @@ class SolicitudRadiologicaWorkflow
                 throw ValidationException::withMessages(['solicitud' => 'El estudio ya fue registrado y no admite nuevos cobros.']);
             }
             if ($solicitud->costo_autorizado === null) {
-                if ($solicitud->historia_clinica_id !== null) {
-                    throw ValidationException::withMessages(['solicitud' => 'La solicitud clínica debe tener un costo autorizado por el docente.']);
-                }
                 if ($costoAutorizado === null || $costoAutorizado <= 0) {
                     throw ValidationException::withMessages(['costo_autorizado' => 'Caja debe definir un costo mayor a cero antes de registrar el pago.']);
                 }

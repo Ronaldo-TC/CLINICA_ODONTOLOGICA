@@ -68,9 +68,8 @@ class PlanClinicoWorkflowTest extends TestCase
             ->assertOk()
             ->assertSee('Aprobar todo el plan clínico');
 
-        $this->actingAs($case['teacher'])->post(route('historias.aprobar-plan-clinico', $case['history']), [
-            'radiologias' => [$radiologia->id => 60],
-        ])->assertRedirect()->assertSessionHasNoErrors();
+        $this->actingAs($case['teacher'])->post(route('historias.aprobar-plan-clinico', $case['history']))
+            ->assertRedirect()->assertSessionHasNoErrors();
 
         $this->assertDatabaseHas('tratamientos_realizados', [
             'id' => $tratamiento->id,
@@ -80,7 +79,7 @@ class PlanClinicoWorkflowTest extends TestCase
         $this->assertDatabaseHas('solicitudes_radiologicas', [
             'id' => $radiologia->id,
             'estado' => SolicitudRadiologica::AUTORIZADA,
-            'costo_autorizado' => 60,
+            'costo_autorizado' => null,
         ]);
         $this->assertDatabaseHas('insumos_solicitados', [
             'id' => $solicitudId,
@@ -100,29 +99,34 @@ class PlanClinicoWorkflowTest extends TestCase
         $cashier->givePermissionTo(['cajas.ver', 'cajas.crear']);
         $this->actingAs($cashier)->getJson(route('cajas.buscar-ficha', ['ficha' => $case['admission']->id]))
             ->assertOk()
-            ->assertJsonCount(2, 'items')
-            ->assertJsonFragment(['tipo' => 'tratamiento', 'id' => $tratamiento->id])
-            ->assertJsonFragment(['tipo' => 'radiologia', 'id' => $radiologia->id]);
+            ->assertJsonCount(1, 'items')
+            ->assertJsonFragment(['tipo' => 'tratamiento', 'id' => $tratamiento->id]);
+
+        $this->post(route('cajas.solicitudes-radiologicas.pago', $radiologia), [
+            'costo_autorizado' => 60,
+            'monto' => 60,
+            'tipo_pago' => 'QR',
+        ])->assertRedirect();
 
         $response = $this->postJson(route('cajas.carrito.store'), [
             'ficha' => $case['admission']->id,
             'tipo_pago' => 'QR',
             'items' => [
                 ['tipo' => 'tratamiento', 'id' => $tratamiento->id],
-                ['tipo' => 'radiologia', 'id' => $radiologia->id],
             ],
-        ])->assertOk()->assertJsonPath('registro.cancelado', '160.00');
+        ])->assertOk()->assertJsonPath('registro.cancelado', '100.00');
 
         $recibo = Caja::query()->findOrFail($response->json('registro.id'));
+        $response->assertJsonPath('recibo_url', route('cajas.recibo', $recibo));
         $this->assertSame('plan_clinico', $recibo->tipo);
-        $this->assertCount(2, $recibo->detalles);
+        $this->assertCount(1, $recibo->detalles);
         $this->assertSame('pagado', $tratamiento->fresh()->resumenPago()['estado']);
         $this->assertSame('pagado', $radiologia->fresh()->resumenPago()['estado']);
 
         $index = $this->get(route('cajas.index'))
             ->assertOk()
             ->assertSee('Pago conjunto')
-            ->assertSee('2 servicios incluidos')
+            ->assertSee('Pago conjunto')
             ->assertSee(route('cajas.recibo', $recibo), false);
 
         $this->assertSame(1, substr_count($index->getContent(), 'data-receipt-id="'.$recibo->id.'"'));
@@ -130,9 +134,9 @@ class PlanClinicoWorkflowTest extends TestCase
         $this->get(route('cajas.recibo', $recibo))
             ->assertOk()
             ->assertSee('Plan clínico consolidado')
-            ->assertSee('Pago conjunto de 2 servicios')
+            ->assertSee('Pago consolidado del plan clínico')
             ->assertSee($case['treatment']->nombre)
-            ->assertSee($radiologia->descripcion);
+            ->assertDontSee($radiologia->descripcion);
 
         $this->actingAs($warehouse)->postJson(route('solicitudes-insumos.entregar', $solicitudId), [
             'detalles' => [['detalle_id' => $detalle->id, 'cantidad_entregada' => 2]],

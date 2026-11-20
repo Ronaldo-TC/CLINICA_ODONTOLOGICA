@@ -61,12 +61,12 @@
                 <x-icono nombre="ficha" /> Nueva admisión
             </a>
 
-            @if(! $solicitudEnProceso)
+            <!-- @if(! $solicitudEnProceso)
             <button type="button" class="btn btn-sm btn-secondary patient-card__radiology-action" data-action="solicitar-radiologia"
                 data-id="{{ $paciente->id }}" data-nombre="{{ $paciente->nombre_completo }}">
                 {{ $estudioDisponible ? 'Solicitar otra radiología' : 'Solicitar radiología' }}
             </button>
-            @endif
+            @endif -->
             @endcanany
 
             @can('pacientes.editar')

@@ -20,7 +20,7 @@ function formulario({ obtenerPaciente, valoresIniciales = {}, ...opciones } = {}
     const peticiones = [];
     let limpiezas = 0;
     const autocompletado = crearAutocompletadoAdmision({
-        campos: ['telefono', 'antecedentes', 'gpe', 'pulso', 'asimetria_facial', 'odontograma_pintado', 'odontograma_denticion'],
+        campos: ['telefono', 'gpe', 'pulso', 'asimetria_facial', 'odontograma_pintado', 'odontograma_denticion'],
         ...opciones,
         obtenerPaciente: (id, options) => {
             peticiones.push({ id, ...options });
@@ -119,7 +119,7 @@ test('la ficha conserva respuestas negativas, cero, teléfonos y el odontograma 
     await pagina.autocompletado.seleccionar(1);
 
     assert.deepEqual(Object.fromEntries(pagina.valores), {
-        telefono: '007000001', antecedentes: '<script>antecedente</script>', gpe: 'Bueno',
+        telefono: '007000001', gpe: 'Bueno',
         pulso: '0', asimetria_facial: '0', odontograma_pintado: odontograma, odontograma_denticion: 'mixto',
     });
     assert.equal(pagina.autocompletado.puedeGuardar(), true);

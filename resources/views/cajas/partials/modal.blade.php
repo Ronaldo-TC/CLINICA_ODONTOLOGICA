@@ -217,6 +217,40 @@
     </div>
 </div>
 
+<div class="modal-backdrop" id="modalFacturaRegistrada"
+    @if(session('factura_registrada'))
+        data-factura-numero="{{ session('factura_registrada.numero') }}"
+        data-factura-url="{{ session('factura_registrada.url') }}"
+    @endif>
+    <div class="modal cash-receipt-success" role="dialog" aria-modal="true"
+        aria-labelledby="modalFacturaRegistradaTitulo">
+        <div class="cash-receipt-success__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="m5 12 4 4L19 6" />
+            </svg>
+        </div>
+        <span class="cash-receipt-success__eyebrow">Pago completado</span>
+        <h3 id="modalFacturaRegistradaTitulo">Factura lista para imprimir</h3>
+        <p>El pago total fue registrado correctamente y el comprobante ya está disponible.</p>
+
+        <div class="cash-receipt-success__number">
+            <span>Número de factura</span>
+            <strong id="facturaRegistradaNumero">—</strong>
+        </div>
+
+        <div class="cash-receipt-success__actions">
+            <button type="button" class="btn btn-secondary" data-factura-close>Cerrar</button>
+            <a href="#" class="btn btn-primary" id="facturaRegistradaImprimir" target="_blank" rel="noopener">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+                    <path d="M6 14h12v8H6z" />
+                </svg>
+                Imprimir factura
+            </a>
+        </div>
+    </div>
+</div>
+
 @push('scripts')
     <script src="{{ asset('js/caja-recibos.js') }}" defer></script>
 @endpush

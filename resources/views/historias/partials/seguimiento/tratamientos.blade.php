@@ -86,7 +86,7 @@
                             @if($puedeAutorizarTratamientos && in_array($tratamiento->estado, ['pendiente', 'propuesta'], true) && ! $tratamiento->estaAutorizado())
                                 <form action="{{ route('tratamientos-realizados.autorizar', $tratamiento->id) }}" method="POST" data-seguimiento-form>
                                     @csrf
-                                    <button type="submit" class="btn btn-sm btn-primary">Autorizar</button>
+                                    <button type="submit" class="btn btn-sm btn-primary">Habilitar pago en Caja</button>
                                 </form>
                             @endif
 

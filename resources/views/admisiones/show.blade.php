@@ -22,7 +22,7 @@
             {{ $navegacionRetorno['texto'] }}
         </a>
         <div class="spacer"></div>
-        <a class="btn btn-secondary" href="{{ route('admisiones.ficha-pdf', ['admision' => $registro->id, 'formato' => 'pdf']) }}">PDF de la ficha</a>
+        <a class="btn btn-secondary" href="{{ route('admisiones.ficha-pdf', $registro->id) }}">PDF de la ficha</a>
         <a class="btn btn-secondary" href="{{ route('admisiones.reporte-paciente', ['admision' => $registro->id, 'formato' => 'pdf']) }}">PDF paciente</a>
         <a class="btn btn-secondary" href="{{ route('admisiones.reporte-paciente', $registro->id) }}" target="_blank" rel="noopener">Vista reporte</a>
         @can('admisiones.editar')

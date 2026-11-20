@@ -189,14 +189,6 @@
                     </div>
                 </div>
 
-                {{-- ============ ANTECEDENTES ============ --}}
-                <div class="form-group mt-18">
-                    <label for="adm-antecedentes">Antecedentes</label>
-                    <textarea id="adm-antecedentes" name="antecedentes"
-                        class="form-control" rows="3"
-                        placeholder="Antecedentes médicos, familiares, alergias..."></textarea>
-                </div>
-
                 <div class="form-group mt-12">
                     <label for="adm-motivo-consulta">Motivo de consulta (texto libre)</label>
                     <textarea id="adm-motivo-consulta" name="motivo_consulta"
@@ -213,7 +205,7 @@
                         <div class="form-group"><label>{{ $configuracion[0] }}</label><input type="number" name="{{ $campo }}" step="{{ $configuracion[1] }}" min="0" class="form-control"><span class="form-error" data-error-for="{{ $campo }}"></span></div>
                     @endforeach
                     <div class="form-group"><label>Presión arterial (mmHg)</label><input name="presion_arterial" class="form-control" maxlength="20" placeholder="Ej. 120/80"></div>
-                    @foreach (['gmh' => 'Historia médica general', 'ee' => 'Examen extraoral: asimetría, color y abultamiento', 'cn' => 'Ganglios cervicales: palpación y observaciones', 'atm' => 'ATM: ruidos articulares y observaciones', 'bm' => 'Mucosa bucal: alteraciones y observaciones', 'gm' => 'Mucosa gingival: alteraciones y observaciones', 'calculo' => 'Cálculos', 'oclusion' => 'Oclusión', 'pieza_dental' => 'Piezas dentales', 'diagnostico' => 'Diagnóstico presuntivo', 'examen' => 'Examen complementario requerido'] as $campo => $etiqueta)
+                    @foreach (['ee' => 'Examen extraoral: asimetría, color y abultamiento', 'cn' => 'Ganglios cervicales: palpación y observaciones', 'atm' => 'ATM: ruidos articulares y observaciones', 'bm' => 'Mucosa bucal: alteraciones y observaciones', 'gm' => 'Mucosa gingival: alteraciones y observaciones', 'calculo' => 'Cálculos', 'oclusion' => 'Oclusión', 'pieza_dental' => 'Piezas dentales', 'diagnostico' => 'Diagnóstico presuntivo', 'examen' => 'Examen complementario requerido'] as $campo => $etiqueta)
                         <div class="form-group"><label>{{ $etiqueta }}</label><textarea name="{{ $campo }}" class="form-control" rows="2"></textarea><span class="form-error" data-error-for="{{ $campo }}"></span></div>
                     @endforeach
                 </div>
@@ -369,8 +361,8 @@
 
                 // Resto de campos
                 ['telefono', 'estado_civil', 'ocupacion', 'direccion', 'emergencia',
-                    'antecedentes', 'motivo_consulta', 'fecha_admision', 'historia_enfermedad_actual',
-                    'peso_kg', 'temperatura_c', 'pulso', 'presion_arterial', 'frecuencia_respiratoria', 'gmh', 'gpe', 'ee', 'cn', 'atm', 'bm', 'gm', 'calculo', 'oclusion', 'pieza_dental', 'diagnostico', 'examen'
+                    'motivo_consulta', 'fecha_admision', 'historia_enfermedad_actual',
+                    'peso_kg', 'temperatura_c', 'pulso', 'presion_arterial', 'frecuencia_respiratoria', 'gpe', 'ee', 'cn', 'atm', 'bm', 'gm', 'calculo', 'oclusion', 'pieza_dental', 'diagnostico', 'examen'
                 ].forEach((f) => {
                     if ($form[f] && a[f] !== undefined && a[f] !== null) {
                         $form[f].value = a[f];

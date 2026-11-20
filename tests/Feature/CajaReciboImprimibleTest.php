@@ -25,9 +25,9 @@ class CajaReciboImprimibleTest extends TestCase
 
         $response->assertOk()
             ->assertViewIs('cajas.recibo')
-            ->assertSee(asset('images/login/logo.png'), false)
+            ->assertSee(asset('images/recibos/formato-upea.png'), false)
             ->assertSee('Recibo de pago')
-            ->assertSee('#780001')
+            ->assertSee('780001')
             ->assertSee('María Flores Quispe')
             ->assertSee('8456123')
             ->assertSee('Ficha de admisión')
@@ -36,7 +36,18 @@ class CajaReciboImprimibleTest extends TestCase
             ->assertSee('Bs 40.00')
             ->assertSee('Bs 75.00')
             ->assertSee('Bs 45.00')
-            ->assertSee('Imprimir recibo');
+            ->assertSee('CUARENTA')
+            ->assertSee('El recibo ocupa la mitad superior')
+            ->assertSee('Nro:')
+            ->assertSee('receipt-number__value', false)
+            ->assertSee('font-family: Arial, Helvetica, sans-serif;', false)
+            ->assertSee('font-variant-numeric: lining-nums tabular-nums;', false)
+            ->assertSee('Imprimir solo datos')
+            ->assertDontSee('Imprimir / Guardar PDF')
+            ->assertSee('size: Letter portrait;', false)
+            ->assertSee('height: 139.7mm;', false)
+            ->assertSee('.receipt-template {', false)
+            ->assertSee('display: none !important;', false);
 
         $this->get(route('cajas.index'))
             ->assertSee(route('cajas.recibo', $receipt), false)
