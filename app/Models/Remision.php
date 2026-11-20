@@ -88,6 +88,11 @@ class Remision extends Model
         return $this->hasMany(InsumoSolicitado::class, 'remision_id');
     }
 
+    public function esterilizaciones(): HasMany
+    {
+        return $this->hasMany(Esterilizacion::class, 'remision_id');
+    }
+
     public function radiologias(): HasMany
     {
         return $this->hasMany(Radiologia::class, 'remision_id');

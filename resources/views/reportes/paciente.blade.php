@@ -1524,6 +1524,21 @@
         object-fit: contain;
     }
 
+    .admission-sheet__brand--wide {
+        justify-content: center;
+    }
+
+    .admission-sheet__brand--wide img {
+        width: 100%;
+        max-width: 210px;
+        height: 68px;
+        flex-basis: auto;
+    }
+
+    .admission-sheet__brand--wide>div {
+        display: none;
+    }
+
     .admission-sheet__brand strong,
     .admission-sheet__brand span,
     .admission-sheet__brand small {
@@ -2277,6 +2292,227 @@
         font-size: 8.5px;
     }
 
+    .admission-second-sheet {
+        min-height: 292mm;
+        padding: 5mm 8mm;
+        break-before: page;
+        page-break-before: always;
+        background: #fff;
+        color: #111;
+        font-family: Arial, Helvetica, sans-serif;
+    }
+
+    .admission-second-sheet__header {
+        display: grid;
+        min-height: 21mm;
+        grid-template-columns: 47mm 1fr 31mm;
+        align-items: center;
+        gap: 4mm;
+        margin-bottom: 3mm;
+    }
+
+    .admission-second-sheet__header img {
+        display: block;
+        width: 45mm;
+        height: 18mm;
+        object-fit: contain;
+    }
+
+    .admission-second-sheet__header div {
+        text-align: center;
+    }
+
+    .admission-second-sheet__header p {
+        margin: 0 0 4mm;
+        font-size: 8px;
+        text-transform: uppercase;
+    }
+
+    .admission-second-sheet__header h1 {
+        margin: 0;
+        color: #111;
+        font-size: 18px;
+        line-height: 1;
+    }
+
+    .admission-second-sheet__header>span {
+        align-self: start;
+        padding-top: 2mm;
+        font-size: 8px;
+        font-weight: 700;
+        text-align: right;
+    }
+
+    .admission-second-sheet__student {
+        display: flex;
+        height: 8mm;
+        align-items: center;
+        margin-bottom: 2mm;
+        font-size: 10px;
+    }
+
+    .admission-second-sheet__student strong {
+        margin-right: 2mm;
+    }
+
+    .admission-second-sheet__student span {
+        height: 7mm;
+        flex: 1;
+        padding: 1.5mm 2mm;
+        border: 1px solid #222;
+        font-weight: 700;
+    }
+
+    .admission-second-sheet__sterilization {
+        width: 100%;
+        margin: 0;
+        border-collapse: collapse;
+        table-layout: fixed;
+        color: #111;
+    }
+
+    .admission-second-sheet__sterilization th,
+    .admission-second-sheet__sterilization td {
+        padding: 1mm;
+        border: 1px solid #222;
+        background: #fff !important;
+        font-size: 7px;
+        line-height: 1.12;
+        text-align: center;
+        vertical-align: middle;
+        white-space: normal;
+    }
+
+    .admission-second-sheet__sterilization th {
+        height: 10mm;
+        font-weight: 700;
+    }
+
+    .admission-second-sheet__sterilization td {
+        height: 9mm;
+    }
+
+    .admission-second-sheet__sterilization th:nth-child(1) { width: 11%; }
+    .admission-second-sheet__sterilization th:nth-child(2) { width: 14%; }
+    .admission-second-sheet__sterilization th:nth-child(3),
+    .admission-second-sheet__sterilization th:nth-child(4) { width: 13%; }
+    .admission-second-sheet__sterilization th:nth-child(5) { width: 24%; }
+    .admission-second-sheet__sterilization th:nth-child(6) { width: 25%; }
+
+    .admission-second-sheet__sterilization td img {
+        display: block;
+        max-width: 28mm;
+        height: 7mm;
+        margin: auto;
+        object-fit: contain;
+    }
+
+    .admission-second-sheet>h2 {
+        margin: 3mm 0 2mm;
+        padding: 0;
+        border: 0;
+        color: #111;
+        font-size: 16px;
+        line-height: 1;
+        text-align: center;
+    }
+
+    .admission-second-sheet__supplies {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        border-top: 1px solid #222;
+        border-left: 1px solid #222;
+    }
+
+    .admission-second-sheet__supply {
+        display: flex;
+        height: 68mm;
+        flex-direction: column;
+        overflow: hidden;
+        padding: 2mm 1.5mm 1.5mm;
+        border-right: 1px solid #222;
+        border-bottom: 1px solid #222;
+        font-size: 6.5px;
+    }
+
+    .admission-second-sheet__field {
+        display: flex;
+        min-height: 4mm;
+        align-items: baseline;
+        gap: 1mm;
+    }
+
+    .admission-second-sheet__field strong {
+        flex: 0 0 auto;
+        font-weight: 400;
+    }
+
+    .admission-second-sheet__field span {
+        min-width: 0;
+        flex: 1;
+        overflow: hidden;
+        border-bottom: 1px dotted #555;
+        white-space: nowrap;
+    }
+
+    .admission-second-sheet__field--treatment {
+        min-height: 7mm;
+        align-items: flex-start;
+    }
+
+    .admission-second-sheet__field--treatment span {
+        height: 6mm;
+        white-space: normal;
+    }
+
+    .admission-second-sheet__authorization {
+        min-height: 11mm;
+        margin: 1mm 0;
+        text-align: center;
+    }
+
+    .admission-second-sheet__authorization strong,
+    .admission-second-sheet__authorization span {
+        display: block;
+    }
+
+    .admission-second-sheet__authorization span {
+        max-height: 6mm;
+        overflow: hidden;
+        font-size: 6px;
+    }
+
+    .admission-second-sheet__items {
+        display: flex;
+        min-height: 0;
+        flex: 1;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+
+    .admission-second-sheet__items>div {
+        display: flex;
+        height: 3.5mm;
+        justify-content: space-between;
+        gap: 1mm;
+        overflow: hidden;
+        border-bottom: 1px dotted #555;
+        white-space: nowrap;
+    }
+
+    .admission-second-sheet__items span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .admission-second-sheet__delivered {
+        min-height: 5mm;
+        padding-top: 1.5mm;
+        font-size: 7px;
+        font-weight: 700;
+        text-align: center;
+    }
+
     @media(max-width:720px) {
         .admission-sheet__header {
             grid-template-columns: 1fr;
@@ -2324,6 +2560,13 @@
             width: 15mm;
             height: 15mm;
             flex-basis: 15mm;
+        }
+
+        .admission-sheet__brand--wide img {
+            width: 100%;
+            max-width: 52mm;
+            height: 17mm;
+            flex-basis: auto;
         }
 
         .admission-sheet__heading h1 {

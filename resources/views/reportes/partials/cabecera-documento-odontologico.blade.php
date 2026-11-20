@@ -1,5 +1,5 @@
 <header class="admission-sheet__header">
-    <div class="admission-sheet__brand">
+    <div @class(['admission-sheet__brand', 'admission-sheet__brand--wide' => $logoDocumentoAmplio ?? false])>
         <img src="{{ $logoDocumento }}" alt="Carrera de Odontología UPEA">
         <div>
             <strong>UPEA</strong>

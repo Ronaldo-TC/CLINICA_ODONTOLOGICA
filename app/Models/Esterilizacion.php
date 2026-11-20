@@ -64,6 +64,11 @@ class Esterilizacion extends Model
         return $this->belongsTo(Usuario::class, 'usuario_id');
     }
 
+    public function docente(): BelongsTo
+    {
+        return $this->belongsTo(Usuario::class, 'docente_id');
+    }
+
     public function autorizaciones()
     {
         return $this->hasMany(Autorizacion::class, 'esterilizacion_id');

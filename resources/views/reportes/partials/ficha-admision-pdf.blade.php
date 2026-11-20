@@ -6,13 +6,19 @@
         'f', 'femenino' => 'Femenino',
         default => $pacienteFicha?->genero ?: '—',
     };
+    $asignacionResponsable = $ficha->remisiones
+        ->where('habilitado', true)
+        ->first(fn ($remision) => $remision->estudiante || $remision->docente);
+    $estudianteResponsable = $ficha->estudiante ?? $asignacionResponsable?->estudiante;
+    $docenteResponsable = $ficha->responsable ?? $asignacionResponsable?->docente;
     $areas = $ficha->remisiones->where('habilitado', true)->pluck('clinica.especialidad')->filter()->unique()->implode(', ');
     $valorBooleano = static fn (?bool $valor): string => $valor === null ? '—' : ($valor ? 'Sí' : 'No');
     $marcaSeleccionada = static fn (bool $seleccionada): string => $seleccionada ? '×' : '';
     $odontogramaComponenteId = 'ficha-odontograma-'.$ficha->id;
+    $rutaLogoFicha = public_path('images/historia/logohistoria.png');
     $logoFicha = ($esPdf ?? false)
-        ? 'data:image/webp;base64,'.base64_encode(file_get_contents(public_path('images/login/logo-compacto.webp')))
-        : asset('images/login/logo-compacto.webp');
+        ? 'data:image/png;base64,'.base64_encode(file_get_contents($rutaLogoFicha))
+        : asset('images/historia/logohistoria.png');
     $fechaFicha = $ficha->fecha_admision?->format('d/m/Y') ?? $ficha->created_at?->format('d/m/Y') ?? '—';
     $estadoFisico = mb_strtolower(trim((string) $ficha->gpe));
 @endphp
@@ -21,15 +27,16 @@
     <div class="admission-sheet__frame">
         @include('reportes.partials.cabecera-documento-odontologico', [
             'logoDocumento' => $logoFicha,
+            'logoDocumentoAmplio' => true,
             'tituloLinea1' => 'Clínica de Admisión',
             'tituloLinea2' => 'Ficha Odontológica',
             'subtituloDocumento' => 'Evaluación inicial y derivación clínica',
             'codigoDocumento' => 'N.º '.str_pad((string) $ficha->id, 5, '0', STR_PAD_LEFT),
             'tituloControl' => 'Operación responsable',
             'etiquetaPrimaria' => 'Univ.',
-            'valorPrimario' => $ficha->estudiante?->nombre_completo,
+            'valorPrimario' => $estudianteResponsable?->nombre_completo,
             'etiquetaSecundaria' => 'Docente responsable',
-            'valorSecundario' => $ficha->responsable?->nombre_completo,
+            'valorSecundario' => $docenteResponsable?->nombre_completo,
         ])
 
         <section class="admission-sheet__section" aria-labelledby="identificacion-ficha">

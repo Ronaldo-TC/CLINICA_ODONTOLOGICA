@@ -4,6 +4,9 @@ namespace Tests\Feature;
 
 use App\Http\Controllers\ReporteController;
 use App\Models\Admision;
+use App\Models\Esterilizacion;
+use App\Models\InsumoSolicitado;
+use App\Models\Remision;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -136,7 +139,7 @@ class PdfReportesTest extends TestCase
         $this->assertGreaterThan(20000, strlen($respuesta->getContent()));
     }
 
-    public function test_la_ficha_ocupa_una_hoja_y_el_pdf_del_paciente_genera_una_pagina_por_admision(): void
+    public function test_la_ficha_ocupa_dos_hojas_y_el_pdf_del_paciente_genera_una_pagina_por_admision(): void
     {
         $caso = $this->approvedProgress();
         $caso['admission']->update([
@@ -168,10 +171,68 @@ class PdfReportesTest extends TestCase
             'formato' => 'pdf',
         ]))->assertOk();
 
-        $this->assertPdfOficioDeUnaPagina($ficha->getContent());
+        $this->assertPdfOficioDeDosPaginas($ficha->getContent());
         $this->assertSame(2, preg_match_all('/\/Type\s*\/Page(?!s)\b/', $historial->getContent()));
         $this->assertGreaterThanOrEqual(32, preg_match_all('/\/Subtype\s*\/Image\b/', $historial->getContent()));
         $this->assertPdfOficio($historial->getContent());
+    }
+
+    public function test_la_ficha_completa_responsables_esterilizacion_e_insumos_desde_la_remision(): void
+    {
+        $caso = $this->clinicalCase();
+        $caso['admission']->update(['estudiante_id' => null, 'responsable_id' => null]);
+        $remision = Remision::create([
+            'admision_id' => $caso['admission']->id,
+            'paciente_id' => $caso['admission']->paciente_id,
+            'clinica_id' => $caso['clinic']->id,
+            'estudiante_id' => $caso['student']->id,
+            'docente_id' => $caso['teacher']->id,
+            'estado' => 'asignada',
+            'habilitado' => true,
+            'fecha_asignacion' => now(),
+        ]);
+        Esterilizacion::create([
+            'remision_id' => $remision->id,
+            'estudiante_id' => $caso['student']->id,
+            'docente_id' => $caso['teacher']->id,
+            'usuario_id' => $caso['student']->id,
+            'clinica_id' => $caso['clinic']->id,
+            'recibido_por' => $caso['teacher']->id,
+            'cantidad_sobres' => 3,
+            'cantidad_paquetes' => 0,
+            'hora_entrega' => '08:15',
+            'hora_recojo' => '10:45',
+            'fecha_entrega' => '2026-11-19',
+            'habilitada' => true,
+        ]);
+        InsumoSolicitado::create([
+            'tipo_solicitud' => 'clinica',
+            'remision_id' => $remision->id,
+            'clinica_id' => $caso['clinic']->id,
+            'tratamiento_id' => $caso['treatment']->id,
+            'usuario_id' => $caso['student']->id,
+            'docente_id' => $caso['teacher']->id,
+            'pieza' => '16',
+            'insumos' => 'INSUMO EXISTENTE',
+            'estado' => InsumoSolicitado::ESTADO_AUTORIZADO,
+            'autorizado' => true,
+            'fecha_solicitud' => '2026-11-19',
+        ]);
+
+        $respuesta = $this->actingAs($this->clinicalUser('admin'))
+            ->get(route('admisiones.ficha-pdf', $caso['admission']->id));
+
+        $respuesta->assertOk()
+            ->assertSeeText([
+                $caso['student']->nombre_completo,
+                $caso['teacher']->nombre_completo,
+                'CONTROL DE ESTERILIZACIÓN',
+                'SOLICITUD DE INSUMOS',
+                'INSUMO EXISTENTE',
+                '08:15',
+                '10:45',
+            ])
+            ->assertSee(asset('images/historia/logohistoria.png'), false);
     }
 
     public function test_laravel_pdf_genera_un_pdf_real_horizontal_del_modulo_filtrado(): void
@@ -193,9 +254,9 @@ class PdfReportesTest extends TestCase
         $this->assertStringStartsWith('%PDF-', $respuesta->getContent());
     }
 
-    private function assertPdfOficioDeUnaPagina(string $contenido): void
+    private function assertPdfOficioDeDosPaginas(string $contenido): void
     {
-        $this->assertSame(1, preg_match_all('/\/Type\s*\/Page(?!s)\b/', $contenido));
+        $this->assertSame(2, preg_match_all('/\/Type\s*\/Page(?!s)\b/', $contenido));
         $this->assertGreaterThanOrEqual(32, preg_match_all('/\/Subtype\s*\/Image\b/', $contenido));
         $this->assertPdfOficio($contenido);
     }

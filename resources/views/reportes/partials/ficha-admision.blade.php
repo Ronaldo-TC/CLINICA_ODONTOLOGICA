@@ -1,5 +1,6 @@
 @if(($soloFicha ?? false) && isset($esPdf))
     @include('reportes.partials.ficha-admision-pdf')
+    @include('reportes.partials.ficha-admision-segunda-hoja')
 @else
 <article class="report-admission">
     <header class="admission-heading">

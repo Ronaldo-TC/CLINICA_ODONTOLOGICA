@@ -122,6 +122,12 @@ class HistoriasSeguimientoTest extends TestCase
 
         $controls = $this->getJson(route('historias.seguimiento', ['historia' => $case['history']->id, 'seccion' => 'controles']))->assertOk();
         $this->assertStringContainsString((string) $ownControl->id, $controls->json('html'));
+
+        $files = $this->getJson(route('historias.seguimiento', ['historia' => $case['history']->id, 'seccion' => 'archivos']))->assertOk();
+        $this->assertStringContainsString('data-file-upload', $files->json('html'));
+        $this->assertStringContainsString('data-file-dropzone', $files->json('html'));
+        $this->assertStringContainsString('data-max-size="10485760"', $files->json('html'));
+
         $this->getJson(route('historias.seguimiento', ['historia' => $case['history']->id, 'seccion' => 'desconocida']))->assertNotFound();
     }
 
@@ -151,6 +157,8 @@ class HistoriasSeguimientoTest extends TestCase
 
         $files = $this->getJson(route('historias.seguimiento', ['historia' => $case['history']->id, 'seccion' => 'archivos']))->json('html');
         $this->assertStringContainsString(route('historias.archivos.subir', $case['history']->id), $files);
+        $this->assertStringContainsString('data-file-dropzone', $files);
+        $this->assertStringContainsString('Arrastra el archivo', $files);
 
         $requests = $this->getJson(route('historias.seguimiento', ['historia' => $case['history']->id, 'seccion' => 'solicitudes']))->json('html');
         $this->assertStringContainsString('data-solicitar-designado', $requests);

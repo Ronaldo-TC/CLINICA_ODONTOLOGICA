@@ -1,3 +1,5 @@
+import './file-dropzone';
+
 document.documentElement.classList.add('js');
 
 const onReady = (callback) => {

@@ -9,6 +9,7 @@ use App\Models\Radiologia;
 use App\Models\Remision;
 use App\Models\Usuario;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\Response;
 
 class ReportePaciente
@@ -16,10 +17,30 @@ class ReportePaciente
     public function generar(Admision $admision, Usuario $usuario, bool $soloFicha = false): Response
     {
         $paciente = $admision->paciente()->firstOrFail();
+        $relacionesAdmision = ['paciente', 'motivoConsulta', 'estudiante', 'responsable', 'clinicaEstudiante', 'clinicaResponsable', 'registradoPor'];
+        $relacionesAdmision['remisiones'] = function (HasMany $query) use ($soloFicha): void {
+            $query->with(['clinica', 'estudiante', 'docente'])
+                ->orderByDesc('fecha_asignacion')
+                ->orderByDesc('id');
+
+            if ($soloFicha) {
+                $query->with([
+                    'esterilizaciones' => fn (HasMany $esterilizaciones) => $esterilizaciones
+                        ->with(['docente', 'receptor', 'preparador', 'usuario'])
+                        ->orderByDesc('fecha_entrega')
+                        ->orderByDesc('id'),
+                    'insumosSolicitados' => fn (HasMany $solicitudes) => $solicitudes
+                        ->with(['tratamiento', 'docente', 'encargado', 'receptor', 'detalles.insumo'])
+                        ->orderByDesc('fecha_solicitud')
+                        ->orderByDesc('id'),
+                ]);
+            }
+        };
+
         $admisiones = AccesoClinico::admisiones(Admision::query(), $usuario)
             ->where('paciente_id', $paciente->id)
             ->when($soloFicha, fn (Builder $query) => $query->whereKey($admision->id))
-            ->with(['paciente', 'motivoConsulta', 'estudiante', 'responsable', 'clinicaEstudiante', 'clinicaResponsable', 'registradoPor', 'remisiones.clinica'])
+            ->with($relacionesAdmision)
             ->orderByDesc('fecha_admision')->orderByDesc('id')->get();
         $permisos = collect(['historias', 'remisiones', 'radiologias', 'cajas'])
             ->mapWithKeys(fn (string $modulo): array => [$modulo => ! $soloFicha && ($usuario->hasRole('admin') || $usuario->canAny([$modulo.'.ver', $modulo.'.gestionar']))])->all();

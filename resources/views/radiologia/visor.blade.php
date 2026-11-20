@@ -13,11 +13,42 @@
         @if($errors->any())<div class="alert alert-danger">{{ $errors->first() }}</div>@endif
 
         @if(!$modoAdmision && auth()->user()->hasAnyRole(['admin', 'subadmin', 'director', 'radiologia']) && auth()->user()->canAny(['radiologias.editar', 'radiologias.gestionar']))
-        <form action="{{ route('radiologia.archivos.store', $registro->id) }}" method="POST" enctype="multipart/form-data">
+        <form action="{{ route('radiologia.archivos.store', $registro->id) }}" method="POST" enctype="multipart/form-data" class="radiologia-upload-card">
             @csrf
-            <label for="estudio-archivos">Radiografías periapicales (JPG/PNG) o serie de tomografía (DICOM .dcm)</label>
-            <input id="estudio-archivos" name="archivos[]" type="file" accept=".dcm,application/dicom,image/jpeg,image/png" multiple required class="form-control">
-            <button class="btn btn-primary mt-10">Guardar archivos del estudio</button>
+            <div class="radiologia-upload-card__heading">
+                <div>
+                    <span class="radiologia-upload-card__eyebrow">Carga del estudio</span>
+                    <h3>Radiograf&iacute;as y series DICOM</h3>
+                </div>
+                <span class="radiologia-upload-card__badge">Hasta 200 archivos</span>
+            </div>
+            <p class="radiologia-upload-card__description">Adjunta radiograf&iacute;as periapicales en JPG/PNG o una serie completa de tomograf&iacute;a en formato DICOM.</p>
+
+            <div class="file-upload" data-file-upload data-max-files="200" data-max-size="52428800" data-empty-label="Ning&uacute;n archivo seleccionado">
+                <label class="sr-only" id="estudio-archivos-label" for="estudio-archivos">Archivos del estudio radiol&oacute;gico</label>
+                <input id="estudio-archivos" name="archivos[]" type="file" accept=".dcm,application/dicom,image/jpeg,image/png" multiple required class="file-dropzone__input" data-file-input>
+                <div class="file-dropzone file-dropzone--large" data-file-dropzone role="button" tabindex="0" aria-labelledby="estudio-archivos-label estudio-archivos-titulo" aria-describedby="estudio-archivos-ayuda estudio-archivos-estado">
+                    <span class="file-dropzone__icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 16V4" />
+                            <path d="m7 9 5-5 5 5" />
+                            <path d="M20 15v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-4" />
+                        </svg>
+                    </span>
+                    <span class="file-dropzone__copy">
+                        <strong id="estudio-archivos-titulo">Arrastra aqu&iacute; las im&aacute;genes o la serie DICOM</strong>
+                        <span>Puedes soltar varios archivos al mismo tiempo</span>
+                    </span>
+                    <span class="file-dropzone__action">Seleccionar archivos</span>
+                </div>
+                <p id="estudio-archivos-estado" class="file-dropzone__status" data-file-status role="status" aria-live="polite">Ning&uacute;n archivo seleccionado</p>
+                <ul class="file-dropzone__list" data-file-list hidden></ul>
+                <p id="estudio-archivos-ayuda" class="radiologia-upload-card__hint">JPG, PNG o DICOM (.dcm) &middot; m&aacute;ximo 50 MB por archivo.</p>
+            </div>
+
+            <div class="radiologia-upload-card__actions">
+                <button class="btn btn-primary">Guardar archivos del estudio</button>
+            </div>
         </form>
         @endif
 

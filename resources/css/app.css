@@ -453,6 +453,294 @@ select.form-control {
     cursor: pointer;
 }
 
+/* Carga de archivos */
+.file-upload {
+    display: grid;
+    min-width: 0;
+    gap: 9px;
+}
+
+.file-dropzone__input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.file-dropzone {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 16px;
+    min-height: 132px;
+    padding: 20px;
+    border: 2px dashed color-mix(in srgb, var(--teal) 30%, var(--line));
+    border-radius: 11px;
+    color: var(--ink);
+    background: linear-gradient(135deg, color-mix(in srgb, var(--teal) 5%, var(--surface)), color-mix(in srgb, var(--cyan) 3%, var(--surface-soft)));
+    cursor: pointer;
+    transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+.file-dropzone:hover,
+.file-dropzone:focus-visible,
+.file-dropzone.is-dragging {
+    border-color: var(--teal);
+    background: color-mix(in srgb, var(--teal) 9%, var(--surface));
+    box-shadow: var(--focus-ring);
+}
+
+.file-dropzone.is-dragging {
+    transform: translateY(-2px);
+}
+
+.file-dropzone.has-files {
+    border-style: solid;
+    border-color: color-mix(in srgb, var(--success) 46%, var(--line));
+    background: color-mix(in srgb, var(--success-bg) 52%, var(--surface));
+}
+
+.file-dropzone--large {
+    min-height: 168px;
+    padding: 26px;
+}
+
+.file-dropzone__icon {
+    display: grid;
+    width: 52px;
+    height: 52px;
+    place-items: center;
+    border: 1px solid color-mix(in srgb, var(--teal) 22%, var(--line));
+    border-radius: 12px;
+    color: var(--teal);
+    background: color-mix(in srgb, var(--teal) 9%, var(--surface));
+}
+
+.file-dropzone__icon svg {
+    width: 26px;
+    height: 26px;
+}
+
+.file-dropzone__copy {
+    display: grid;
+    min-width: 0;
+    gap: 4px;
+}
+
+.file-dropzone__copy strong {
+    font-size: 14px;
+    font-weight: 760;
+    line-height: 1.35;
+}
+
+.file-dropzone__copy span {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+.file-dropzone__action {
+    display: inline-flex;
+    min-height: 38px;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 13px;
+    border: 1px solid color-mix(in srgb, var(--teal) 30%, var(--line));
+    border-radius: 8px;
+    color: var(--teal-dark);
+    background: var(--surface);
+    box-shadow: 0 1px 3px rgba(20, 46, 50, 0.06);
+    font-size: 11.5px;
+    font-weight: 750;
+    white-space: nowrap;
+}
+
+.file-dropzone__status {
+    min-height: 18px;
+    margin: 0;
+    color: var(--muted);
+    font-size: 11.5px;
+    line-height: 1.5;
+}
+
+.file-dropzone__list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+    gap: 8px;
+    max-height: 190px;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+}
+
+.file-dropzone__list[hidden] {
+    display: none;
+}
+
+.file-dropzone__list li {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    gap: 10px;
+    padding: 9px 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+}
+
+.file-dropzone__file-type {
+    display: grid;
+    width: 38px;
+    height: 34px;
+    place-items: center;
+    flex: 0 0 38px;
+    border-radius: 6px;
+    color: var(--teal-dark);
+    background: color-mix(in srgb, var(--teal) 9%, var(--surface-soft));
+    font-size: 9px;
+    font-weight: 850;
+    letter-spacing: 0.03em;
+}
+
+.file-dropzone__file-info {
+    display: grid;
+    min-width: 0;
+    gap: 2px;
+}
+
+.file-dropzone__file-info strong {
+    overflow: hidden;
+    color: var(--ink);
+    font-size: 11.5px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.file-dropzone__file-info small {
+    color: var(--muted);
+    font-size: 10.5px;
+}
+
+.file-upload.is-invalid .file-dropzone {
+    border-color: var(--danger);
+    background: color-mix(in srgb, var(--danger-bg) 56%, var(--surface));
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 10%, transparent);
+}
+
+.file-upload.is-invalid .file-dropzone__status {
+    color: var(--danger);
+    font-weight: 650;
+}
+
+.archivos-panel__upload {
+    margin: 12px 0 18px;
+}
+
+.seguimiento-upload-form__actions {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.radiologia-upload-card {
+    margin: 18px 0 24px;
+    padding: clamp(18px, 2.4vw, 26px);
+    border: 1px solid color-mix(in srgb, var(--teal) 18%, var(--line));
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--surface-soft) 50%, var(--surface));
+    box-shadow: var(--shadow-soft);
+}
+
+.radiologia-upload-card__heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.radiologia-upload-card__eyebrow {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--teal);
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+}
+
+.radiologia-upload-card__heading h3 {
+    margin: 0;
+    color: var(--ink);
+    font-size: clamp(16px, 2vw, 19px);
+    letter-spacing: -0.025em;
+}
+
+.radiologia-upload-card__badge {
+    padding: 5px 9px;
+    border: 1px solid color-mix(in srgb, var(--teal) 18%, var(--line));
+    border-radius: 6px;
+    color: var(--teal-dark);
+    background: color-mix(in srgb, var(--teal) 7%, var(--surface));
+    font-size: 10px;
+    font-weight: 750;
+    white-space: nowrap;
+}
+
+.radiologia-upload-card__description {
+    max-width: 72ch;
+    margin: 8px 0 16px;
+    color: var(--muted);
+    font-size: 12.5px;
+    line-height: 1.55;
+}
+
+.radiologia-upload-card__hint {
+    margin: 0;
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.radiologia-upload-card__actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 16px;
+}
+
+@media (max-width: 640px) {
+    .file-dropzone,
+    .file-dropzone--large {
+        grid-template-columns: auto minmax(0, 1fr);
+        min-height: 0;
+        padding: 17px;
+    }
+
+    .file-dropzone__icon {
+        width: 44px;
+        height: 44px;
+    }
+
+    .file-dropzone__action {
+        grid-column: 1 / -1;
+        width: 100%;
+    }
+
+    .radiologia-upload-card__heading {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .radiologia-upload-card__actions .btn,
+    .seguimiento-upload-form__actions .btn {
+        width: 100%;
+        justify-content: center;
+    }
+}
+
 .form-hint,
 .form-error,
 .text-muted,
