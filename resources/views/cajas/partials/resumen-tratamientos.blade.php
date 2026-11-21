@@ -124,7 +124,7 @@
                                 <strong>Bs {{ number_format((float) $recibo->cancelado, 2) }}</strong>
                             </div>
                             <a href="{{ route('cajas.recibo', $recibo) }}" class="btn btn-sm btn-primary"
-                                target="_blank" rel="noopener" aria-label="Imprimir recibo {{ $recibo->recibo }}">
+                                aria-label="Imprimir recibo {{ $recibo->recibo }}">
                                 <x-icono nombre="imprimir" /> Imprimir recibo
                             </a>
                         </div>
@@ -234,7 +234,7 @@
 
                         @canany(['cajas.crear', 'cajas.gestionar'])
                             <button type="button" class="btn btn-sm btn-primary cash-treatment-item__pay"
-                                data-cobrar-tratamiento data-ficha="{{ $historia?->admision_id }}"
+                                data-cobrar-tratamiento data-ficha="{{ $historia?->admision?->numero_ficha }}"
                                 data-clinica="{{ $solicitud['clinica_id'] }}"
                                 data-paciente="{{ $paciente?->nombre_completo }}">
                                 Cobrar solicitud

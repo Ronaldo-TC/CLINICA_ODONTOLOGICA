@@ -180,6 +180,13 @@ class PdfReportesTest extends TestCase
     public function test_la_ficha_completa_responsables_esterilizacion_e_insumos_desde_la_remision(): void
     {
         $caso = $this->clinicalCase();
+        $caso['admission']->paciente->update([
+            'nombre' => 'paciente',
+            'apellido_paterno' => 'prueba',
+            'apellido_materno' => 'mayúsculas',
+        ]);
+        $caso['student']->update(['nombre_completo' => 'estudiante asignado prueba']);
+        $caso['teacher']->update(['nombre_completo' => 'docente responsable prueba']);
         $caso['admission']->update(['estudiante_id' => null, 'responsable_id' => null]);
         $remision = Remision::create([
             'admision_id' => $caso['admission']->id,
@@ -224,8 +231,10 @@ class PdfReportesTest extends TestCase
 
         $respuesta->assertOk()
             ->assertSeeText([
-                $caso['student']->nombre_completo,
-                $caso['teacher']->nombre_completo,
+                'PACIENTE',
+                'PRUEBA MAYÚSCULAS',
+                'ESTUDIANTE ASIGNADO PRUEBA',
+                'DOCENTE RESPONSABLE PRUEBA',
                 'CONTROL DE ESTERILIZACIÓN',
                 'SOLICITUD DE INSUMOS',
                 'INSUMO EXISTENTE',

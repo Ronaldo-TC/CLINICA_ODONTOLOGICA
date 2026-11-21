@@ -2208,7 +2208,7 @@
         position: absolute;
         right: 10px;
         bottom: 0;
-        left: 25px;
+        left: 65px;
         display: block;
         width: 100%;
         height: 36px;

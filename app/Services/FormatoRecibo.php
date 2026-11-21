@@ -20,6 +20,7 @@ class FormatoRecibo
      *     curso: string,
      *     docente: string,
      *     orden_trabajo: string,
+     *     numero_estudio_radiologico: string,
      *     importe_letras: string,
      *     centavos: string,
      *     total: string,
@@ -27,7 +28,10 @@ class FormatoRecibo
      *     saldo: string,
      *     responsable: string,
      *     responsable_ci: string,
-     *     paciente_ci: string
+     *     paciente_ci: string,
+     *     paciente_fecha_nacimiento: string,
+     *     paciente_edad: string,
+     *     estudiante_ci: string
      * }
      */
     public function datos(
@@ -40,6 +44,15 @@ class FormatoRecibo
         $fecha = $caja->created_at ?? now();
         $centavos = (int) round((((float) $caja->cancelado) - floor((float) $caja->cancelado)) * 100);
         $curso = (int) ($caja->clinica?->curso ?? 0);
+        $paciente = $historia?->paciente;
+        $estudiante = $historia?->estudiante;
+        $numerosEstudiosRadiologicos = collect([$caja->solicitudRadiologica])
+            ->merge($caja->detalles->pluck('solicitudRadiologica'))
+            ->filter(fn ($solicitud): bool => $solicitud?->numero_estudio_diario !== null)
+            ->pluck('numero_estudio_diario')
+            ->unique()
+            ->sort()
+            ->implode(', ');
 
         return [
             'numero' => (string) $caja->recibo,
@@ -47,20 +60,31 @@ class FormatoRecibo
             'mes' => $fecha->format('m'),
             'anio' => $fecha->format('Y'),
             'importe' => $this->monto((float) $caja->cancelado),
-            'paciente' => $historia?->paciente?->nombre_completo ?: ($caja->paciente_nombre_completo ?: '—'),
-            'estudiante' => $historia?->estudiante?->nombre_completo ?: '—',
+            'paciente' => $this->nombreEnMayusculas($paciente?->nombre_completo ?: $caja->paciente_nombre_completo),
+            'estudiante' => $this->nombreEnMayusculas($estudiante?->nombre_completo),
             'curso' => $caja->grado ?: $this->curso($curso),
-            'docente' => $historia?->docente?->nombre_completo ?: '—',
+            'docente' => $this->nombreEnMayusculas($historia?->docente?->nombre_completo),
             'orden_trabajo' => $concepto,
+            'numero_estudio_radiologico' => $numerosEstudiosRadiologicos,
             'importe_letras' => $this->importeEnLetras((float) $caja->cancelado),
             'centavos' => str_pad((string) $centavos, 2, '0', STR_PAD_LEFT),
             'total' => $this->monto((float) $caja->costo_total),
             'a_cuenta' => $this->monto($totalPagado),
             'saldo' => $this->monto($saldo),
-            'responsable' => $caja->usuario?->nombre_completo ?: '—',
+            'responsable' => $this->nombreEnMayusculas($caja->usuario?->nombre_completo),
             'responsable_ci' => (string) ($caja->usuario?->ci ?: '—'),
-            'paciente_ci' => (string) ($historia?->paciente?->ci ?: ($caja->ci ?: '—')),
+            'paciente_ci' => (string) ($paciente?->ci ?: ($caja->ci ?: '—')),
+            'paciente_fecha_nacimiento' => $paciente?->fecha_nacimiento?->format('d/m/Y') ?? '—',
+            'paciente_edad' => $paciente?->edad !== null ? $paciente->edad.' AÑOS' : '—',
+            'estudiante_ci' => (string) ($estudiante?->ci ?: '—'),
         ];
+    }
+
+    private function nombreEnMayusculas(?string $nombre): string
+    {
+        $nombreNormalizado = trim((string) $nombre);
+
+        return $nombreNormalizado !== '' ? mb_strtoupper($nombreNormalizado) : '—';
     }
 
     private function importeEnLetras(float $monto): string

@@ -23,7 +23,7 @@ class CajaRecibosFichaTest extends TestCase
 
         $this->getJson(route('cajas.buscar-pacientes', ['buscar' => '7391']))
             ->assertOk()->assertJsonCount(1, 'fichas')
-            ->assertJsonPath('fichas.0.ficha', $case['admission']->id)
+            ->assertJsonPath('fichas.0.ficha', $case['admission']->numero_ficha)
             ->assertJsonPath('fichas.0.ci', 'AJAX739125')
             ->assertJsonPath('fichas.0.fecha', '08/10/2026');
         $this->getJson(route('cajas.buscar-pacientes', ['buscar' => 'EST739126']))
@@ -33,7 +33,7 @@ class CajaRecibosFichaTest extends TestCase
         $this->getJson(route('cajas.buscar-pacientes', ['buscar' => 'Rojas AmaliaCajaAjax Montes']))
             ->assertOk()->assertJsonCount(1, 'fichas')
             ->assertJsonPath('fichas.0.paciente', 'AmaliaCajaAjax Montes Rojas');
-        $this->getJson(route('cajas.buscar-ficha', ['ficha' => $case['admission']->id]))
+        $this->getJson(route('cajas.buscar-ficha', ['ficha' => $case['admission']->numero_ficha]))
             ->assertOk()->assertJsonPath('estudiante', $case['student']->nombre_completo)
             ->assertJsonPath('atenciones.0.id', $case['realized']->id);
         $this->get(route('cajas.index'))->assertSee('Buscar por CI o nombre del estudiante o paciente')
@@ -76,11 +76,11 @@ class CajaRecibosFichaTest extends TestCase
 
         $this->getJson(route('cajas.buscar-pacientes', ['buscar' => 'VariasFichasCajaAjax']))
             ->assertOk()->assertJsonCount(2, 'fichas')
-            ->assertJsonPath('fichas.0.ficha', $other['admission']->id)
-            ->assertJsonPath('fichas.1.ficha', $case['admission']->id);
+            ->assertJsonPath('fichas.0.ficha', $other['admission']->numero_ficha)
+            ->assertJsonPath('fichas.1.ficha', $case['admission']->numero_ficha);
         $this->getJson(route('cajas.buscar-pacientes', ['buscar' => 'VariasFichasCajaAjax', 'clinica_id' => $case['clinic']->id]))
             ->assertOk()->assertJsonCount(1, 'fichas')
-            ->assertJsonPath('fichas.0.ficha', $case['admission']->id);
+            ->assertJsonPath('fichas.0.ficha', $case['admission']->numero_ficha);
         $this->getJson(route('cajas.buscar-pacientes', ['buscar' => 'SinResultadosCajaAjax']))
             ->assertOk()->assertJsonCount(0, 'fichas')->assertJsonPath('hay_mas', false);
     }
@@ -130,9 +130,9 @@ class CajaRecibosFichaTest extends TestCase
         $this->assertFalse($cashier->can('cajas.ver'));
 
         $this->actingAs($cashier)->getJson(route('cajas.buscar-pacientes', ['buscar' => $case['history']->paciente->nombre]))
-            ->assertOk()->assertJsonPath('fichas.0.ficha', $case['admission']->id);
-        $this->getJson(route('cajas.buscar-ficha', ['ficha' => $case['admission']->id]))
-            ->assertOk()->assertJsonPath('ficha', $case['admission']->id);
+            ->assertOk()->assertJsonPath('fichas.0.ficha', $case['admission']->numero_ficha);
+        $this->getJson(route('cajas.buscar-ficha', ['ficha' => $case['admission']->numero_ficha]))
+            ->assertOk()->assertJsonPath('ficha', $case['admission']->numero_ficha);
     }
 
     public function test_cashier_finds_assigned_student_patient_and_authorized_treatments_by_admission_number(): void
@@ -140,8 +140,8 @@ class CajaRecibosFichaTest extends TestCase
         $case = $this->approvedProgress();
         $this->clinicalCase();
 
-        $response = $this->actingAs($this->clinicalUser('cajas'))->getJson(route('cajas.buscar-ficha', ['ficha' => $case['admission']->id, 'clinica_id' => $case['clinic']->id]))
-            ->assertOk()->assertJsonPath('ficha', $case['admission']->id)->assertJsonPath('atenciones.0.estudiante', $case['student']->nombre_completo)
+        $response = $this->actingAs($this->clinicalUser('cajas'))->getJson(route('cajas.buscar-ficha', ['ficha' => $case['admission']->numero_ficha, 'clinica_id' => $case['clinic']->id]))
+            ->assertOk()->assertJsonPath('ficha', $case['admission']->numero_ficha)->assertJsonPath('atenciones.0.estudiante', $case['student']->nombre_completo)
             ->assertJsonPath('atenciones.0.paciente', $case['history']->paciente->nombre_completo)->assertJsonPath('atenciones.0.id', $case['realized']->id);
 
         $this->assertCount(1, $response->json('atenciones'));
@@ -156,7 +156,7 @@ class CajaRecibosFichaTest extends TestCase
         $first = $this->postJson(route('cajas.store'), $this->receipt($case, 1900000101, 30))->assertCreated()->json('id');
         $this->postJson(route('cajas.store'), $this->receipt($case, 1900000102, 25))->assertCreated();
 
-        $response = $this->getJson(route('cajas.buscar-ficha', ['ficha' => $case['admission']->id, 'clinica_id' => $case['clinic']->id]))->assertOk();
+        $response = $this->getJson(route('cajas.buscar-ficha', ['ficha' => $case['admission']->numero_ficha, 'clinica_id' => $case['clinic']->id]))->assertOk();
         $this->assertSame(55.0, (float) $response->json('atenciones.0.cancelado_anterior'));
         $this->assertSame(45, $response->json('atenciones.0.saldo'));
         $this->assertSame('30.00', Caja::findOrFail($first)->cancelado);
@@ -265,7 +265,7 @@ class CajaRecibosFichaTest extends TestCase
     {
         $case = $this->clinicalCase();
 
-        $this->actingAs($this->clinicalUser('cajas'))->getJson(route('cajas.buscar-ficha', ['ficha' => $case['admission']->id]))
+        $this->actingAs($this->clinicalUser('cajas'))->getJson(route('cajas.buscar-ficha', ['ficha' => $case['admission']->numero_ficha]))
             ->assertOk()->assertJsonPath('paciente', $case['history']->paciente->nombre_completo)
             ->assertJsonPath('estudiante', $case['student']->nombre_completo)
             ->assertJsonPath('clinica_id', $case['clinic']->id)->assertJsonCount(0, 'atenciones');
@@ -278,10 +278,10 @@ class CajaRecibosFichaTest extends TestCase
         $other['history']->update(['admision_id' => $case['admission']->id, 'paciente_id' => $case['history']->paciente_id]);
         $this->actingAs($this->clinicalUser('cajas'));
 
-        $this->getJson(route('cajas.buscar-ficha', ['ficha' => $case['admission']->id]))->assertOk()
+        $this->getJson(route('cajas.buscar-ficha', ['ficha' => $case['admission']->numero_ficha]))->assertOk()
             ->assertJsonPath('paciente', $case['history']->paciente->nombre_completo)
             ->assertJsonPath('estudiante', null)->assertJsonPath('clinica_id', null);
-        $this->getJson(route('cajas.buscar-ficha', ['ficha' => $case['admission']->id, 'clinica_id' => $other['clinic']->id]))->assertOk()
+        $this->getJson(route('cajas.buscar-ficha', ['ficha' => $case['admission']->numero_ficha, 'clinica_id' => $other['clinic']->id]))->assertOk()
             ->assertJsonPath('estudiante', $other['student']->nombre_completo)->assertJsonPath('clinica_id', $other['clinic']->id);
     }
 
@@ -310,7 +310,7 @@ class CajaRecibosFichaTest extends TestCase
         $other = $this->clinicalCase();
         $this->actingAs($this->clinicalUser('cajas'));
 
-        $this->postJson(route('cajas.store'), [...$this->receipt($case, 1900000105, 10), 'ficha' => $other['admission']->id])->assertUnprocessable()->assertJsonValidationErrors('ficha');
+        $this->postJson(route('cajas.store'), [...$this->receipt($case, 1900000105, 10), 'ficha' => $other['admission']->numero_ficha])->assertUnprocessable()->assertJsonValidationErrors('ficha');
         $this->postJson(route('cajas.store'), [...$this->receipt($case, 1900000105, 10), 'clinica_id' => $other['clinic']->id])->assertUnprocessable()->assertJsonValidationErrors('clinica_id');
         $response = $this->postJson(route('cajas.store'), [...$this->receipt($case, 1900000105, 10), 'paciente_nombre_completo' => 'Paciente inventado', 'costo_total' => 1, 'usuario_id' => $case['student']->id])->assertCreated();
         $this->assertDatabaseHas('cajas', ['id' => $response->json('id'), 'paciente_id' => $case['history']->paciente_id, 'costo_total' => 100, 'usuario_id' => auth()->id()]);
@@ -337,14 +337,14 @@ class CajaRecibosFichaTest extends TestCase
     {
         $case = $this->approvedProgress();
         $otherClinic = Clinica::query()->where('id', '!=', $case['clinic']->id)->firstOrFail();
-        $this->actingAs($this->clinicalUser('cajas'))->getJson(route('cajas.buscar-ficha', ['ficha' => $case['admission']->id, 'clinica_id' => $otherClinic->id]))->assertNotFound();
-        $this->actingAs($case['student'])->getJson(route('cajas.buscar-ficha', ['ficha' => $case['admission']->id]))->assertForbidden();
+        $this->actingAs($this->clinicalUser('cajas'))->getJson(route('cajas.buscar-ficha', ['ficha' => $case['admission']->numero_ficha, 'clinica_id' => $otherClinic->id]))->assertNotFound();
+        $this->actingAs($case['student'])->getJson(route('cajas.buscar-ficha', ['ficha' => $case['admission']->numero_ficha]))->assertForbidden();
     }
 
     /** @param array<string, mixed> $case @return array<string, mixed> */
     private function receipt(array $case, int $number, int $amount): array
     {
-        return ['tratamiento_realizado_id' => $case['realized']->id, 'ficha' => $case['admission']->id, 'clinica_id' => $case['clinic']->id,
+        return ['tratamiento_realizado_id' => $case['realized']->id, 'ficha' => $case['admission']->numero_ficha, 'clinica_id' => $case['clinic']->id,
             'recibo' => $number, 'cancelado' => $amount, 'habilitada' => true];
     }
 }

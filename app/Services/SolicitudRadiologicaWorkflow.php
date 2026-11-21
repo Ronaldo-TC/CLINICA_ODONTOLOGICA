@@ -225,6 +225,7 @@ class SolicitudRadiologicaWorkflow
                 throw ValidationException::withMessages(['monto' => 'El pago debe ser mayor a cero y no puede superar el saldo del estudio solicitado.']);
             }
             $solicitud->save();
+            $solicitud->asignarNumeroEstudio(now());
 
             $paciente = $solicitud->paciente;
             if (! $paciente) {

@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Services\Correlativo;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -23,6 +25,8 @@ class SolicitudRadiologica extends Model
     protected $table = 'solicitudes_radiologicas';
 
     protected $fillable = [
+        'numero_estudio_diario',
+        'fecha_numero_estudio',
         'historia_clinica_id',
         'paciente_id',
         'clinica_id',
@@ -37,9 +41,31 @@ class SolicitudRadiologica extends Model
     ];
 
     protected $casts = [
+        'numero_estudio_diario' => 'integer',
+        'fecha_numero_estudio' => 'date',
         'costo_autorizado' => 'decimal:2',
         'fecha_revision' => 'datetime',
     ];
+
+    public function asignarNumeroEstudio(?CarbonInterface $fecha = null): void
+    {
+        if ($this->numero_estudio_diario !== null && $this->fecha_numero_estudio !== null) {
+            return;
+        }
+
+        $fechaAsignacion = ($fecha ?? now())->toDateString();
+        $ultimoNumero = (int) static::withTrashed()
+            ->whereDate('fecha_numero_estudio', $fechaAsignacion)
+            ->max('numero_estudio_diario');
+
+        $this->forceFill([
+            'numero_estudio_diario' => app(Correlativo::class)->siguiente(
+                'radiologia-estudio:'.$fechaAsignacion,
+                $ultimoNumero,
+            ),
+            'fecha_numero_estudio' => $fechaAsignacion,
+        ])->save();
+    }
 
     public function historiaClinica(): BelongsTo
     {

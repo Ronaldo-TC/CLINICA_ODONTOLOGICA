@@ -103,16 +103,19 @@
 
                     @canany(['solicitudes-insumos.ver', 'solicitudes-insumos.gestionar', 'insumos.gestionar'])
                         @if($esPortalEstudiante)
-                            <button type="button" class="btn btn-sm btn-secondary estudiante-modal-action"
+                            <button type="button" class="btn btn-sm btn-primary estudiante-modal-action"
                                 data-historia-seguimiento="{{ $historia->id }}" data-seguimiento-seccion="solicitudes"
                                 data-seguimiento-titulo="Solicitudes de insumos" aria-haspopup="dialog">
-                                <x-icono nombre="insumos" /> Ver solicitudes
+                                <x-icono nombre="insumos" /> Solicitar insumos
+                                @if(($historia->solicitudes_insumos_pendientes_count ?? 0) > 0)
+                                    <span class="badge badge-warning">{{ $historia->solicitudes_insumos_pendientes_count }}</span>
+                                @endif
                             </button>
                             @unless($historiaCerrada)
                                 @canany(['solicitudes-insumos.crear', 'solicitudes-insumos.gestionar', 'insumos.gestionar'])
-                                    <button type="button" class="btn btn-sm btn-primary" data-solicitar-designado data-historia="{{ $historia->id }}">
+                                    <!-- <button type="button" class="btn btn-sm btn-primary" data-solicitar-designado data-historia="{{ $historia->id }}">
                                         Solicitar insumos
-                                    </button>
+                                    </button> -->
                                 @endcanany
                             @endunless
                         @else

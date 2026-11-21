@@ -176,6 +176,7 @@ class CajaController extends Controller
                 'tratamiento:id,nombre',
                 'clinica:id,especialidad,modulo',
                 'historiaClinica:id,admision_id,paciente_id,estudiante_id',
+                'historiaClinica.admision:id,numero_ficha',
                 'historiaClinica.paciente:id,ci,nombre,apellido_paterno,apellido_materno',
                 'historiaClinica.estudiante:id,ci,nombre_completo',
             ])
@@ -253,7 +254,7 @@ class CajaController extends Controller
                     $query->whereNull('costo_autorizado')
                         ->orWhereRaw('COALESCE((SELECT SUM(cajas.cancelado) FROM cajas WHERE cajas.solicitud_radiologica_id = solicitudes_radiologicas.id AND cajas.habilitada = 1 AND cajas.deleted_at IS NULL), 0) + COALESCE((SELECT SUM(caja_detalles.pagado) FROM caja_detalles INNER JOIN cajas AS recibos_plan ON recibos_plan.id = caja_detalles.caja_id WHERE caja_detalles.solicitud_radiologica_id = solicitudes_radiologicas.id AND caja_detalles.deleted_at IS NULL AND recibos_plan.habilitada = 1 AND recibos_plan.deleted_at IS NULL), 0) < solicitudes_radiologicas.costo_autorizado');
                 })
-                ->with(['historiaClinica.estudiante', 'paciente', 'clinica', 'cajaDetalles.caja', 'recibos' => fn (HasMany $query) => $query->where('habilitada', true)])
+                ->with(['historiaClinica.admision:id,numero_ficha', 'historiaClinica.estudiante', 'paciente', 'clinica', 'cajaDetalles.caja', 'recibos' => fn (HasMany $query) => $query->where('habilitada', true)])
                 ->orderBy('created_at')
                 ->limit(100)
                 ->get(),
@@ -351,14 +352,17 @@ class CajaController extends Controller
 
     private function vincularAtencion(array $data): array
     {
-        $caso = TratamientoRealizado::with(['historiaClinica.paciente', 'tratamiento'])->lockForUpdate()->findOrFail($data['tratamiento_realizado_id']);
+        $caso = TratamientoRealizado::with(['historiaClinica.admision', 'historiaClinica.paciente', 'tratamiento'])->lockForUpdate()->findOrFail($data['tratamiento_realizado_id']);
         if (! $caso->estaAutorizado() || ! in_array($caso->estado, ['autorizado', 'en_proceso'], true)) {
             throw ValidationException::withMessages(['tratamiento_realizado_id' => 'El docente debe autorizar el tratamiento antes de emitir el recibo.']);
         }
         if (! $caso->tratamiento?->precio_asignado || $caso->costo_cobrado === null) {
             throw ValidationException::withMessages(['tratamiento_realizado_id' => 'Caja debe configurar el precio del concepto antes de emitir el recibo.']);
         }
-        if (isset($data['ficha']) && (int) $data['ficha'] !== (int) $caso->historiaClinica->admision_id) {
+        if (isset($data['ficha']) && ! in_array((int) $data['ficha'], [
+            (int) $caso->historiaClinica->admision_id,
+            (int) $caso->historiaClinica->admision?->numero_ficha,
+        ], true)) {
             throw ValidationException::withMessages(['ficha' => 'La atención no corresponde al número de ficha buscado.']);
         }
         foreach (['clinica_id', 'tratamiento_id'] as $campo) {
@@ -472,6 +476,9 @@ class CajaController extends Controller
             ->where(function (Builder $ficha) use ($coincideEstudiante, $coincidePaciente, $data): void {
                 $ficha->whereHas('historiasClinicas.estudiante', $coincideEstudiante)
                     ->orWhereHas('paciente', $coincidePaciente);
+                if (ctype_digit(trim($data['buscar']))) {
+                    $ficha->orWhere('numero_ficha', (int) trim($data['buscar']));
+                }
                 if (! isset($data['clinica_id'])) {
                     $ficha->orWhereHas('estudiante', $coincideEstudiante);
                 }
@@ -483,7 +490,7 @@ class CajaController extends Controller
                     ->when(isset($data['clinica_id']), fn (Builder $query) => $query->where('clinica_id', $data['clinica_id']))
                     ->with('estudiante:id,ci,nombre_completo'),
             ])
-            ->orderByDesc('id')->limit(21)->get(['id', 'paciente_id', 'estudiante_id', 'fecha_admision']);
+            ->orderByDesc('id')->limit(21)->get(['id', 'numero_ficha', 'paciente_id', 'estudiante_id', 'fecha_admision']);
 
         return response()->json([
             'fichas' => $fichas->take(20)->map(function (Admision $admision) use ($data): array {
@@ -493,7 +500,7 @@ class CajaController extends Controller
                 }
 
                 return [
-                    'ficha' => $admision->id,
+                    'ficha' => $admision->numero_ficha,
                     'paciente' => $admision->paciente->nombre_completo,
                     'ci' => (string) $admision->paciente->ci,
                     'estudiantes' => $estudiantes->filter()->unique('id')->map(fn (Usuario $estudiante): array => [
@@ -511,7 +518,8 @@ class CajaController extends Controller
     {
         $this->authorizeLookup();
         $data = $request->validate(['ficha' => ['required', 'integer', 'min:1'], 'clinica_id' => ['nullable', 'integer', 'exists:clinicas,id']]);
-        $historias = HistoriaClinica::query()->where('admision_id', $data['ficha'])
+        $admision = $this->admisionPorNumeroFicha((int) $data['ficha']);
+        $historias = HistoriaClinica::query()->where('admision_id', $admision->id)
             ->when($request->filled('clinica_id'), fn (Builder $query) => $query->where('clinica_id', $data['clinica_id']))
             ->with([
                 'paciente',
@@ -553,7 +561,7 @@ class CajaController extends Controller
         })->values();
 
         return response()->json([
-            'ficha' => (int) $data['ficha'],
+            'ficha' => $admision->numero_ficha,
             'paciente' => $historias->first()->paciente->nombre_completo,
             'estudiante' => $estudianteIds->count() === 1 ? $historias->first()->estudiante?->nombre_completo : null,
             'clinica_id' => $clinicaIds->count() === 1 ? (int) $clinicaIds->first() : null,
@@ -578,7 +586,8 @@ class CajaController extends Controller
             throw ValidationException::withMessages(['items' => 'No puede cobrar el mismo servicio dos veces en un recibo.']);
         }
 
-        $recibo = $cobro->cobrar($data['ficha'], $data['items'], $request->user(), $data['tipo_pago'] ?? null);
+        $admision = $this->admisionPorNumeroFicha((int) $data['ficha']);
+        $recibo = $cobro->cobrar($admision->id, $data['items'], $request->user(), $data['tipo_pago'] ?? null);
 
         return response()->json([
             'success' => true,
@@ -597,14 +606,14 @@ class CajaController extends Controller
             'detalles:id,caja_id,tratamiento_realizado_id,solicitud_radiologica_id,concepto,cantidad,precio_unitario,monto,pagado',
             'detalles.clinica:id,especialidad,modulo',
             'detalles.tratamientoRealizado.historiaClinica.estudiante:id,ci,nombre_completo',
-            'detalles.tratamientoRealizado.historiaClinica.paciente:id,ci,nombre,apellido_paterno,apellido_materno',
+            'detalles.tratamientoRealizado.historiaClinica.paciente:id,ci,nombre,apellido_paterno,apellido_materno,fecha_nacimiento',
             'detalles.solicitudRadiologica.historiaClinica.estudiante:id,ci,nombre_completo',
-            'detalles.solicitudRadiologica.historiaClinica.paciente:id,ci,nombre,apellido_paterno,apellido_materno',
+            'detalles.solicitudRadiologica.historiaClinica.paciente:id,ci,nombre,apellido_paterno,apellido_materno,fecha_nacimiento',
             'solicitudRadiologica.historiaClinica.estudiante:id,ci,nombre_completo',
-            'solicitudRadiologica.historiaClinica.paciente:id,ci,nombre,apellido_paterno,apellido_materno',
+            'solicitudRadiologica.historiaClinica.paciente:id,ci,nombre,apellido_paterno,apellido_materno,fecha_nacimiento',
             'tratamiento:id,nombre',
             'tratamientoRealizado.historiaClinica.estudiante:id,ci,nombre_completo',
-            'tratamientoRealizado.historiaClinica.paciente:id,ci,nombre,apellido_paterno,apellido_materno',
+            'tratamientoRealizado.historiaClinica.paciente:id,ci,nombre,apellido_paterno,apellido_materno,fecha_nacimiento',
             'usuario:id,ci,nombre_completo',
         ]);
 
@@ -638,9 +647,10 @@ class CajaController extends Controller
         $totalPagado = (float) $recibosRelacionados->sum('cancelado');
         $saldo = max(0, (float) $caja->costo_total - $totalPagado);
         $historia?->loadMissing([
+            'admision:id,numero_ficha',
             'docente:id,ci,nombre_completo',
             'estudiante:id,ci,nombre_completo',
-            'paciente:id,ci,nombre,apellido_paterno,apellido_materno',
+            'paciente:id,ci,nombre,apellido_paterno,apellido_materno,fecha_nacimiento',
         ]);
 
         return view('cajas.recibo', [
@@ -648,7 +658,7 @@ class CajaController extends Controller
             'concepto' => $concepto ?: 'Servicio odontológico',
             'clinicaRecibo' => $clinicaRecibo,
             'estudiante' => $historia?->estudiante,
-            'ficha' => $historia?->admision_id,
+            'ficha' => $historia?->admision?->numero_ficha,
             'paciente' => $historia?->paciente,
             'saldo' => $saldo,
             'totalPagado' => $totalPagado,
@@ -660,6 +670,12 @@ class CajaController extends Controller
                 $saldo,
             ),
         ]);
+    }
+
+    private function admisionPorNumeroFicha(int $numeroFicha): Admision
+    {
+        return Admision::query()->where('numero_ficha', $numeroFicha)->first()
+            ?? Admision::query()->findOrFail($numeroFicha);
     }
 
     private function authorizeLookup(): void

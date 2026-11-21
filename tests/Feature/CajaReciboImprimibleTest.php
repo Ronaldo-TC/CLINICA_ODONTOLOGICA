@@ -15,9 +15,18 @@ class CajaReciboImprimibleTest extends TestCase
     public function test_cashier_can_print_an_individual_patient_receipt_with_the_current_balance(): void
     {
         $case = $this->approvedProgress();
-        $case['history']->paciente->update(['ci' => '8456123', 'nombre' => 'María', 'apellido_paterno' => 'Flores', 'apellido_materno' => 'Quispe']);
+        $case['history']->paciente->update([
+            'ci' => '8456123',
+            'nombre' => 'maría',
+            'apellido_paterno' => 'flores',
+            'apellido_materno' => 'quispe',
+            'fecha_nacimiento' => '1995-04-12',
+        ]);
+        $case['student']->update(['nombre_completo' => 'estudiante prueba recibo']);
+        $case['teacher']->update(['nombre_completo' => 'docente prueba recibo']);
         $case['realized']->update(['costo_cobrado' => 120]);
         $cashier = $this->clinicalUser('cajas');
+        $cashier->update(['nombre_completo' => 'encargado caja prueba']);
         $receipt = $this->receipt($case, ['recibo' => 780001, 'cancelado' => 40, 'usuario_id' => $cashier->id]);
         $this->receipt($case, ['recibo' => 780002, 'cancelado' => 35, 'usuario_id' => $cashier->id]);
 
@@ -28,30 +37,49 @@ class CajaReciboImprimibleTest extends TestCase
             ->assertSee(asset('images/recibos/formato-upea.png'), false)
             ->assertSee('Recibo de pago')
             ->assertSee('780001')
-            ->assertSee('María Flores Quispe')
+            ->assertSee('MARÍA FLORES QUISPE')
+            ->assertSee('ESTUDIANTE PRUEBA RECIBO')
+            ->assertSee('DOCENTE PRUEBA RECIBO')
+            ->assertSee('ENCARGADO CAJA PRUEBA')
             ->assertSee('8456123')
+            ->assertSee('12/04/1995')
+            ->assertSee($case['history']->paciente->fresh()->edad.' AÑOS')
             ->assertSee('Ficha de admisión')
-            ->assertSee('#'.$case['admission']->id)
+            ->assertSee('#'.$case['admission']->numero_ficha)
             ->assertSee('Tratamiento prueba')
             ->assertSee('Bs 40.00')
             ->assertSee('Bs 75.00')
             ->assertSee('Bs 45.00')
             ->assertSee('CUARENTA')
             ->assertSee('El recibo ocupa la mitad superior')
+            ->assertSee(route('cajas.index'), false)
             ->assertSee('Nro:')
             ->assertSee('receipt-number__value', false)
             ->assertSee('font-family: Arial, Helvetica, sans-serif;', false)
+            ->assertSee('font-size: 11pt;', false)
             ->assertSee('font-variant-numeric: lining-nums tabular-nums;', false)
+            ->assertSee('<span class="receipt-value receipt-value--paciente-documento">C.I. 8456123</span>', false)
+            ->assertSee('<span class="receipt-value receipt-value--paciente-nacimiento">F.N. 12/04/1995</span>', false)
+            ->assertSee('<span class="receipt-value receipt-value--estudiante-firma">ESTUDIANTE PRUEBA RECIBO</span>', false)
+            ->assertSee('<span class="receipt-value receipt-value--responsable">ENCARGADO CAJA PRUEBA</span>', false)
+            ->assertSee('.receipt-value--responsable {', false)
+            ->assertSee('left: 59%;', false)
+            ->assertSee('.receipt-value--estudiante-firma {', false)
+            ->assertSee('left: 5.5%;', false)
             ->assertSee('Imprimir solo datos')
             ->assertDontSee('Imprimir / Guardar PDF')
-            ->assertSee('size: Letter portrait;', false)
+            ->assertSee('size: 215.9mm 279.4mm;', false)
             ->assertSee('height: 139.7mm;', false)
             ->assertSee('.receipt-template {', false)
             ->assertSee('display: none !important;', false);
 
-        $this->get(route('cajas.index'))
+        $indice = $this->get(route('cajas.index'))
             ->assertSee(route('cajas.recibo', $receipt), false)
             ->assertSee('Imprimir');
+        $this->assertDoesNotMatchRegularExpression(
+            '/href="'.preg_quote(route('cajas.recibo', $receipt), '/').'"[^>]*target="_blank"/',
+            $indice->getContent(),
+        );
     }
 
     public function test_receipt_printing_requires_authentication_and_a_cash_permission(): void
@@ -78,7 +106,7 @@ class CajaReciboImprimibleTest extends TestCase
 
         $response->assertOk()
             ->assertSee('ANULADO')
-            ->assertSee('&lt;script&gt;alert(1)&lt;/script&gt;', false)
+            ->assertSee('&lt;SCRIPT&gt;ALERT(1)&lt;/SCRIPT&gt;', false)
             ->assertDontSee('<script>alert(1)</script>', false);
     }
 

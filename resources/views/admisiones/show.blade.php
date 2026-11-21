@@ -46,7 +46,7 @@
             <div class="min-w-0">
                 <div class="ficha-name">{{ $pac->nombre_completo ?? 'Paciente sin nombre' }}</div>
                 <div class="ficha-sub">
-                    Ficha #{{ $registro->id }}
+                    Ficha #{{ $registro->numero_ficha }}
                     @if($registro->created_at) · {{ $registro->created_at->format('d/m/Y H:i') }} @endif
                 </div>
             </div>

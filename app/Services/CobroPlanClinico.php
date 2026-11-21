@@ -74,6 +74,8 @@ class CobroPlanClinico
                         throw ValidationException::withMessages(["items.{$index}" => 'El estudio radiológico seleccionado ya está pagado.']);
                     }
 
+                    $radiologia->asignarNumeroEstudio(now());
+
                     $detalles[] = [
                         'tratamiento_realizado_id' => null,
                         'solicitud_radiologica_id' => $radiologia->id,

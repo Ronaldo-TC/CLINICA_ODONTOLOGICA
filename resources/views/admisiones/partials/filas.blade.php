@@ -6,7 +6,7 @@
 @forelse ($items as $admision)
 <tr data-id="{{ $admision->id }}">
     <td class="admisiones-id">
-        <code>{{ $admision->id }}</code>
+        <code>{{ $admision->numero_ficha }}</code>
     </td>
 
     <td>
@@ -128,7 +128,7 @@
                 class="admisiones-action admisiones-action--danger"
                 data-action="eliminar"
                 data-id="{{ $admision->id }}"
-                data-nombre="Admisión #{{ $admision->id }}"
+                data-nombre="Admisión #{{ $admision->numero_ficha }}"
                 title="Eliminar admisión"
                 aria-label="Eliminar admisión">
                 <x-icono nombre="eliminar" /><span class="admisiones-sr-only">Eliminar</span>

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Paciente;
 use App\Models\SolicitudRadiologica;
 use App\Models\Usuario;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -17,6 +18,45 @@ class RadiologiaWorkflowTest extends TestCase
 {
     use CreatesClinicalCase;
     use DatabaseTransactions;
+
+    public function test_radiology_study_number_increments_each_day_and_restarts_the_next_day(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2035-06-15 09:00:00'));
+        $case = $this->clinicalCase();
+        $cashier = $this->clinicalUser('cajas');
+        $this->permitir($cashier, 'cajas.crear');
+
+        $numbers = [];
+        foreach (['Primera radiografía', 'Segunda radiografía'] as $description) {
+            $this->actingAs($case['teacher'])->post(route('historias.solicitudes-radiologicas.store', $case['history']), [
+                'descripcion' => $description,
+            ])->assertRedirect();
+            $request = SolicitudRadiologica::query()->latest('id')->firstOrFail();
+            $this->actingAs($cashier)->post(route('cajas.solicitudes-radiologicas.pago', $request), [
+                'costo_autorizado' => 50,
+                'monto' => 50,
+                'tipo_pago' => 'Efectivo',
+            ])->assertRedirect();
+            $numbers[] = $request->fresh()->numero_estudio_diario;
+        }
+
+        $this->assertSame([1, 2], $numbers);
+
+        $this->travelTo(CarbonImmutable::parse('2035-06-16 09:00:00'));
+        $this->actingAs($case['teacher'])->post(route('historias.solicitudes-radiologicas.store', $case['history']), [
+            'descripcion' => 'Radiografía del día siguiente',
+        ])->assertRedirect();
+        $nextDayRequest = SolicitudRadiologica::query()->latest('id')->firstOrFail();
+        $this->actingAs($cashier)->post(route('cajas.solicitudes-radiologicas.pago', $nextDayRequest), [
+            'costo_autorizado' => 50,
+            'monto' => 50,
+            'tipo_pago' => 'Efectivo',
+        ])->assertRedirect();
+
+        $nextDayRequest = $nextDayRequest->fresh();
+        $this->assertSame(1, $nextDayRequest->numero_estudio_diario);
+        $this->assertSame('2035-06-16', $nextDayRequest->fecha_numero_estudio->toDateString());
+    }
 
     public function test_student_request_requires_teacher_approval_and_can_be_corrected_after_observation(): void
     {
@@ -139,7 +179,11 @@ class RadiologiaWorkflowTest extends TestCase
             'monto' => 60,
             'tipo_pago' => 'Efectivo',
         ])->assertRedirect()->assertSessionMissing('factura_registrada');
-        $this->assertSame('parcial', $request->fresh()->resumenPago()['estado']);
+        $request = $request->fresh();
+        $this->assertSame('parcial', $request->resumenPago()['estado']);
+        $this->assertNotNull($request->numero_estudio_diario);
+        $this->assertTrue($request->fecha_numero_estudio->isToday());
+        $numeroEstudio = $request->numero_estudio_diario;
 
         $radiology = $this->clinicalUser('radiologia');
         $this->permitir($radiology, 'radiologias.gestionar');
@@ -158,6 +202,7 @@ class RadiologiaWorkflowTest extends TestCase
             'tipo_pago' => 'Transferencia',
         ])->assertRedirect();
         $this->assertSame('pagado', $request->fresh()->resumenPago()['estado']);
+        $this->assertSame($numeroEstudio, $request->fresh()->numero_estudio_diario);
         $recibos = $request->recibos()->orderBy('id')->get();
         $this->assertCount(2, $recibos);
         $this->assertSame((int) $recibos[0]->recibo + 1, (int) $recibos[1]->recibo);
@@ -165,6 +210,9 @@ class RadiologiaWorkflowTest extends TestCase
             'numero' => $recibos[1]->recibo,
             'url' => route('cajas.recibo', $recibos[1]),
         ]);
+        $this->get(route('cajas.recibo', $recibos[1]))
+            ->assertOk()
+            ->assertSee('FICHA RX N.º '.$numeroEstudio);
 
         $this->actingAs($radiology)->post(route('radiologia.solicitudes.realizar', $request))
             ->assertRedirect();

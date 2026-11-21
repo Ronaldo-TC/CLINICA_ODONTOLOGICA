@@ -86,14 +86,19 @@ class AdmisionInicialTest extends TestCase
     public function test_la_ficha_minima_no_exige_periodo_clinica_ni_asignacion(): void
     {
         $caso = $this->clinicalCase();
+        $numeroAnterior = $caso['admission']->numero_ficha;
         $respuesta = $this->actingAs($this->clinicalUser('admin'))->postJson(route('admisiones.store'), [
             'paciente_id' => $caso['admission']->paciente_id, 'gpe' => 'Regular', 'clinica_ids' => null,
         ])->assertCreated();
         $ficha = Admision::findOrFail($respuesta->json('id'));
+        $this->assertSame($numeroAnterior + 1, $ficha->numero_ficha);
         $this->assertNull($ficha->telefono);
         $this->assertNull($ficha->asimetria_facial);
         $this->assertNull($ficha->periodo_id);
         $this->assertSame(0, $ficha->remisiones()->count());
+        $this->get(route('admisiones.show', $ficha))
+            ->assertOk()
+            ->assertSee('Ficha #'.$ficha->numero_ficha);
     }
 
     public function test_la_evaluacion_invalida_no_crea_ficha_ni_derivaciones(): void

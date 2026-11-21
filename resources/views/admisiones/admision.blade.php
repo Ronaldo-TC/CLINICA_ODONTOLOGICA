@@ -24,7 +24,7 @@ $vistaOdontogramaInicial = ($odontograma3d ?? false) ? '3d' : '2d';
     <input type="hidden" name="odontograma_pintado_anterior" value="{{ $ficha?->odontograma_pintado }}">
     <div class="card">
         <div class="card-header">
-            <h2>{{ isset($admision) ? 'Ficha de admisión #'.$admision->id : 'Nueva admisión' }}</h2>
+            <h2>{{ isset($admision) ? 'Ficha de admisión #'.$admision->numero_ficha : 'Nueva admisión' }}</h2>
         </div>
         <div class="card-body form-grid">
             <div class="form-group form-grid-full">

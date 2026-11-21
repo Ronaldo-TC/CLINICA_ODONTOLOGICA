@@ -97,7 +97,7 @@ class PlanClinicoWorkflowTest extends TestCase
 
         $cashier = $this->clinicalUser('cajas');
         $cashier->givePermissionTo(['cajas.ver', 'cajas.crear']);
-        $this->actingAs($cashier)->getJson(route('cajas.buscar-ficha', ['ficha' => $case['admission']->id]))
+        $this->actingAs($cashier)->getJson(route('cajas.buscar-ficha', ['ficha' => $case['admission']->numero_ficha]))
             ->assertOk()
             ->assertJsonCount(1, 'items')
             ->assertJsonFragment(['tipo' => 'tratamiento', 'id' => $tratamiento->id]);
@@ -109,7 +109,7 @@ class PlanClinicoWorkflowTest extends TestCase
         ])->assertRedirect();
 
         $response = $this->postJson(route('cajas.carrito.store'), [
-            'ficha' => $case['admission']->id,
+            'ficha' => $case['admission']->numero_ficha,
             'tipo_pago' => 'QR',
             'items' => [
                 ['tipo' => 'tratamiento', 'id' => $tratamiento->id],

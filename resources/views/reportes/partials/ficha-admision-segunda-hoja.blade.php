@@ -1,4 +1,9 @@
 @php
+    $nombreEnMayusculas = static function (?string $nombre, string $valorVacio = ''): string {
+        $nombreNormalizado = trim((string) $nombre);
+
+        return $nombreNormalizado !== '' ? mb_strtoupper($nombreNormalizado) : $valorVacio;
+    };
     $remisionesHabilitadas = $ficha->remisiones->where('habilitado', true);
     $asignacionResponsable = $remisionesHabilitadas
         ->first(fn ($remision) => $remision->estudiante || $remision->docente);
@@ -28,12 +33,12 @@
             <p>Historia clínica - Clínica Odontológica - UPEA</p>
             <h1>CONTROL DE ESTERILIZACIÓN</h1>
         </div>
-        <span>Ficha N.º {{ str_pad((string) $ficha->id, 5, '0', STR_PAD_LEFT) }}</span>
+        <span>Ficha N.º {{ $ficha->numero_ficha }}</span>
     </header>
 
     <div class="admission-second-sheet__student">
         <strong>UNIV.:</strong>
-        <span>{{ $estudianteResponsable?->nombre_completo ?: '—' }}</span>
+        <span>{{ $nombreEnMayusculas($estudianteResponsable?->nombre_completo, '—') }}</span>
     </div>
 
     <table class="admission-second-sheet__sterilization">
@@ -64,12 +69,12 @@
                     <td>{{ $control?->cantidad_sobres ?? '' }}</td>
                     <td>{{ $formatearHora($control?->hora_entrega) }}</td>
                     <td>{{ $formatearHora($control?->hora_recojo) }}</td>
-                    <td>{{ $personalResponsable?->nombre_completo ?? '' }}</td>
+                    <td>{{ $nombreEnMayusculas($personalResponsable?->nombre_completo) }}</td>
                     <td>
                         @if($firmaDocente)
                             <img src="{{ $firmaDocente }}" alt="Firma docente">
                         @elseif($control)
-                            {{ $control->docente?->nombre_completo ?? $docenteResponsable?->nombre_completo ?? '' }}
+                            {{ $nombreEnMayusculas($control->docente?->nombre_completo ?? $docenteResponsable?->nombre_completo) }}
                         @endif
                     </td>
                 </tr>
@@ -100,7 +105,7 @@
                 </div>
                 <div class="admission-second-sheet__authorization">
                     <strong>Autorización</strong>
-                    <span>{{ $solicitud ? ($docenteAutoriza?->nombre_completo ?: ($solicitud->autorizado ? 'AUTORIZADO' : 'PENDIENTE')) : '' }}</span>
+                    <span>{{ $solicitud ? $nombreEnMayusculas($docenteAutoriza?->nombre_completo ?: ($solicitud->autorizado ? 'AUTORIZADO' : 'PENDIENTE')) : '' }}</span>
                 </div>
                 <div class="admission-second-sheet__items">
                     @forelse($detalles as $detalle)

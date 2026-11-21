@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Correlativo;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -15,11 +16,8 @@ class Caja extends Model
 
     public static function siguienteNumeroRecibo(): ?int
     {
-        $ultimoNumero = static::query()
-            ->orderByDesc('recibo')
-            ->lockForUpdate()
-            ->value('recibo');
-        $siguienteNumero = max(0, (int) $ultimoNumero) + 1;
+        $ultimoNumero = (int) static::withTrashed()->max('recibo');
+        $siguienteNumero = app(Correlativo::class)->siguiente('caja-recibo', $ultimoNumero);
 
         return $siguienteNumero <= 2_147_483_647 ? $siguienteNumero : null;
     }

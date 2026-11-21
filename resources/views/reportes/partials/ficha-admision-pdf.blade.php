@@ -1,6 +1,13 @@
 @php
     $pacienteFicha = $ficha->paciente ?? $paciente ?? null;
-    $apellidos = collect([$pacienteFicha?->apellido_paterno, $pacienteFicha?->apellido_materno])->filter()->implode(' ');
+    $nombreEnMayusculas = static function (?string $nombre, string $valorVacio = '—'): string {
+        $nombreNormalizado = trim((string) $nombre);
+
+        return $nombreNormalizado !== '' ? mb_strtoupper($nombreNormalizado) : $valorVacio;
+    };
+    $apellidos = $nombreEnMayusculas(
+        collect([$pacienteFicha?->apellido_paterno, $pacienteFicha?->apellido_materno])->filter()->implode(' '),
+    );
     $sexo = match (mb_strtolower((string) $pacienteFicha?->genero)) {
         'm', 'masculino' => 'Masculino',
         'f', 'femenino' => 'Femenino',
@@ -31,12 +38,12 @@
             'tituloLinea1' => 'Clínica de Admisión',
             'tituloLinea2' => 'Ficha Odontológica',
             'subtituloDocumento' => 'Evaluación inicial y derivación clínica',
-            'codigoDocumento' => 'N.º '.str_pad((string) $ficha->id, 5, '0', STR_PAD_LEFT),
+            'codigoDocumento' => 'N.º '.$ficha->numero_ficha,
             'tituloControl' => 'Operación responsable',
             'etiquetaPrimaria' => 'Univ.',
-            'valorPrimario' => $estudianteResponsable?->nombre_completo,
+            'valorPrimario' => $nombreEnMayusculas($estudianteResponsable?->nombre_completo),
             'etiquetaSecundaria' => 'Docente responsable',
-            'valorSecundario' => $docenteResponsable?->nombre_completo,
+            'valorSecundario' => $nombreEnMayusculas($docenteResponsable?->nombre_completo),
         ])
 
         <section class="admission-sheet__section" aria-labelledby="identificacion-ficha">
@@ -45,8 +52,8 @@
                 <span>Fecha: {{ $fechaFicha }}</span>
             </div>
             <div class="admission-sheet__fields admission-sheet__fields--name">
-                <div class="admission-sheet__field"><strong>Apellidos</strong><span>{{ $apellidos ?: '—' }}</span></div>
-                <div class="admission-sheet__field"><strong>Nombres</strong><span>{{ $pacienteFicha?->nombre ?: '—' }}</span></div>
+                <div class="admission-sheet__field"><strong>Apellidos</strong><span>{{ $apellidos }}</span></div>
+                <div class="admission-sheet__field"><strong>Nombres</strong><span>{{ $nombreEnMayusculas($pacienteFicha?->nombre) }}</span></div>
                 <div class="admission-sheet__field"><strong>C.I.</strong><span>{{ $pacienteFicha?->ci ?: '—' }}</span></div>
             </div>
             <div class="admission-sheet__fields admission-sheet__fields--demographic">
