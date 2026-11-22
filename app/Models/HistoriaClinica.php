@@ -86,6 +86,11 @@ class HistoriaClinica extends Model
         return $this->hasMany(SolicitudRadiologica::class, 'historia_clinica_id');
     }
 
+    public function solicitudesInsumos(): HasMany
+    {
+        return $this->hasMany(InsumoSolicitado::class, 'historia_clinica_id');
+    }
+
     public function archivos()
     {
         return $this->hasMany(Archivo::class, 'historia_clinica_id');

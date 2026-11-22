@@ -130,6 +130,9 @@
 @unless($esPortalEstudiante)
     @include('historias.partials.modal')
 @endunless
+@if($esDocente)
+    @include('historias.partials.modal-aprobar-plan-clinico')
+@endif
 @include('historias.partials.modal-seguimiento')
 
 @if(auth()->user()->hasAnyRole(['estudiante', 'interno']))

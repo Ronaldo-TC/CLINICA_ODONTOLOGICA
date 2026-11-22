@@ -41,6 +41,24 @@
 
         <td>
             <div class="student-table-main-actions">
+                @if (! $esPortalEstudiante
+                    && auth()->user()->hasRole('docente')
+                    && (int) $historia->docente_id === (int) auth()->id()
+                    && $historia->autorizado
+                    && ! $historiaCerrada
+                    && (($historia->tratamientos_plan_pendientes_count ?? 0) > 0
+                        || ($historia->solicitudes_radiologicas_pendientes_count ?? 0) > 0
+                        || ($historia->solicitudes_insumos_plan_pendientes_count ?? 0) > 0))
+                    @canany(['atenciones.autorizar', 'atenciones.gestionar'])
+                        <button type="button" class="btn btn-sm btn-primary" data-aprobar-plan-clinico
+                            data-aprobar-plan-url="{{ route('historias.aprobar-plan-clinico', $historia) }}"
+                            data-detalle-plan-url="{{ route('historias.plan-clinico-pendiente', $historia) }}"
+                            data-paciente="{{ $historia->paciente?->nombre_completo ?? 'este paciente' }}"
+                            data-ficha="{{ $historia->admision_id }}" aria-haspopup="dialog">
+                            <x-icono nombre="autorizar" /> Aprobar todo el plan clínico
+                        </button>
+                    @endcanany
+                @endif
                 <a class="btn btn-sm btn-primary" href="{{ $esPortalEstudiante ? route('estudiante.historia', $historia->id) : route('historias.show', $historia->id) }}">
                     <x-icono nombre="historia" /> Abrir historia
                 </a>

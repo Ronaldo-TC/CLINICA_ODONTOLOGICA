@@ -31,12 +31,18 @@
         <thead><tr><th>Paciente / ficha</th><th>Estudiante</th><th>Clínica</th><th>Estudio solicitado</th><th>Pago</th><th>Acción</th></tr></thead>
         <tbody>
         @foreach($solicitudesPagadas as $solicitud)
+            @php($fechaPago = $solicitud->recibos->first()?->created_at)
             <tr>
-                <td>{{ $solicitud->paciente?->nombre_completo }}<br><small>Ficha #{{ $solicitud->historiaClinica?->admision_id }}</small></td>
+                <td>{{ $solicitud->paciente?->nombre_completo }}<br><small>Ficha RX N.º {{ $solicitud->numero_estudio_diario ?? '—' }}</small></td>
                 <td>{{ $solicitud->historiaClinica?->estudiante?->nombre_completo }}</td>
                 <td>{{ $solicitud->clinica?->especialidad }}</td>
                 <td>{{ $solicitud->descripcion }}</td>
-                <td>Pagado · Bs {{ number_format($solicitud->resumenPago()['pagado'], 2) }}</td>
+                <td>
+                    Pagado · Bs {{ number_format($solicitud->resumenPago()['pagado'], 2) }}
+                    @if($fechaPago)
+                        <br><small>Fecha de pago: {{ $fechaPago->format('d/m/Y H:i') }}</small>
+                    @endif
+                </td>
                 <td>
                     @can('radiologias.gestionar')
                     <form action="{{ route('radiologia.solicitudes.realizar', $solicitud) }}" method="POST">

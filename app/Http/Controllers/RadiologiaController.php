@@ -104,7 +104,9 @@ class RadiologiaController extends Controller
                 ->where('estado', SolicitudRadiologica::AUTORIZADA)
                 ->whereDoesntHave('estudio')
                 ->whereRaw('COALESCE((SELECT SUM(cajas.cancelado) FROM cajas WHERE cajas.solicitud_radiologica_id = solicitudes_radiologicas.id AND cajas.habilitada = 1), 0) >= solicitudes_radiologicas.costo_autorizado')
-                ->with(['historiaClinica.estudiante', 'paciente', 'recibos' => fn ($query) => $query->where('habilitada', true)])
+                ->with(['historiaClinica.estudiante', 'paciente', 'recibos' => fn ($query) => $query
+                    ->where('habilitada', true)
+                    ->orderByDesc('created_at')])
                 ->orderBy('created_at')
                 ->limit(100)
                 ->get(),

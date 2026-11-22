@@ -16,6 +16,7 @@ use App\Models\Radiologia;
 use App\Models\Remision;
 use App\Models\SolicitudRadiologica;
 use App\Models\Tratamiento;
+use App\Models\TratamientoRealizado;
 use App\Models\Usuario;
 use App\Services\AccesoClinico;
 use App\Services\AprobacionPlanClinico;
@@ -62,8 +63,14 @@ class HistoriaController extends Controller
             'docente:id,nombre_completo',
         ])->withCount([
             'tratamientosRealizados',
+            'tratamientosRealizados as tratamientos_plan_pendientes_count' => fn (Builder $query) => $query
+                ->whereIn('estado', ['pendiente', 'propuesta'])
+                ->whereNull('autorizado_por'),
             'solicitudesRadiologicas as solicitudes_radiologicas_pendientes_count' => fn (Builder $query) => $query
                 ->whereIn('estado', [SolicitudRadiologica::PENDIENTE, SolicitudRadiologica::OBSERVADA]),
+            'solicitudesInsumos as solicitudes_insumos_plan_pendientes_count' => fn (Builder $query) => $query
+                ->where('tipo_solicitud', 'clinica')
+                ->where('estado', InsumoSolicitado::ESTADO_PENDIENTE),
         ])->orderByDesc('id');
     }
 
@@ -432,6 +439,57 @@ class HistoriaController extends Controller
             'success',
             "Plan aprobado: {$resultado['tratamientos']} tratamiento(s), {$resultado['radiologias']} estudio(s) y {$resultado['insumos']} solicitud(es) de insumos.",
         );
+    }
+
+    public function detallePlanClinico(Request $request, int $historia): JsonResponse
+    {
+        $usuario = $request->user();
+        $registro = AccesoClinico::historias(HistoriaClinica::query(), $usuario)->findOrFail($historia);
+
+        abort_unless(
+            $usuario->canAny(['atenciones.autorizar', 'atenciones.gestionar'])
+                && (AccesoClinico::esAdministrador($usuario) || AccesoClinico::supervisaHistoria($usuario, $registro)),
+            403,
+        );
+
+        $tratamientos = TratamientoRealizado::query()
+            ->where('historia_clinica_id', $registro->id)
+            ->whereIn('estado', ['pendiente', 'propuesta'])
+            ->whereNull('autorizado_por')
+            ->with('tratamiento:id,nombre,costo')
+            ->orderBy('id')
+            ->get()
+            ->map(fn (TratamientoRealizado $tratamiento): array => [
+                'nombre' => $tratamiento->tratamiento?->nombre ?? 'Tratamiento sin nombre',
+                'pieza' => $tratamiento->pieza_dental,
+                'costo' => $tratamiento->tratamiento?->costo === null ? null : (float) $tratamiento->tratamiento->costo,
+            ]);
+
+        $radiologias = SolicitudRadiologica::query()
+            ->where('historia_clinica_id', $registro->id)
+            ->whereIn('estado', [SolicitudRadiologica::PENDIENTE, SolicitudRadiologica::OBSERVADA])
+            ->orderBy('id')
+            ->get()
+            ->map(fn (SolicitudRadiologica $radiologia): array => [
+                'descripcion' => $radiologia->descripcion,
+            ]);
+
+        $insumos = InsumoSolicitado::query()
+            ->where('historia_clinica_id', $registro->id)
+            ->where('tipo_solicitud', 'clinica')
+            ->where('estado', InsumoSolicitado::ESTADO_PENDIENTE)
+            ->with(['tratamientoRealizado.tratamiento:id,nombre', 'detalles.insumo:id,nombre'])
+            ->orderBy('id')
+            ->get()
+            ->map(fn (InsumoSolicitado $insumo): array => [
+                'tratamiento' => $insumo->tratamientoRealizado?->tratamiento?->nombre ?? 'Tratamiento sin asignar',
+                'detalles' => $insumo->detalles->map(fn ($detalle): array => [
+                    'nombre' => $detalle->insumo?->nombre ?? 'Insumo sin nombre',
+                    'cantidad' => (float) $detalle->cantidad_solicitada,
+                ])->values(),
+            ]);
+
+        return response()->json(compact('tratamientos', 'radiologias', 'insumos'));
     }
 
     /* ============================================================

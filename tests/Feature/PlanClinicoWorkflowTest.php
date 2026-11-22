@@ -153,4 +153,60 @@ class PlanClinicoWorkflowTest extends TestCase
         $this->actingAs($otherTeacher)->post(route('historias.aprobar-plan-clinico', $case['history']))
             ->assertNotFound();
     }
+
+    public function test_responsible_teacher_sees_the_plan_approval_modal_in_the_history_listing(): void
+    {
+        $case = $this->clinicalCase();
+        $case['teacher']->givePermissionTo(['historias.ver', 'atenciones.autorizar']);
+        TratamientoRealizado::query()->create([
+            'historia_clinica_id' => $case['history']->id,
+            'tratamiento_id' => $case['treatment']->id,
+            'clinica_id' => $case['clinic']->id,
+            'estado' => 'pendiente',
+        ]);
+
+        $this->actingAs($case['teacher'])->get(route('historias.index'))
+            ->assertOk()
+            ->assertSee('Aprobar todo el plan clínico')
+            ->assertSee('modalAprobarPlanClinico', false);
+    }
+
+    public function test_responsible_teacher_does_not_see_the_plan_approval_button_without_pending_requests(): void
+    {
+        $case = $this->clinicalCase();
+        $case['teacher']->givePermissionTo(['historias.ver', 'atenciones.autorizar']);
+
+        $this->actingAs($case['teacher'])->get(route('historias.index'))
+            ->assertOk()
+            ->assertDontSee('Aprobar todo el plan clínico');
+    }
+
+    public function test_responsible_teacher_can_view_pending_plan_details(): void
+    {
+        $case = $this->clinicalCase();
+        $case['teacher']->givePermissionTo(['historias.ver', 'atenciones.autorizar']);
+
+        $tratamiento = TratamientoRealizado::query()->create([
+            'historia_clinica_id' => $case['history']->id,
+            'tratamiento_id' => $case['treatment']->id,
+            'clinica_id' => $case['clinic']->id,
+            'pieza_dental' => '16',
+            'estado' => 'pendiente',
+        ]);
+        $radiologia = SolicitudRadiologica::query()->create([
+            'historia_clinica_id' => $case['history']->id,
+            'paciente_id' => $case['history']->paciente_id,
+            'clinica_id' => $case['clinic']->id,
+            'solicitante_id' => $case['student']->id,
+            'docente_id' => $case['teacher']->id,
+            'estado' => SolicitudRadiologica::PENDIENTE,
+            'descripcion' => 'Radiografía periapical pieza 16',
+        ]);
+
+        $this->actingAs($case['teacher'])->getJson(route('historias.plan-clinico-pendiente', $case['history']))
+            ->assertOk()
+            ->assertJsonPath('tratamientos.0.nombre', $case['treatment']->nombre)
+            ->assertJsonPath('tratamientos.0.pieza', $tratamiento->pieza_dental)
+            ->assertJsonPath('radiologias.0.descripcion', $radiologia->descripcion);
+    }
 }

@@ -214,6 +214,7 @@ Route::middleware(['auth.session'])->group(function () {
 
             Route::get('/{historia}/datos', 'datos')->name('datos');
             Route::get('/{historia}/seguimiento/{seccion}', 'seguimiento')->name('seguimiento');
+            Route::get('/{historia}/plan-clinico-pendiente', 'detallePlanClinico')->name('plan-clinico-pendiente');
 
             /* ---- Archivos adjuntos ---- */
             Route::get('/{id}/archivos', 'archivos')->name('archivos');
