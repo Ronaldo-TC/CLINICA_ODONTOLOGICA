@@ -16,6 +16,8 @@ class SesionAtencion extends Model
         'tratamiento_realizado_id',
         'fecha',
         'descripcion',
+        'diagnostico',
+        'accion_clinica',
         'estudiante_id',
         'docente_id',
         'observacion_docente',

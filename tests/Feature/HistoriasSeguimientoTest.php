@@ -154,6 +154,9 @@ class HistoriasSeguimientoTest extends TestCase
         $treatments = $this->getJson(route('historias.seguimiento', ['historia' => $case['history']->id, 'seccion' => 'tratamientos']))->json('html');
         $this->assertStringContainsString(route('tratamientos-realizados.finalizar', $case['realized']->id), $treatments);
         $this->assertStringContainsString('data-solicitar-designado', $treatments);
+        $this->assertStringContainsString('+ Solicitar un estudio radiológico', $treatments);
+        $this->assertStringContainsString('+ Nueva solicitud de insumos', $treatments);
+        $this->assertStringContainsString('+ Adjuntar un nuevo archivo', $treatments);
 
         $files = $this->getJson(route('historias.seguimiento', ['historia' => $case['history']->id, 'seccion' => 'archivos']))->json('html');
         $this->assertStringContainsString(route('historias.archivos.subir', $case['history']->id), $files);

@@ -5,6 +5,8 @@
     <div class="seguimiento-summary__item"><span class="seguimiento-summary__label">Paciente</span><span class="seguimiento-summary__value">{{ $registro->paciente?->nombre_completo }}</span></div>
 </div>
 
+@include('historias.partials.seguimiento.atajos', ['seccionActual' => 'recibos'])
+
 <div class="table-wrap seguimiento-table-wrap">
     <table class="seguimiento-table">
         <thead>

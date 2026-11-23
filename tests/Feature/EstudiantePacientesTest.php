@@ -216,9 +216,18 @@ class EstudiantePacientesTest extends TestCase
         $cash = $this->payment($case, ['tratamiento_realizado_id' => $id, 'recibo' => 987654, 'cancelado' => 100]);
         $cash->detalles()->create(['tratamiento_realizado_id' => $id, 'concepto' => 'Pago', 'cantidad' => 1, 'precio_unitario' => 100, 'monto' => 100, 'fecha' => today()]);
 
-        $this->postJson(route('sesiones-atencion.store', $id), ['fecha' => today()->toDateString(), 'descripcion' => 'Avance AJAX'])
+        $this->postJson(route('sesiones-atencion.store', $id), [
+            'fecha' => today()->toDateString(),
+            'diagnostico' => 'Diagnóstico AJAX',
+            'accion_clinica' => 'Acción clínica AJAX',
+        ])
             ->assertCreated()->assertJsonPath('success', true);
-        $this->assertDatabaseHas('sesiones_atencion', ['tratamiento_realizado_id' => $id, 'descripcion' => 'Avance AJAX', 'autorizado' => false]);
+        $this->assertDatabaseHas('sesiones_atencion', [
+            'tratamiento_realizado_id' => $id,
+            'diagnostico' => 'Diagnóstico AJAX',
+            'accion_clinica' => 'Acción clínica AJAX',
+            'autorizado' => false,
+        ]);
     }
 
     public function test_detail_shows_only_supplies_and_payments_from_the_current_history(): void

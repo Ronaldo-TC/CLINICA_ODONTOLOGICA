@@ -9,6 +9,8 @@
     <div class="alert alert-warning">La historia est&aacute; cerrada. Los archivos permanecen disponibles para consulta.</div>
 @endif
 
+@include('historias.partials.seguimiento.atajos', ['seccionActual' => 'archivos'])
+
 @if($puedeEditarArchivos)
     <details class="seguimiento-compose">
         <summary>+ Adjuntar un nuevo archivo</summary>

@@ -1,7 +1,3 @@
-@php
-    $puedeCrearTratamiento = $esEstudiante && $registro->autorizado && ! $cerrada;
-@endphp
-
 <div class="seguimiento-summary">
     <div class="seguimiento-summary__item"><span class="seguimiento-summary__label">Ficha</span><span class="seguimiento-summary__value">#{{ $registro->admision_id }}</span></div>
     <div class="seguimiento-summary__item"><span class="seguimiento-summary__label">Cl&iacute;nica</span><span class="seguimiento-summary__value">{{ $registro->clinica?->especialidad }}</span></div>
@@ -12,6 +8,8 @@
 @if($cerrada)
     <div class="alert alert-warning">La historia est&aacute; cerrada. Los tratamientos permanecen disponibles &uacute;nicamente para consulta.</div>
 @endif
+
+@include('historias.partials.seguimiento.atajos', ['seccionActual' => 'tratamientos'])
 
 @if($puedeCrearTratamiento)
     @canany(['atenciones.crear', 'atenciones.gestionar'])

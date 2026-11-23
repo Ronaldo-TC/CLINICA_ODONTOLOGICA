@@ -17,6 +17,8 @@
     @endcanany
 @endif
 
+@include('historias.partials.seguimiento.atajos', ['seccionActual' => 'controles'])
+
 <div class="table-wrap seguimiento-table-wrap">
     <table class="seguimiento-table">
         <thead>

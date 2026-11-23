@@ -103,6 +103,9 @@
             body.innerHTML = data.html || '<div class="empty-state"><p>Sin informaci\u00f3n disponible.</p></div>';
             fullLink.href = data.url || current.fallbackUrl || '#';
             fullLink.hidden = !data.url && !current.fallbackUrl;
+            if (current.openComposer) {
+                body.querySelector('details.seguimiento-compose')?.setAttribute('open', '');
+            }
         } catch (error) {
             if (error.name === 'AbortError') return;
             body.innerHTML = '<div class="empty-state"><p></p></div>';
@@ -123,7 +126,12 @@
         if (!historyId || !section) return;
 
         opener = trigger;
-        current = {historyId, section, fallbackUrl: trigger.dataset.seguimientoUrl || trigger.href || ''};
+        current = {
+            historyId,
+            section,
+            fallbackUrl: trigger.dataset.seguimientoUrl || trigger.href || '',
+            openComposer: trigger.dataset.seguimientoAbrirFormulario === 'true',
+        };
         title.textContent = trigger.dataset.seguimientoTitulo || 'Seguimiento de la historia cl\u00ednica';
         showModal();
         loadCurrent();

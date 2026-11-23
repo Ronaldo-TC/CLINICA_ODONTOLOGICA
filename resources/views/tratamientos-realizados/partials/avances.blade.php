@@ -78,7 +78,7 @@
                 <div class="attention-progress__composer-copy">
                     <span class="attention-progress__eyebrow">Nueva atenci&oacute;n</span>
                     <h4>Registrar avance realizado</h4>
-                    <p>Describe el procedimiento efectuado. Quedar&aacute; pendiente de revisi&oacute;n docente.</p>
+                    <p>Registra el diagn&oacute;stico y la acci&oacute;n cl&iacute;nica realizada. Quedar&aacute; pendiente de revisi&oacute;n docente.</p>
                 </div>
                 <form action="{{ route('sesiones-atencion.store', $registro->id) }}" method="POST" class="form-grid" data-form-atencion data-estudiante-form data-seguimiento-form>
                     @csrf
@@ -86,9 +86,13 @@
                         <label for="avance-fecha-{{ $registro->id }}">Fecha de atenci&oacute;n</label>
                         <input id="avance-fecha-{{ $registro->id }}" name="fecha" type="date" value="{{ today()->toDateString() }}" max="{{ today()->toDateString() }}" class="form-control" required>
                     </div>
-                    <div class="form-group form-group--full">
-                        <label for="avance-descripcion-{{ $registro->id }}">Procedimiento y avance realizado</label>
-                        <textarea id="avance-descripcion-{{ $registro->id }}" name="descripcion" class="form-control" rows="3" required maxlength="5000" placeholder="Detalle el procedimiento, hallazgos y resultado de la atenci&oacute;n."></textarea>
+                    <div class="form-group">
+                        <label for="avance-diagnostico-{{ $registro->id }}">Diagn&oacute;stico</label>
+                        <textarea id="avance-diagnostico-{{ $registro->id }}" name="diagnostico" class="form-control" rows="3" required maxlength="5000" placeholder="Registre el diagn&oacute;stico cl&iacute;nico de la atenci&oacute;n."></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="avance-accion-clinica-{{ $registro->id }}">Acci&oacute;n cl&iacute;nica</label>
+                        <textarea id="avance-accion-clinica-{{ $registro->id }}" name="accion_clinica" class="form-control" rows="3" required maxlength="5000" placeholder="Describa el procedimiento o acci&oacute;n realizada."></textarea>
                     </div>
                     <div><button type="submit" class="btn btn-primary"><x-icono nombre="avance" /> Registrar avance</button></div>
                     <p data-form-error role="alert"></p>
@@ -112,7 +116,16 @@
                         </span>
                     </header>
 
-                    <p class="attention-progress__description">{{ $sesion->descripcion }}</p>
+                    <dl class="attention-progress__clinical-data">
+                        <div>
+                            <dt>Diagn&oacute;stico</dt>
+                            <dd>{{ $sesion->diagnostico ?: 'No registrado' }}</dd>
+                        </div>
+                        <div>
+                            <dt>Acci&oacute;n cl&iacute;nica</dt>
+                            <dd>{{ $sesion->accion_clinica ?: $sesion->descripcion }}</dd>
+                        </div>
+                    </dl>
 
                     @unless($esEstudiante)
                         <p class="attention-progress__meta">

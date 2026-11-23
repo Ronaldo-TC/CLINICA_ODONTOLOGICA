@@ -171,7 +171,20 @@ class HistoriaController extends Controller
         $this->autorizarSeccionSeguimiento($usuario, $seccion, $registro);
 
         $cerrada = in_array($registro->estado, self::ESTADOS_CERRADOS, true) || $registro->fecha_fin !== null;
-        $datos = ['registro' => $registro, 'cerrada' => $cerrada];
+        $esEstudiante = AccesoClinico::esEstudiante($usuario);
+        $datos = [
+            'registro' => $registro,
+            'cerrada' => $cerrada,
+            'esEstudiante' => $esEstudiante,
+            'puedeCrearTratamiento' => $esEstudiante && $registro->autorizado && ! $cerrada
+                && $usuario->canAny(['atenciones.crear', 'atenciones.gestionar']),
+            'puedeSolicitarInsumos' => $esEstudiante && ! $cerrada
+                && $usuario->canAny(['solicitudes-insumos.crear', 'solicitudes-insumos.gestionar', 'insumos.gestionar']),
+            'puedeEditarArchivos' => $usuario->canAny(['historias.editar', 'historias.gestionar']) && ! $cerrada,
+            'puedeSolicitarRadiologia' => $registro->autorizado && ! $cerrada
+                && (($esEstudiante && (int) $registro->estudiante_id === (int) $usuario->id)
+                    || ($usuario->hasRole('docente') && (int) $registro->docente_id === (int) $usuario->id)),
+        ];
         if ($seccion === 'tratamientos') {
             $registro->load([
                 'tratamientosRealizados' => fn (HasMany $query) => $query
@@ -187,7 +200,6 @@ class HistoriaController extends Controller
                 'tratamientosRealizados.sesionesAtencion.autorizador',
             ]);
             $datos['catalogo'] = Tratamiento::query()->where('clinica_id', $registro->clinica_id)->orderBy('nombre')->get();
-            $datos['esEstudiante'] = AccesoClinico::esEstudiante($usuario);
             $datos['puedeAutorizarTratamientos'] = $registro->autorizado && ! $cerrada
                 && $usuario->canAny(['atenciones.autorizar', 'atenciones.gestionar'])
                 && (AccesoClinico::esAdministrador($usuario)
@@ -210,14 +222,9 @@ class HistoriaController extends Controller
                 ])
                 ->orderByDesc('id')
                 ->get();
-            $datos['esEstudiante'] = AccesoClinico::esEstudiante($usuario);
-            $datos['puedeSolicitarRadiologia'] = $registro->autorizado && ! $cerrada
-                && (($datos['esEstudiante'] && (int) $registro->estudiante_id === (int) $usuario->id)
-                    || ($usuario->hasRole('docente') && (int) $registro->docente_id === (int) $usuario->id));
             $datos['puedeRevisarRadiologia'] = ! $cerrada && AccesoClinico::supervisaHistoria($usuario, $registro);
         } elseif ($seccion === 'archivos') {
             $registro->load(['archivos' => fn (HasMany $query) => $query->orderByDesc('id')]);
-            $datos['puedeEditarArchivos'] = $usuario->canAny(['historias.editar', 'historias.gestionar']) && ! $cerrada;
         } else {
             $tratamientoIds = $registro->tratamientosRealizados()->pluck('id');
             if ($seccion === 'recibos') {

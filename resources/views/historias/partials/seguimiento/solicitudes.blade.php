@@ -9,6 +9,8 @@
     <div class="seguimiento-summary__item"><span class="seguimiento-summary__label">Flujo</span><span class="seguimiento-summary__value">Docente &rarr; Insumos</span></div>
 </div>
 
+@include('historias.partials.seguimiento.atajos', ['seccionActual' => 'solicitudes'])
+
 @if($esEstudiante && ! $cerrada)
     @canany(['solicitudes-insumos.crear', 'solicitudes-insumos.gestionar', 'insumos.gestionar'])
         <div class="seguimiento-compose">

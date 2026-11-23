@@ -520,7 +520,11 @@ class TratamientoController extends Controller
     public function registrarSesion(Request $request, int $tratamiento): RedirectResponse|JsonResponse
     {
         $registro = $this->flujo->tratamientosVisibles($request->user())->findOrFail($tratamiento);
-        $sesion = $this->flujo->registrarSesion($registro, $request->user(), $request->validate(['fecha' => ['required', 'date', 'before_or_equal:today'], 'descripcion' => ['required', 'string', 'max:5000']]));
+        $sesion = $this->flujo->registrarSesion($registro, $request->user(), $request->validate([
+            'fecha' => ['required', 'date', 'before_or_equal:today'],
+            'diagnostico' => ['required', 'string', 'max:5000'],
+            'accion_clinica' => ['required', 'string', 'max:5000'],
+        ]));
 
         return $request->expectsJson()
             ? response()->json(['success' => true, 'id' => $sesion->id, 'message' => 'Avance registrado para revisión docente.'], 201)

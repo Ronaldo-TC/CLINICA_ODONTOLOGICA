@@ -44,6 +44,8 @@
     <div class="alert alert-warning">La historia debe estar autorizada antes de solicitar un estudio radiol&oacute;gico.</div>
 @endif
 
+@include('historias.partials.seguimiento.atajos', ['seccionActual' => 'radiologia'])
+
 @if($puedeSolicitarRadiologia)
     <details class="seguimiento-compose" @if($esEstudiante && $solicitudesRadiologicas->isEmpty()) open @endif>
         <summary>{{ $esEstudiante ? '+ Solicitar un estudio radiológico' : '+ Registrar y autorizar un estudio' }}</summary>

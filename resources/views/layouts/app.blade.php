@@ -9850,6 +9850,60 @@
         margin: 0;
     }
 
+    #modalSeguimientoHistoria .seguimiento-quick-actions {
+        border-color: color-mix(in srgb, var(--cyan) 42%, var(--line));
+        background: linear-gradient(135deg, color-mix(in srgb, var(--cyan) 9%, var(--surface)), var(--surface));
+        box-shadow: 0 4px 14px rgba(7, 143, 160, .08);
+    }
+
+    #modalSeguimientoHistoria .seguimiento-quick-actions__label {
+        display: block;
+        margin-bottom: 10px;
+        color: var(--teal-dark);
+        font: 800 10px -apple-system, sans-serif;
+        letter-spacing: .1em;
+        text-transform: uppercase;
+    }
+
+    #modalSeguimientoHistoria .seguimiento-quick-actions .seguimiento-actions {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+        align-items: stretch;
+        gap: 9px;
+    }
+
+    #modalSeguimientoHistoria .seguimiento-quick-actions .btn {
+        display: inline-flex;
+        min-height: 42px;
+        align-items: center;
+        justify-content: center;
+        padding: 10px 14px;
+        border: 1px solid color-mix(in srgb, var(--cyan) 46%, var(--line));
+        border-radius: 10px;
+        background: var(--surface);
+        box-shadow: 0 2px 5px rgba(24, 46, 43, .08);
+        color: var(--teal-dark);
+        font-size: 12px;
+        font-weight: 750;
+        line-height: 1.25;
+        text-align: center;
+        transition: transform var(--transition-fast), box-shadow var(--transition-fast), border-color var(--transition-fast), background var(--transition-fast), color var(--transition-fast);
+    }
+
+    #modalSeguimientoHistoria .seguimiento-quick-actions .btn:hover {
+        border-color: var(--teal);
+        background: color-mix(in srgb, var(--cyan) 12%, var(--surface));
+        box-shadow: 0 6px 14px rgba(7, 143, 160, .16);
+        color: var(--teal-dark);
+        transform: translateY(-1px);
+    }
+
+    #modalSeguimientoHistoria .seguimiento-quick-actions .btn:focus-visible,
+    #modalSeguimientoHistoria details.seguimiento-compose > summary:focus-visible {
+        outline: 0;
+        box-shadow: var(--focus-ring);
+    }
+
     #modalSeguimientoHistoria .seguimiento-detail-row > td {
         padding: 0;
         background: color-mix(in srgb, var(--surface-soft) 65%, var(--surface));
@@ -9866,6 +9920,35 @@
         font-size: 12px;
         font-weight: 700;
         list-style-position: inside;
+    }
+
+    #modalSeguimientoHistoria details.seguimiento-compose > summary {
+        display: flex;
+        min-height: 42px;
+        align-items: center;
+        padding: 10px 13px;
+        border: 1px solid color-mix(in srgb, var(--cyan) 38%, var(--line));
+        border-radius: 10px;
+        background: color-mix(in srgb, var(--cyan) 7%, var(--surface));
+        box-shadow: 0 2px 5px rgba(24, 46, 43, .06);
+        list-style: none;
+        transition: background var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
+    }
+
+    #modalSeguimientoHistoria details.seguimiento-compose > summary::-webkit-details-marker {
+        display: none;
+    }
+
+    #modalSeguimientoHistoria details.seguimiento-compose > summary:hover {
+        border-color: var(--teal);
+        background: color-mix(in srgb, var(--cyan) 13%, var(--surface));
+        box-shadow: 0 5px 12px rgba(7, 143, 160, .12);
+    }
+
+    #modalSeguimientoHistoria details.seguimiento-compose[open] > summary {
+        border-bottom-color: var(--line);
+        border-bottom-right-radius: 0;
+        border-bottom-left-radius: 0;
     }
 
     #modalSeguimientoHistoria .seguimiento-details > summary {
@@ -11465,7 +11548,10 @@
     .attention-progress__entry-body > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
     .attention-progress__entry-body > header > div { display: flex; align-items: baseline; gap: 8px; }
     .attention-progress__entry-body time, .attention-progress__meta { color: var(--muted); font-size: .72rem; }
-    .attention-progress__description { margin: 12px 0; color: var(--ink); line-height: 1.55; overflow-wrap: anywhere; white-space: pre-wrap; }
+    .attention-progress__clinical-data { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin: 12px 0; }
+    .attention-progress__clinical-data div { min-width: 0; padding: 9px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); }
+    .attention-progress__clinical-data dt { color: var(--muted); font-size: .65rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+    .attention-progress__clinical-data dd { margin: 4px 0 0; color: var(--ink); font-size: .8rem; line-height: 1.45; overflow-wrap: anywhere; white-space: pre-wrap; }
     .attention-progress__meta { margin: 8px 0 0; }
     .attention-progress__observation { margin-top: 11px; padding: 10px 12px; border-left: 3px solid var(--info); border-radius: 0 9px 9px 0; background: var(--info-bg); }
     .attention-progress__observation strong { color: var(--ink); font-size: .75rem; }
@@ -11484,6 +11570,7 @@
     }
     @media (max-width: 640px) {
         .attention-hero, .attention-progress__header { align-items: flex-start; flex-direction: column; }
+        .attention-progress__clinical-data { grid-template-columns: 1fr; }
         .attention-hero { padding: 18px; }
         .attention-hero__main { align-items: flex-start; }
         .attention-hero__aside { width: 100%; text-align: left; }

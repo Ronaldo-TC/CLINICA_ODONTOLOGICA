@@ -170,7 +170,9 @@ class FlujoTratamiento
             $this->exigirAtencion($tratamiento);
             $sesion = $tratamiento->sesionesAtencion()->create([
                 'fecha' => $datos['fecha'],
-                'descripcion' => $datos['descripcion'],
+                'descripcion' => $datos['accion_clinica'],
+                'diagnostico' => $datos['diagnostico'],
+                'accion_clinica' => $datos['accion_clinica'],
                 'estudiante_id' => $historia->estudiante_id,
                 'docente_id' => $historia->docente_id,
                 'autorizado' => false,
@@ -192,7 +194,12 @@ class FlujoTratamiento
             $this->exigirEstudiante($tratamiento->historiaClinica, $usuario);
             $this->exigirAtencion($tratamiento);
             $this->exigir(! $sesion->autorizado && $sesion->autorizado_por === null, 'autorizado', 'Un avance autorizado forma parte del historial y no puede modificarse.');
-            $sesion->update(['fecha' => $datos['fecha'], 'descripcion' => $datos['descripcion']]);
+            $sesion->update([
+                'fecha' => $datos['fecha'],
+                'descripcion' => $datos['accion_clinica'],
+                'diagnostico' => $datos['diagnostico'],
+                'accion_clinica' => $datos['accion_clinica'],
+            ]);
 
             return $sesion;
         });
