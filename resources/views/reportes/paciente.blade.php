@@ -2300,6 +2300,7 @@
         background: #fff;
         color: #111;
         font-family: Arial, Helvetica, sans-serif;
+        font-size: 11px;
     }
 
     .admission-second-sheet__header {
@@ -2324,7 +2325,8 @@
 
     .admission-second-sheet__header p {
         margin: 0 0 4mm;
-        font-size: 8px;
+        font-size: 11px;
+        font-weight: 700;
         text-transform: uppercase;
     }
 
@@ -2338,7 +2340,7 @@
     .admission-second-sheet__header>span {
         align-self: start;
         padding-top: 2mm;
-        font-size: 8px;
+        font-size: 11px;
         font-weight: 700;
         text-align: right;
     }
@@ -2348,7 +2350,7 @@
         height: 8mm;
         align-items: center;
         margin-bottom: 2mm;
-        font-size: 10px;
+        font-size: 11px;
     }
 
     .admission-second-sheet__student strong {
@@ -2373,11 +2375,11 @@
 
     .admission-second-sheet__sterilization th,
     .admission-second-sheet__sterilization td {
-        padding: 1mm;
+        padding: 1.2mm;
         border: 1px solid #222;
         background: #fff !important;
-        font-size: 7px;
-        line-height: 1.12;
+        font-size: 11px;
+        line-height: 1.15;
         text-align: center;
         vertical-align: middle;
         white-space: normal;
@@ -2419,20 +2421,21 @@
 
     .admission-second-sheet__supplies {
         display: grid;
-        grid-template-columns: repeat(5, minmax(0, 1fr));
+        grid-template-columns: repeat(4, minmax(0, 1fr));
         border-top: 1px solid #222;
         border-left: 1px solid #222;
     }
 
     .admission-second-sheet__supply {
         display: flex;
-        height: 68mm;
+        height: 49mm;
         flex-direction: column;
         overflow: hidden;
-        padding: 2mm 1.5mm 1.5mm;
+        padding: 1mm;
         border-right: 1px solid #222;
         border-bottom: 1px solid #222;
-        font-size: 6.5px;
+        font-size: 9px;
+        line-height: 1.05;
     }
 
     .admission-second-sheet__field {
@@ -2444,7 +2447,7 @@
 
     .admission-second-sheet__field strong {
         flex: 0 0 auto;
-        font-weight: 400;
+        font-weight: 700;
     }
 
     .admission-second-sheet__field span {
@@ -2456,7 +2459,7 @@
     }
 
     .admission-second-sheet__field--treatment {
-        min-height: 7mm;
+        min-height: 6.5mm;
         align-items: flex-start;
     }
 
@@ -2466,9 +2469,15 @@
     }
 
     .admission-second-sheet__authorization {
-        min-height: 11mm;
-        margin: 1mm 0;
+        min-height: 7mm;
+        margin: 0.5mm 0;
+        border-top: 1px solid #ddd;
+        border-bottom: 1px solid #ddd;
         text-align: center;
+    }
+
+    .admission-second-sheet__authorization strong {
+        padding-top: 0.5mm;
     }
 
     .admission-second-sheet__authorization strong,
@@ -2477,9 +2486,11 @@
     }
 
     .admission-second-sheet__authorization span {
-        max-height: 6mm;
+        max-height: 4mm;
         overflow: hidden;
-        font-size: 6px;
+        font-size: 8px;
+        line-height: 1.05;
+        overflow-wrap: anywhere;
     }
 
     .admission-second-sheet__items {
@@ -2492,7 +2503,7 @@
 
     .admission-second-sheet__items>div {
         display: flex;
-        height: 3.5mm;
+        height: 2.8mm;
         justify-content: space-between;
         gap: 1mm;
         overflow: hidden;
@@ -2506,9 +2517,9 @@
     }
 
     .admission-second-sheet__delivered {
-        min-height: 5mm;
-        padding-top: 1.5mm;
-        font-size: 7px;
+        min-height: 4mm;
+        padding-top: 0.5mm;
+        font-size: 9px;
         font-weight: 700;
         text-align: center;
     }
