@@ -13,7 +13,6 @@
             <x-icono nombre="ficha" />
         </span>
         <div>
-            <span class="admisiones-eyebrow">Atención inicial</span>
             <h2 id="admisiones-summary-title">Admisiones de pacientes</h2>
             <p id="crud-total-label">{{ $registros->total() }} admisiones registradas</p>
         </div>
@@ -77,7 +76,6 @@
 <section class="card admisiones-table-card">
     <div class="card-header admisiones-card-header">
         <div>
-            <span class="admisiones-eyebrow">Directorio clínico</span>
             <h2>Registros de admisión</h2>
         </div>
         <div class="card-header-actions">

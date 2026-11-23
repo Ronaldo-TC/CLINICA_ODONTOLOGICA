@@ -3,6 +3,11 @@
     <td><code>{{ $est->id }}</code></td>
 
     <td>
+        <strong>{{ $est->historiaClinica?->paciente?->nombre_completo ?? 'Sin paciente' }}</strong><br>
+        <small>Historia #{{ $est->historia_clinica_id ?? '—' }}</small>
+    </td>
+
+    <td>
         <span class="badge badge-info">
             {{ $est->clinica?->especialidad ?? '—' }}
         </span>
@@ -55,12 +60,14 @@
                 @endcan
             </a>
             @if(!$est->fecha_entrega && !$est->fecha_preparacion && !$est->fecha_recojo)
-            @canany(['esterilizaciones.editar', 'esterilizaciones.gestionar'])
-            <button type="button" class="btn btn-sm btn-secondary"
-                data-action="editar" data-id="{{ $est->id }}">
-                <x-icono nombre="editar" /> Editar
-            </button>
-            @endcanany
+            @if($est->historia_clinica_id)
+                @canany(['esterilizaciones.editar', 'esterilizaciones.gestionar'])
+                <button type="button" class="btn btn-sm btn-secondary"
+                    data-action="editar" data-id="{{ $est->id }}">
+                    <x-icono nombre="editar" /> Editar
+                </button>
+                @endcanany
+            @endif
 
             @canany(['esterilizaciones.eliminar', 'esterilizaciones.gestionar'])
             <button type="button" class="btn btn-sm btn-danger"
@@ -76,7 +83,7 @@
 </tr>
 @empty
 <tr>
-    <td colspan="7">
+    <td colspan="8">
         <div class="empty-state">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
                 stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">

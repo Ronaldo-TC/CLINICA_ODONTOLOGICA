@@ -2,7 +2,6 @@
     <div class="modal modal-lg seguimiento-modal" role="dialog" aria-modal="true" aria-labelledby="modalSeguimientoTitulo" tabindex="-1">
         <div class="modal-header seguimiento-modal__header">
             <div>
-                <span class="seguimiento-modal__eyebrow">Historia cl&iacute;nica</span>
                 <h3 id="modalSeguimientoTitulo">Seguimiento de la historia cl&iacute;nica</h3>
             </div>
             <button type="button" class="modal-close" data-seguimiento-close aria-label="Cerrar">

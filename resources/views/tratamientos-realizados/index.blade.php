@@ -6,7 +6,6 @@
     <div class="attention-hero__main">
         <span class="attention-hero__icon" aria-hidden="true"><x-icono nombre="avance" /></span>
         <div>
-            <span class="attention-hero__eyebrow">{{ $esEstudiante ? 'Seguimiento de mis pacientes' : 'Supervisión clínica' }}</span>
             <h1>{{ $esEstudiante ? 'Mis atenciones y avances' : 'Atención y avances' }}</h1>
             <p>
                 {{ $esEstudiante
@@ -38,7 +37,6 @@
 <section class="revision-catedra" aria-labelledby="revision-catedra-titulo">
     <div class="revision-catedra-intro">
         <div>
-            <span class="revision-eyebrow">Supervisión clínica</span>
             <h2 id="revision-catedra-titulo">{{ $esDocente ? 'Bandeja de revisión docente' : 'Bandeja de revisión clínica' }}</h2>
             <p>Priorice propuestas, avances y cierres pendientes de los estudiantes bajo su supervisión.</p>
         </div>

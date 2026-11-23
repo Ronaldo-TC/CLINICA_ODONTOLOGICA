@@ -17,7 +17,6 @@
             @csrf
             <div class="radiologia-upload-card__heading">
                 <div>
-                    <span class="radiologia-upload-card__eyebrow">Carga del estudio</span>
                     <h3>Radiograf&iacute;as y series DICOM</h3>
                 </div>
                 <span class="radiologia-upload-card__badge">Hasta 200 archivos</span>

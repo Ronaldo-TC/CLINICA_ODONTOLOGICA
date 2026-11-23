@@ -262,6 +262,7 @@ class JefeCatedraSupervisionTest extends TestCase
     {
         return Esterilizacion::create([
             'estudiante_id' => $case['student']->id, 'docente_id' => $case['teacher']->id,
+            'historia_clinica_id' => $case['history']->id,
             'clinica_id' => $case['clinic']->id, 'periodo_id' => $case['history']->periodo_id,
             'usuario_id' => $case['student']->id, 'cantidad_sobres' => 1, 'cantidad_paquetes' => 0, 'habilitada' => true,
         ]);

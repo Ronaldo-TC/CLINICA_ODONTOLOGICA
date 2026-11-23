@@ -137,14 +137,9 @@ class HistoriaController extends Controller
                 ->orderByDesc('id')->get()
             : collect();
         $esterilizaciones = $usuario->canAny(['esterilizaciones.ver', 'esterilizaciones.gestionar'])
-            ? AccesoClinico::esterilizaciones(Esterilizacion::query(), $usuario)->with('ultimoCiclo')->where('estudiante_id', $registro->estudiante_id)->where('clinica_id', $registro->clinica_id)
-                ->where('habilitada', true)
-                ->where(function (Builder $query) use ($registro): void {
-                    $query->whereNull('remision_id');
-                    if ($registro->remision_id) {
-                        $query->orWhere('remision_id', $registro->remision_id);
-                    }
-                })->orderByDesc('id')->get()
+            ? AccesoClinico::esterilizaciones(Esterilizacion::query(), $usuario)
+                ->with('ultimoCiclo')->where('historia_clinica_id', $registro->id)
+                ->where('habilitada', true)->orderByDesc('id')->get()
             : collect();
 
         return view('historias.show', compact(
@@ -247,14 +242,8 @@ class HistoriaController extends Controller
             }
             if ($seccion === 'controles') {
                 $datos['esterilizaciones'] = AccesoClinico::esterilizaciones(Esterilizacion::query(), $usuario)
-                    ->with('ultimoCiclo')->where('estudiante_id', $registro->estudiante_id)->where('clinica_id', $registro->clinica_id)
-                    ->where('habilitada', true)
-                    ->where(function (Builder $query) use ($registro): void {
-                        $query->whereNull('remision_id');
-                        if ($registro->remision_id) {
-                            $query->orWhere('remision_id', $registro->remision_id);
-                        }
-                    })->orderByDesc('id')->get();
+                    ->with('ultimoCiclo')->where('historia_clinica_id', $registro->id)
+                    ->where('habilitada', true)->orderByDesc('id')->get();
             }
         }
 
@@ -846,14 +835,8 @@ class HistoriaController extends Controller
                         ->orWhereIn('solicitud_radiologica_id', SolicitudRadiologica::query()->where('historia_clinica_id', $registro->id)->select('id')));
             })->with('detalles')->orderByDesc('id')->get(),
             'esterilizaciones' => $request->user()->canAny(['esterilizaciones.ver', 'esterilizaciones.gestionar'])
-                ? Esterilizacion::with('ultimoCiclo')->where('estudiante_id', $request->user()->id)->where('clinica_id', $registro->clinica_id)
-                    ->where('habilitada', true)
-                    ->where(function (Builder $query) use ($registro): void {
-                        $query->whereNull('remision_id');
-                        if ($registro->remision_id) {
-                            $query->orWhere('remision_id', $registro->remision_id);
-                        }
-                    })->orderByDesc('id')->get()
+                ? Esterilizacion::with('ultimoCiclo')->where('historia_clinica_id', $registro->id)
+                    ->where('habilitada', true)->orderByDesc('id')->get()
                 : collect(),
         ]);
 

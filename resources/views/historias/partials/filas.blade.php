@@ -147,11 +147,11 @@
 
                     @canany(['esterilizaciones.ver', 'esterilizaciones.gestionar'])
                         @if($esPortalEstudiante)
-                            <!-- <button type="button" class="btn btn-sm btn-secondary estudiante-modal-action"
+                            <button type="button" class="btn btn-sm btn-secondary estudiante-modal-action"
                                 data-historia-seguimiento="{{ $historia->id }}" data-seguimiento-seccion="controles"
                                 data-seguimiento-titulo="Controles de esterilización" aria-haspopup="dialog">
                                 <x-icono nombre="control" /> Ver controles
-                            </button> -->
+                            </button>
                         @else
                             <a class="btn btn-sm btn-secondary" href="{{ route('historias.show', $historia->id) }}#esterilizaciones"
                                 data-historia-seguimiento="{{ $historia->id }}" data-seguimiento-seccion="controles"

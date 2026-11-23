@@ -6,6 +6,7 @@ use App\Http\Controllers\Concerns\HasCrudAjax;
 use App\Models\Clinica;
 use App\Models\Esterilizacion;
 use App\Models\EsterilizacionCiclo;
+use App\Models\HistoriaClinica;
 use App\Models\Notificacion;
 use App\Models\Usuario;
 use App\Services\AccesoClinico;
@@ -47,6 +48,7 @@ class EsterilizacionController extends Controller
             ->with([
                 'clinica:id,especialidad,modulo',
                 'estudiante:id,ci,nombre_completo,habilitado',
+                'historiaClinica.paciente:id,nombre,apellido_paterno,apellido_materno',
                 'usuario:id,nombre_completo',
                 'listoPor:id,nombre_completo',
                 'ultimoCiclo',
@@ -137,6 +139,7 @@ class EsterilizacionController extends Controller
     {
         return [
             'remision_id' => ['prohibited'],
+            'historia_clinica_id' => ['required', 'integer', 'exists:historias_clinicas,id'],
             'docente_id' => ['prohibited'],
             'cantidad_sobres' => ['required', 'integer', 'min:1', 'max:1000'],
             'cantidad_paquetes' => ['prohibited'],
@@ -148,8 +151,8 @@ class EsterilizacionController extends Controller
             'fecha_recojo' => ['prohibited'],
             'lista_por' => ['prohibited'],
             'recogido_por' => ['prohibited'],
-            'estudiante_id' => ['required', 'integer', 'exists:usuarios,id'],
-            'clinica_id' => ['required', 'integer', 'exists:clinicas,id'],
+            'estudiante_id' => ['nullable', 'integer', 'exists:usuarios,id'],
+            'clinica_id' => ['nullable', 'integer', 'exists:clinicas,id'],
         ];
     }
 
@@ -159,8 +162,6 @@ class EsterilizacionController extends Controller
             'cantidad_sobres.required' => 'Indique la cantidad de sobres que entregará.',
             'cantidad_sobres.min' => 'La solicitud debe incluir al menos un sobre.',
             'cantidad_sobres.max' => 'La cantidad de sobres no puede ser mayor a 1000.',
-            'clinica_id.required' => 'Debe seleccionar una clínica.',
-            'estudiante_id.required' => 'Debe seleccionar al estudiante o interno solicitante.',
         ];
     }
 
@@ -184,12 +185,19 @@ class EsterilizacionController extends Controller
         if (AccesoClinico::esEstudiante(request()->user())) {
             $data['estudiante_id'] = request()->user()->id;
         }
+        $historia = AccesoClinico::historias(HistoriaClinica::query(), request()->user())
+            ->find($data['historia_clinica_id']);
+
+        abort_if($historia === null, 404);
+
+        $data['estudiante_id'] = $historia->estudiante_id;
+        $data['clinica_id'] = $historia->clinica_id;
+        $data['remision_id'] = $historia->remision_id;
         $estudiante = Usuario::find($data['estudiante_id']);
         if (! $estudiante?->habilitado || ! $estudiante->hasAnyRole(['estudiante', 'interno'])
             || ! $estudiante->especialidades()->where('clinicas.id', $data['clinica_id'])->wherePivot('habilitado', true)->exists()) {
             throw ValidationException::withMessages(['estudiante_id' => 'Seleccione un estudiante o interno habilitado en la clínica.']);
         }
-        $data['remision_id'] = null;
         $data['docente_id'] = null;
         $data['cantidad_sobres'] = (int) $data['cantidad_sobres'];
         $data['cantidad_paquetes'] = 0;
@@ -243,7 +251,7 @@ class EsterilizacionController extends Controller
     public function control(Request $request, int $esterilizacion): View
     {
         $registro = $this->findOrFail($esterilizacion);
-        $registro->load(['receptor', 'listoPor', 'recogedor', 'ultimoCiclo.responsableLiberacion']);
+        $registro->load(['historiaClinica.paciente', 'receptor', 'listoPor', 'recogedor', 'ultimoCiclo.responsableLiberacion']);
         $puedeGestionar = $request->user()->can('esterilizaciones.gestionar')
             && $request->user()->hasAnyRole(['admin', 'subadmin', 'director', 'esterilizacion']);
 

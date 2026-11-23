@@ -13,7 +13,6 @@
 <div class="patients-page">
     <section class="patients-welcome" aria-labelledby="patients-welcome-title">
         <div class="patients-welcome__copy">
-            <span class="patients-eyebrow">DIRECTORIO CLÍNICO</span>
             <h2 id="patients-welcome-title">Una atención más cercana empieza aquí</h2>
             <p>Encuentra a cada paciente y continúa su cuidado desde un solo lugar.</p>
             <div class="patients-welcome__count">

@@ -19,7 +19,6 @@
 <section class="attention-progress" aria-labelledby="attention-progress-title-{{ $registro->id }}">
     <header class="attention-progress__header">
         <div>
-            <span class="attention-progress__eyebrow">Seguimiento cl&iacute;nico</span>
             <h3 id="attention-progress-title-{{ $registro->id }}">Avances del tratamiento #{{ $registro->id }}</h3>
             @if($registro->observacion)
                 <p>{{ $registro->observacion }}</p>
@@ -76,7 +75,6 @@
         @canany(['historias.editar', 'historias.gestionar'])
             <div class="attention-progress__composer">
                 <div class="attention-progress__composer-copy">
-                    <span class="attention-progress__eyebrow">Nueva atenci&oacute;n</span>
                     <h4>Registrar avance realizado</h4>
                     <p>Registra el diagn&oacute;stico y la acci&oacute;n cl&iacute;nica realizada. Quedar&aacute; pendiente de revisi&oacute;n docente.</p>
                 </div>

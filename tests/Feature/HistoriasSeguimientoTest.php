@@ -100,7 +100,7 @@ class HistoriasSeguimientoTest extends TestCase
         $this->payment($other, 765422);
         $referral = $this->referral($case);
         $ownControl = Esterilizacion::create([
-            'remision_id' => $referral->id, 'estudiante_id' => $case['student']->id, 'docente_id' => $case['teacher']->id,
+            'remision_id' => $referral->id, 'historia_clinica_id' => $case['history']->id, 'estudiante_id' => $case['student']->id, 'docente_id' => $case['teacher']->id,
             'clinica_id' => $case['clinic']->id, 'periodo_id' => $case['history']->periodo_id, 'usuario_id' => $case['student']->id,
             'cantidad_sobres' => 1, 'cantidad_paquetes' => 0, 'descripcion' => 'Control del modal', 'habilitada' => true,
         ]);
@@ -167,7 +167,8 @@ class HistoriasSeguimientoTest extends TestCase
         $this->assertStringContainsString('data-solicitar-designado', $requests);
 
         $controls = $this->getJson(route('historias.seguimiento', ['historia' => $case['history']->id, 'seccion' => 'controles']))->json('html');
-        $this->assertStringContainsString(route('esterilizacion.index'), $controls);
+        $this->assertStringContainsString(route('esterilizacion.store'), $controls);
+        $this->assertStringContainsString('name="historia_clinica_id"', $controls);
         $otherStudent = $this->clinicalUser('estudiante');
         $otherStudent->givePermissionTo('historias.ver');
         $this->actingAs($otherStudent)->getJson(route('historias.seguimiento', [
@@ -188,8 +189,6 @@ class HistoriasSeguimientoTest extends TestCase
         $other = $this->approvedProgress();
         $other['history']->update(['paciente_id' => $case['history']->paciente_id]);
         $referral = $this->referral($case);
-        $otherReferral = $referral->replicate();
-        $otherReferral->save();
         $ownRequest = $this->supplyRequest($case, '<script>Material propio</script>');
         $this->supplyRequest($other, 'Material de otra clínica');
         $payment = $this->payment($case, 765411);
@@ -197,18 +196,18 @@ class HistoriasSeguimientoTest extends TestCase
         $fields = ['estudiante_id' => $case['student']->id, 'docente_id' => $case['teacher']->id,
             'clinica_id' => $case['clinic']->id, 'periodo_id' => $case['history']->periodo_id,
             'usuario_id' => $case['student']->id, 'cantidad_sobres' => 1, 'cantidad_paquetes' => 0, 'habilitada' => true];
-        $own = Esterilizacion::create($fields + ['remision_id' => $referral->id, 'descripcion' => 'Material del paciente']);
+        $own = Esterilizacion::create($fields + ['remision_id' => $referral->id, 'historia_clinica_id' => $case['history']->id, 'descripcion' => 'Material del paciente']);
         $general = Esterilizacion::create($fields + ['descripcion' => 'Material general']);
-        Esterilizacion::create($fields + ['remision_id' => $otherReferral->id, 'descripcion' => 'Material de otro paciente']);
+        Esterilizacion::create($fields + ['historia_clinica_id' => $other['history']->id, 'descripcion' => 'Material de otro paciente']);
         $this->teacher($case);
 
         $this->get(route('historias.show', $case['history']->id))->assertOk()
             ->assertViewHas('solicitudes', fn ($rows): bool => $rows->modelKeys() === [$ownRequest->id])
             ->assertViewHas('pagos', fn ($rows): bool => $rows->modelKeys() === [$payment->id])
-            ->assertViewHas('esterilizaciones', fn ($rows): bool => $rows->modelKeys() === [$general->id, $own->id])
+            ->assertViewHas('esterilizaciones', fn ($rows): bool => $rows->modelKeys() === [$own->id])
             ->assertSee('&lt;script&gt;Material propio&lt;/script&gt;', false)->assertDontSee('<script>Material propio</script>', false)
             ->assertSee('765411')->assertDontSee('765412')->assertDontSee('Material de otra clínica')
-            ->assertSee('Material del paciente')->assertDontSee('Material de otro paciente')->assertSee('Autorizar solicitud');
+            ->assertSee('Material del paciente')->assertDontSee('Material general')->assertDontSee('Material de otro paciente')->assertSee('Autorizar solicitud');
     }
 
     public function test_assigned_teacher_authorizes_treatment_from_history_and_cashier_can_then_issue_a_receipt(): void

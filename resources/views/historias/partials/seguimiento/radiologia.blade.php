@@ -92,7 +92,6 @@
         <article class="radiology-request-card">
             <header class="radiology-request-card__header">
                 <div>
-                    <span class="radiology-request-card__eyebrow">Solicitud #{{ $solicitudRadiologica->id }}</span>
                     <h4>{{ $solicitudRadiologica->descripcion }}</h4>
                     <p>
                         Solicit&oacute; {{ $solicitudRadiologica->solicitante?->nombre_completo ?: 'Usuario no disponible' }}

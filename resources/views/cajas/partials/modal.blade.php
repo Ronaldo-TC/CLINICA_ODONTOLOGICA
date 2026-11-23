@@ -16,7 +16,6 @@
                         </svg>
                     </span>
                     <div>
-                        <span class="cash-payment-modal__eyebrow">Caja · Registro de cobro</span>
                         <h3 id="modalCajaTitulo">Nuevo recibo</h3>
                         <p>Seleccione la ficha, revise los servicios y confirme el pago.</p>
                     </div>
@@ -229,7 +228,6 @@
                 <path d="m5 12 4 4L19 6" />
             </svg>
         </div>
-        <span class="cash-receipt-success__eyebrow">Pago completado</span>
         <h3 id="modalFacturaRegistradaTitulo">Factura lista para imprimir</h3>
         <p>El pago total fue registrado correctamente y el comprobante ya está disponible.</p>
 

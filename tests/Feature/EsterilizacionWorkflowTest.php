@@ -58,28 +58,29 @@ class EsterilizacionWorkflowTest extends TestCase
         $this->seed(EsterilizacionPermissionsSeeder::class);
     }
 
-    public function test_student_creates_a_request_without_a_responsible_field_and_cannot_spoof_its_creator(): void
+    public function test_student_creates_a_request_linked_to_its_clinical_history_and_cannot_spoof_its_creator(): void
     {
         $case = $this->clinicalCase();
         $payload = $this->solicitud($case) + ['usuario_id' => $case['teacher']->id, 'autorizado' => true, 'firma_docente' => 'spoofed', 'sobres_recibidos' => 999];
         unset($payload['descripcion']);
 
         $this->actingAs($case['student'])->get(route('esterilizacion.index'))
-            ->assertOk()->assertSee('Solicitar esterilización');
+            ->assertOk()->assertDontSee('id="btnNuevaEsterilizacion"', false);
         $response = $this->postJson(route('esterilizacion.store'), $payload);
 
         $response->assertCreated()->assertJsonPath('success', true);
         $this->assertDatabaseHas('esterilizaciones', ['id' => $response->json('id'), 'estudiante_id' => $case['student']->id,
-            'usuario_id' => $case['student']->id, 'docente_id' => null, 'remision_id' => null,
+            'usuario_id' => $case['student']->id, 'historia_clinica_id' => $case['history']->id, 'docente_id' => null, 'remision_id' => null,
             'cantidad_sobres' => 2, 'cantidad_paquetes' => 0, 'autorizado' => false,
             'firma_docente' => null, 'sobres_recibidos' => null]);
         $this->actingAs($this->clinicalUser('esterilizacion'))->get(route('esterilizacion.index'))
             ->assertOk()->assertSee('Nueva solicitud')->assertDontSee('name="fecha_entrega"', false)->assertDontSee('name="fecha_recojo"', false);
     }
 
-    public function test_request_rejects_patient_links_supervisors_and_package_quantities(): void
+    public function test_request_requires_an_owned_clinical_history_and_rejects_legacy_fields(): void
     {
         $case = $this->clinicalCase();
+        $other = $this->clinicalCase();
 
         $this->actingAs($case['student'])->postJson(route('esterilizacion.store'), $this->solicitud($case) + [
             'remision_id' => $case['admission']->id,
@@ -90,6 +91,9 @@ class EsterilizacionWorkflowTest extends TestCase
         ]);
 
         $this->assertDatabaseMissing('esterilizaciones', ['estudiante_id' => $case['student']->id]);
+        $this->actingAs($case['student'])->postJson(route('esterilizacion.store'), array_replace($this->solicitud($case), [
+            'historia_clinica_id' => $other['history']->id,
+        ]))->assertNotFound();
     }
 
     public function test_request_requires_a_valid_envelope_quantity(): void
@@ -489,7 +493,7 @@ class EsterilizacionWorkflowTest extends TestCase
         $case['record']->update(['docente_id' => $head->id]);
 
         $this->actingAs($head)->get(route('esterilizacion.control', $case['record']->id))->assertOk()
-            ->assertSee('no requiere autorización docente')->assertDontSee('Firmar y autorizar');
+            ->assertSee('vinculada al historial clínico del paciente')->assertDontSee('Firmar y autorizar');
         $this->actingAs($this->clinicalUser('subadmin'))->get(route('esterilizacion.index'))->assertOk()->assertSee('Nueva solicitud');
     }
 
@@ -498,7 +502,7 @@ class EsterilizacionWorkflowTest extends TestCase
      */
     private function solicitud(array $case): array
     {
-        return ['estudiante_id' => $case['student']->id, 'clinica_id' => $case['clinic']->id,
+        return ['historia_clinica_id' => $case['history']->id, 'estudiante_id' => $case['student']->id, 'clinica_id' => $case['clinic']->id,
             'cantidad_sobres' => 2, 'descripcion' => 'Instrumental clínico de prueba', 'habilitada' => true];
     }
 
@@ -510,6 +514,7 @@ class EsterilizacionWorkflowTest extends TestCase
         $case = $this->clinicalCase();
         $case['staff'] = $this->clinicalUser('esterilizacion');
         $case['record'] = Esterilizacion::create(array_replace($this->solicitud($case), [
+            'historia_clinica_id' => $case['history']->id,
             'docente_id' => $case['teacher']->id,
             'cantidad_sobres' => 2,
             'cantidad_paquetes' => 1,

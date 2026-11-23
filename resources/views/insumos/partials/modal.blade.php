@@ -46,17 +46,6 @@
         min-width: 0;
     }
 
-    #modalInsumo .insumo-modal__eyebrow {
-        display: block;
-        margin-bottom: 3px;
-        color: var(--teal);
-        font-size: 10px;
-        font-weight: 800;
-        letter-spacing: 0.13em;
-        line-height: 1.2;
-        text-transform: uppercase;
-    }
-
     #modalInsumo .insumo-modal__header h3 {
         margin: 0;
         font-size: 19px;
@@ -429,7 +418,6 @@
                         </svg>
                     </span>
                     <div class="insumo-modal__heading-copy">
-                        <span class="insumo-modal__eyebrow">Inventario clínico</span>
                         <h3 id="modalInsumoTitulo">Nuevo Insumo</h3>
                         <p class="insumo-modal__description" id="modalInsumoDescripcion">
                             Registra el material, asígnalo a sus tratamientos y define sus niveles de existencia.

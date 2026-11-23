@@ -5,7 +5,6 @@
             @csrf
             <div class="modal-header">
                 <div>
-                    <span class="reposicion-eyebrow">ABASTECIMIENTO</span>
                     <h3 id="modalReposicionTitulo">Solicitud de reposición</h3>
                 </div>
                 <button type="button" class="modal-close" data-reposicion-cerrar aria-label="Cerrar">×</button>

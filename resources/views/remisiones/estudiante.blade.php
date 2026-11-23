@@ -8,7 +8,6 @@
         <div class="student-patients-hero__main">
             <span class="student-patients-hero__icon" aria-hidden="true"><x-icono nombre="asignar" /></span>
             <div>
-                <span class="student-patients-hero__eyebrow">Portal estudiantil</span>
                 <h1>Mis pacientes derivados</h1>
                 <p>Revisa los pacientes asignados, consulta su ficha de admisión y continúa su atención clínica.</p>
             </div>

@@ -8,12 +8,25 @@
     <div class="seguimiento-summary__item"><span class="seguimiento-summary__label">Controles</span><span class="seguimiento-summary__value">{{ $esterilizaciones->count() }}</span></div>
 </div>
 
-@if($esEstudiante)
+@if($esEstudiante && ! $cerrada)
     @canany(['esterilizaciones.crear', 'esterilizaciones.gestionar'])
-        <div class="alert alert-info">
-            La esterilizaci&oacute;n se solicita de forma independiente, sin asociarla a un paciente ni requerir autorizaci&oacute;n docente.
-            <a class="btn btn-sm btn-primary" href="{{ route('esterilizacion.index') }}">Ir a mis solicitudes</a>
-        </div>
+        <details class="seguimiento-compose">
+            <summary>+ Solicitar esterilizaci&oacute;n para este paciente</summary>
+            <form action="{{ route('esterilizacion.store') }}" method="POST" class="form-grid" data-seguimiento-form>
+                @csrf
+                <input type="hidden" name="historia_clinica_id" value="{{ $registro->id }}">
+                <input type="hidden" name="habilitada" value="1">
+                <div class="form-group">
+                    <label for="seguimiento-sobres-{{ $registro->id }}">Sobres</label>
+                    <input id="seguimiento-sobres-{{ $registro->id }}" name="cantidad_sobres" type="number" min="1" max="1000" step="1" value="1" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label for="seguimiento-material-{{ $registro->id }}">Descripci&oacute;n del material</label>
+                    <input id="seguimiento-material-{{ $registro->id }}" name="descripcion" maxlength="200" class="form-control">
+                </div>
+                <div><button type="submit" class="btn btn-primary">Enviar solicitud</button></div>
+            </form>
+        </details>
     @endcanany
 @endif
 
@@ -40,7 +53,7 @@
                         <span class="seguimiento-table__primary">{{ $control->sobres_recibidos ?? 'Pendiente' }} sobres &middot; {{ $control->paquetes_recibidos ?? 'Pendiente' }} paquetes</span>
                         <span class="seguimiento-table__secondary">{{ $control->descripcion ?: 'Sin descripcion' }}</span>
                     </td>
-                    <td>{{ $control->remision_id ? 'Registro histórico del paciente' : 'Solicitud independiente' }}</td>
+                    <td>De este paciente</td>
                     <td><span class="badge badge-info">{{ $control->estado_proceso }}</span></td>
                     <td>
                         <span class="seguimiento-table__primary">{{ $control->fecha_entrega?->format('d/m/Y') ?? 'Pendiente' }}</span>

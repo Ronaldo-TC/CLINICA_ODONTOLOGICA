@@ -1923,14 +1923,6 @@
             flex-wrap: wrap;
         }
 
-        .welcome-eyebrow {
-            margin: 0 0 12px;
-            color: var(--teal);
-            font: 700 11px -apple-system, sans-serif;
-            letter-spacing: 0.18em;
-            text-transform: uppercase;
-        }
-
         .welcome-title {
             margin: 0;
             font: 300 clamp(24px, 4vw, 36px) -apple-system, sans-serif;
@@ -2821,15 +2813,6 @@
         .student-patients-hero__icon svg {
             width: 26px;
             height: 26px;
-        }
-
-        .student-patients-hero__eyebrow {
-            display: block;
-            margin-bottom: 4px;
-            color: var(--teal);
-            font: 700 10.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-            letter-spacing: 0.1em;
-            text-transform: uppercase;
         }
 
         .student-patients-hero h1 {
@@ -5098,10 +5081,6 @@
 
             .welcome-title {
                 font-size: 20px;
-            }
-
-            .welcome-eyebrow {
-                font-size: 10px;
             }
 
             .stat-card {
@@ -7844,16 +7823,6 @@
         height: 25px;
     }
 
-    .admisiones-eyebrow {
-        display: block;
-        margin-bottom: 4px;
-        color: var(--teal);
-        font-size: 11px;
-        font-weight: 800;
-        letter-spacing: .09em;
-        text-transform: uppercase;
-    }
-
     .admisiones-summary h2,
     .admisiones-card-header h2 {
         margin: 0;
@@ -8494,16 +8463,6 @@
         height: 21px;
     }
 
-    .cash-payment-modal__eyebrow {
-        display: block;
-        margin-bottom: 2px;
-        color: var(--teal);
-        font-size: 9px;
-        font-weight: 800;
-        letter-spacing: .12em;
-        text-transform: uppercase;
-    }
-
     .cash-payment-modal__heading h3 {
         font-size: 18px;
         font-weight: 750;
@@ -8741,16 +8700,6 @@
 
     .cash-treatment-summary__header > div {
         min-width: 0;
-    }
-
-    .cash-treatment-summary__eyebrow {
-        display: block;
-        margin-bottom: 4px;
-        color: var(--teal);
-        font-size: 10px;
-        font-weight: 800;
-        letter-spacing: .12em;
-        text-transform: uppercase;
     }
 
     .cash-treatment-summary__header h2 {
@@ -9439,12 +9388,6 @@
         overflow-wrap: anywhere;
     }
 
-    .dashboard-welcome .welcome-eyebrow {
-        margin-bottom: 10px;
-        font-size: 10px;
-        letter-spacing: 0.1em;
-    }
-
     .dashboard-welcome .welcome-text {
         font-size: 13px;
         margin-top: 10px;
@@ -9754,15 +9697,6 @@
 
     #modalSeguimientoHistoria .seguimiento-modal__header > div {
         min-width: 0;
-    }
-
-    #modalSeguimientoHistoria .seguimiento-modal__eyebrow {
-        display: block;
-        margin-bottom: 3px;
-        color: var(--muted);
-        font: 700 10px -apple-system, sans-serif;
-        letter-spacing: .1em;
-        text-transform: uppercase;
     }
 
     #modalSeguimientoHistoria .seguimiento-modal__body {
@@ -10158,16 +10092,6 @@
         min-width: 0;
     }
 
-    #modalSeguimientoHistoria .radiology-request-card__eyebrow {
-        display: block;
-        margin-bottom: 3px;
-        color: var(--teal);
-        font-size: 10px;
-        font-weight: 800;
-        letter-spacing: .08em;
-        text-transform: uppercase;
-    }
-
     #modalSeguimientoHistoria .radiology-request-card h4,
     #modalSeguimientoHistoria .radiology-request-card p {
         margin: 0;
@@ -10399,7 +10323,6 @@
     .reposicion-filtros { max-width: 360px; padding-bottom: 14px; }
     .modal-reposicion { width: min(920px, calc(100vw - 28px)); max-height: min(92vh, 900px); }
     .modal-reposicion .modal-body { overflow-y: auto; }
-    .reposicion-eyebrow { color: var(--teal); font-size: 10px; font-weight: 800; letter-spacing: .13em; }
     .reposicion-aviso { display: grid; gap: 3px; margin-bottom: 18px; padding: 13px 15px; border: 1px solid var(--info-border); border-radius: 12px; background: var(--info-bg); color: var(--ink); }
     .reposicion-aviso span { color: var(--muted); font-size: 12px; }
     .reposicion-materiales-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 20px 0 10px; }
@@ -10468,7 +10391,6 @@
         max-width: 610px;
     }
 
-    .patients-eyebrow,
     .patients-section-label {
         display: inline-block;
         color: var(--teal);
@@ -11471,7 +11393,6 @@
     .revision-catedra-intro { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 22px 24px; border: 1px solid var(--line); border-radius: 18px; background: linear-gradient(120deg, var(--surface), var(--surface-soft)); }
     .revision-catedra-intro h2 { margin: 5px 0; color: var(--ink); font-size: 1.2rem; }
     .revision-catedra-intro p { max-width: 680px; color: var(--muted); line-height: 1.5; }
-    .revision-eyebrow { color: var(--teal); font-size: .75rem; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; }
     .revision-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
     .revision-card { display: flex; align-items: center; gap: 14px; min-width: 0; padding: 17px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--ink); text-decoration: none; transition: transform var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast); }
     .revision-card:hover { transform: translateY(-2px); border-color: var(--teal); box-shadow: var(--glass-shadow); }
@@ -11496,7 +11417,6 @@
     .attention-hero__main { display: flex; align-items: center; gap: 18px; min-width: 0; }
     .attention-hero__icon { display: grid; width: 54px; height: 54px; flex: 0 0 54px; place-items: center; border-radius: 17px; background: var(--teal); color: white; }
     .attention-hero__icon svg { width: 26px; height: 26px; }
-    .attention-hero__eyebrow, .attention-progress__eyebrow { color: var(--teal); font-size: .72rem; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; }
     .attention-hero h1 { margin: 4px 0 6px; color: var(--ink); font-size: clamp(1.35rem, 2.2vw, 1.85rem); }
     .attention-hero p { max-width: 760px; margin: 0; color: var(--muted); line-height: 1.55; }
     .attention-hero__aside { display: grid; min-width: 154px; padding: 15px 18px; gap: 2px; border: 1px solid var(--line); border-radius: 15px; background: var(--surface); text-align: right; }

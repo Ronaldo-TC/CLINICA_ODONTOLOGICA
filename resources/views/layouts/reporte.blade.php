@@ -25,7 +25,6 @@
         .brand-mark { display:inline-flex; width:52px; height:52px; align-items:center; justify-content:center; overflow:hidden; padding:2px; border-radius:8px; background:#fff; }
         .brand-mark img { display:block; width:100%; height:100%; object-fit:contain; }
         .brand p, .report-header p { margin:2px 0; }
-        .eyebrow { text-transform:uppercase; font-size:10px; letter-spacing:1.2px; color:var(--muted); }
         .report-reference { text-align:right; font-size:11px; color:var(--muted); }
         h1 { font-size:19px; margin:14px 0 5px; line-height:1.2; }
         h2 { font-size:13px; margin:14px 0 8px; padding-bottom:4px; border-bottom:1px solid var(--line); }
@@ -73,7 +72,6 @@
             .report-paper { width:100%; margin:0; padding:0; max-width:none; box-shadow:none; }
             .report-header { gap:10px; padding-bottom:6px; }
             .brand-mark { padding:6px; }
-            .eyebrow { font-size:9px; letter-spacing:.6px; }
             .report-reference { font-size:9px; }
             h1 { font-size:17px; margin:8px 0 4px; }
             h2 { font-size:12px; margin:9px 0 5px; padding-bottom:3px; }
@@ -124,7 +122,7 @@
         .brand-mark, .brand > div { display:inline-block; vertical-align:middle; }
         .brand-mark { width:46px; height:46px; margin-right:8px; padding:2px; background:#fff; }
         .report-reference { display:table-cell; width:30%; color:#5c706c; text-align:right; vertical-align:middle; }
-        .eyebrow, .muted, .report-field dt, .report-metric span { color:#5c706c; }
+        .muted, .report-field dt, .report-metric span { color:#5c706c; }
         h1 { margin:8px 0 4px; font-size:17px; }
         h2 { margin:9px 0 5px; padding-bottom:3px; border-bottom:1px solid #d7e3df; font-size:12px; }
         h3 { margin:6px 0 3px; font-size:10.5px; }
@@ -192,7 +190,7 @@
         <header class="report-header">
             <div class="brand">
                 <div class="brand-mark"><img src="{{ $logoClinica }}" alt=""></div>
-                <div><p class="eyebrow">Universidad Pública de El Alto</p><strong>Clínica Odontológica</strong><p class="muted">Atención y seguimiento clínico</p></div>
+                <div><strong>Clínica Odontológica</strong><p class="muted">Atención y seguimiento clínico</p></div>
             </div>
             <div class="report-reference"><strong>{{ $codigo }}</strong><p>Emitido: {{ $emitidoEn->format('d/m/Y H:i') }}</p><p>Por: {{ $emitidoPor }}</p></div>
         </header>

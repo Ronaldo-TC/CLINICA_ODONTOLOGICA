@@ -1,7 +1,6 @@
 <section class="cash-treatment-summary" id="cajas-tratamientos-split" aria-labelledby="cajas-tratamientos-title">
     <header class="cash-treatment-summary__header">
         <div>
-            <span class="cash-treatment-summary__eyebrow">Control de cobros</span>
             <h2 id="cajas-tratamientos-title">Recibos y pagos pendientes</h2>
             <p>Cada cobro aparece como un solo recibo, aunque incluya varios servicios.</p>
         </div>

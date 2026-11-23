@@ -6,7 +6,6 @@
         aria-labelledby="detalleSolicitudTitulo">
         <div class="modal-header">
             <div class="solicitud-detail-title">
-                <span class="solicitud-detail-eyebrow">Detalle de solicitud</span>
                 <div class="solicitud-detail-title-row">
                     <h3 id="detalleSolicitudTitulo">Solicitud</h3>
                     <span id="detalleSolicitudEstado" class="badge badge-muted">Cargando</span>
@@ -56,7 +55,6 @@
                 <section class="solicitud-progress" aria-labelledby="detalleSolicitudProcesoTitulo">
                     <div class="solicitud-detail-section-heading">
                         <div>
-                            <span class="solicitud-detail-eyebrow">Seguimiento</span>
                             <h4 id="detalleSolicitudProcesoTitulo">Proceso de la solicitud</h4>
                         </div>
                         <small id="detalleSolicitudSiguientePaso"></small>
@@ -72,7 +70,6 @@
                 <section aria-labelledby="detalleSolicitudInsumosTitulo">
                     <div class="solicitud-detail-section-heading">
                         <div>
-                            <span class="solicitud-detail-eyebrow">Contenido</span>
                             <h4 id="detalleSolicitudInsumosTitulo">Insumos solicitados</h4>
                         </div>
                         <span id="detalleSolicitudTotalInsumos" class="badge badge-info">0 insumos</span>

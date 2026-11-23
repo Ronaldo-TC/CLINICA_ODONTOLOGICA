@@ -4,6 +4,7 @@
             @csrf
             <input type="hidden" name="_method" id="formEsterilizacionMethod" value="POST">
             <input type="hidden" name="esterilizacion_id" id="formEsterilizacionId" value="">
+            <input type="hidden" name="historia_clinica_id" id="formEsterilizacionHistoria" value="">
 
             <div class="modal-header">
                 <h3 id="modalEsterilizacionTitulo">Nueva solicitud de esterilización</h3>
@@ -155,6 +156,7 @@
 
                 const e = data.registro || data;
 
+                $form.historia_clinica_id.value = e.historia_clinica_id ?? '';
                 $form.clinica_id.value = e.clinica_id ?? '';
                 $form.cantidad_sobres.value = e.cantidad_sobres ?? 1;
                 $form.info.value = e.info ?? '';

@@ -38,13 +38,14 @@
     <div class="card-body">
         <div class="form-grid">
             <div><strong>Estudiante o interno</strong><br>{{ $registro->estudiante?->nombre_completo ?? 'Sin estudiante' }}<br><small>CI: {{ $registro->estudiante?->ci ?? 'Sin registrar' }}</small></div>
+            <div><strong>Paciente</strong><br>{{ $registro->historiaClinica?->paciente?->nombre_completo ?? 'Sin paciente' }}</div>
             <div><strong>Clínica</strong><br>{{ $registro->clinica?->especialidad ?? 'Sin clínica' }}</div>
             <div><strong>Sobres solicitados</strong><br>{{ $registro->cantidad_sobres }}</div>
             <div><strong>Solicitud realizada</strong><br>{{ $registro->created_at?->format('d/m/Y H:i') }}</div>
         </div>
         @if($registro->descripcion)<p><strong>Descripción:</strong> {{ $registro->descripcion }}</p>@endif
         @if($registro->info)<p><strong>Información adicional:</strong> {{ $registro->info }}</p>@endif
-        <div class="alert alert-info">La solicitud es independiente de pacientes y no requiere autorización docente.</div>
+        <div class="alert alert-info">Esta solicitud está vinculada al historial clínico del paciente y no requiere autorización docente.</div>
         @if(!$registro->habilitada)<div class="alert alert-warning">Esta solicitud está deshabilitada y no admite movimientos.</div>@endif
     </div>
 </div>

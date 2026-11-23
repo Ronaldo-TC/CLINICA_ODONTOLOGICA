@@ -341,7 +341,7 @@
                     <li>Caja cobra los tratamientos y estudios radiológicos seleccionados en un solo recibo.</li>
                     <li>Registra los avances de atención y espera su autorización docente.</li>
                     <li>Puedes solicitar insumos antes del pago; Insumos solo podrá entregarlos cuando Caja registre el pago completo.</li>
-                    <li>Solicita la esterilización de forma independiente y entrega el instrumental directamente al área.</li>
+                    <li>Solicita la esterilización desde la historia del paciente y entrega el instrumental directamente al área.</li>
                     <li>Finaliza el tratamiento; el docente confirma la culminación.</li>
                 </ol>
 
@@ -859,15 +859,27 @@
 
                 <div class="card-body">
                     <p style="font-size: 14px; color: var(--muted); margin-bottom: 16px;">
-                        La solicitud de esterilización es independiente del paciente y no necesita
-                        autorización docente. El servicio registra recepción, procesamiento y entrega.
+                        La solicitud queda registrada para este paciente y esta clínica. El servicio registra recepción, procesamiento y recojo.
                     </p>
 
-                    @canany(['esterilizaciones.crear', 'esterilizaciones.gestionar'])
-                        <a class="btn btn-primary" href="{{ route('esterilizacion.index') }}">
-                            Ir a mis solicitudes de esterilización
-                        </a>
-                    @endcanany
+                    @if(!$cerrada)
+                        @canany(['esterilizaciones.crear', 'esterilizaciones.gestionar'])
+                            <form action="{{ route('esterilizacion.store') }}" method="POST" class="form-grid">
+                                @csrf
+                                <input type="hidden" name="historia_clinica_id" value="{{ $registro->id }}">
+                                <input type="hidden" name="habilitada" value="1">
+                                <div class="form-group">
+                                    <label for="esterilizacion-sobres">Sobres</label>
+                                    <input id="esterilizacion-sobres" name="cantidad_sobres" type="number" min="1" max="1000" value="1" class="form-control" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="esterilizacion-descripcion">Descripción del material</label>
+                                    <input id="esterilizacion-descripcion" name="descripcion" maxlength="200" class="form-control">
+                                </div>
+                                <div><button class="btn btn-primary" type="submit">Solicitar esterilización</button></div>
+                            </form>
+                        @endcanany
+                    @endif
                 </div>
 
                 <div class="card-body">
@@ -894,9 +906,7 @@
                                             <br><span style="font-size: 13px; color: var(--muted);">{{ $control->descripcion }}</span>
                                         </td>
                                         <td>
-                                            {{ $control->remision_id
-                                                ? 'Registro histórico del paciente'
-                                                : 'Solicitud independiente' }}
+                                            De este paciente
                                         </td>
                                         <td>
                                             <span class="badge badge-info">{{ $control->estado_proceso }}</span>

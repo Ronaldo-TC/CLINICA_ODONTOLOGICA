@@ -15,7 +15,7 @@ class Esterilizacion extends Model
     protected $table = 'esterilizaciones';
 
     protected $fillable = [
-        'remision_id', 'docente_id', 'autorizado', 'fecha_autorizacion', 'firma_docente', 'hora_entrega', 'hora_recojo', 'recibido_por', 'entregado_por',
+        'remision_id', 'historia_clinica_id', 'docente_id', 'autorizado', 'fecha_autorizacion', 'firma_docente', 'hora_entrega', 'hora_recojo', 'recibido_por', 'entregado_por',
         'cantidad_sobres',
         'cantidad_paquetes',
         'habilitada',
@@ -52,6 +52,16 @@ class Esterilizacion extends Model
     public function clinica()
     {
         return $this->belongsTo(Clinica::class, 'clinica_id');
+    }
+
+    public function remision(): BelongsTo
+    {
+        return $this->belongsTo(Remision::class, 'remision_id');
+    }
+
+    public function historiaClinica(): BelongsTo
+    {
+        return $this->belongsTo(HistoriaClinica::class, 'historia_clinica_id');
     }
 
     public function estudiante()

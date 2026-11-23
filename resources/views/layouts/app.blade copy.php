@@ -1924,14 +1924,6 @@
             flex-wrap: wrap;
         }
 
-        .welcome-eyebrow {
-            margin: 0 0 12px;
-            color: var(--teal);
-            font: 700 11px -apple-system, sans-serif;
-            letter-spacing: 0.18em;
-            text-transform: uppercase;
-        }
-
         .welcome-title {
             margin: 0;
             font: 300 clamp(24px, 4vw, 36px) -apple-system, sans-serif;
@@ -2627,15 +2619,6 @@
         .student-patients-hero__icon svg {
             width: 26px;
             height: 26px;
-        }
-
-        .student-patients-hero__eyebrow {
-            display: block;
-            margin-bottom: 4px;
-            color: var(--teal);
-            font: 700 10.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-            letter-spacing: 0.1em;
-            text-transform: uppercase;
         }
 
         .student-patients-hero h1 {
@@ -4991,10 +4974,6 @@
 
             .welcome-title {
                 font-size: 20px;
-            }
-
-            .welcome-eyebrow {
-                font-size: 10px;
             }
 
             .stat-card {
@@ -7565,14 +7544,6 @@
         .solicitud-detail-title-row h3,
         .solicitud-detail-section-heading h4 {
             margin: 0;
-        }
-
-        .solicitud-detail-eyebrow {
-            color: var(--muted);
-            font-size: 10px;
-            font-weight: 800;
-            letter-spacing: 0.1em;
-            text-transform: uppercase;
         }
 
         .solicitud-detail-body {

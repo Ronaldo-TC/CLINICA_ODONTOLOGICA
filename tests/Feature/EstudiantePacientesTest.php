@@ -255,20 +255,19 @@ class EstudiantePacientesTest extends TestCase
             ->assertSee('Guardar cantidades utilizadas')->assertSee('Pago propio')->assertDontSee('Pago ajeno');
     }
 
-    public function test_student_creates_an_independent_sterilization_request_via_ajax(): void
+    public function test_student_creates_a_sterilization_request_for_its_clinical_history_via_ajax(): void
     {
         $case = $this->clinicalCase();
 
         $this->actingAs($case['student'])->postJson(route('esterilizacion.store'), [
-            'estudiante_id' => $case['student']->id,
-            'clinica_id' => $case['clinic']->id,
+            'historia_clinica_id' => $case['history']->id,
             'cantidad_sobres' => 3,
             'descripcion' => 'Instrumental de operatoria',
             'habilitada' => true,
         ])->assertCreated()->assertJsonPath('success', true);
 
         $this->assertDatabaseHas('esterilizaciones', [
-            'remision_id' => null,
+            'historia_clinica_id' => $case['history']->id,
             'docente_id' => null,
             'estudiante_id' => $case['student']->id,
             'descripcion' => 'Instrumental de operatoria',
@@ -283,40 +282,37 @@ class EstudiantePacientesTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors('clinica_id');
     }
 
-    public function test_sterilization_request_rejects_a_clinic_not_assigned_to_the_student(): void
+    public function test_sterilization_request_rejects_a_history_not_assigned_to_the_student(): void
     {
         $case = $this->clinicalCase();
         $other = $this->clinicalCase();
 
         $this->actingAs($case['student'])->postJson(route('esterilizacion.store'), [
-            'estudiante_id' => $case['student']->id,
-            'clinica_id' => $other['clinic']->id,
+            'historia_clinica_id' => $other['history']->id,
             'cantidad_sobres' => 2,
             'descripcion' => 'Instrumental ajeno',
-        ])->assertUnprocessable()->assertJsonValidationErrors('estudiante_id');
+        ])->assertNotFound();
 
         $this->assertDatabaseMissing('esterilizaciones', [
-            'estudiante_id' => $case['student']->id,
-            'clinica_id' => $other['clinic']->id,
+            'historia_clinica_id' => $other['history']->id,
         ]);
     }
 
     public function test_history_detail_excludes_sterilization_controls_of_other_patients_in_the_same_specialty(): void
     {
         $case = $this->clinicalCase();
+        $other = $this->clinicalCase();
         $referral = $this->assignedReferral($case);
-        $otherReferral = $referral->replicate();
-        $otherReferral->save();
         $fields = ['estudiante_id' => $case['student']->id, 'docente_id' => $case['teacher']->id,
             'clinica_id' => $case['clinic']->id, 'periodo_id' => $case['history']->periodo_id,
             'usuario_id' => $case['student']->id, 'cantidad_sobres' => 1, 'cantidad_paquetes' => 0, 'habilitada' => true];
-        $own = Esterilizacion::create($fields + ['remision_id' => $referral->id, 'descripcion' => 'Material del paciente']);
+        $own = Esterilizacion::create($fields + ['remision_id' => $referral->id, 'historia_clinica_id' => $case['history']->id, 'descripcion' => 'Material del paciente']);
         $general = Esterilizacion::create($fields + ['descripcion' => 'Material general']);
-        Esterilizacion::create($fields + ['remision_id' => $otherReferral->id, 'descripcion' => 'Material de otro paciente']);
+        Esterilizacion::create($fields + ['historia_clinica_id' => $other['history']->id, 'descripcion' => 'Material de otro paciente']);
 
         $this->actingAs($case['student'])->get(route('estudiante.historia', $case['history']->id))
-            ->assertViewHas('esterilizaciones', fn ($records): bool => $records->modelKeys() === [$general->id, $own->id])
-            ->assertSee('Material del paciente')->assertSee('Material general')->assertDontSee('Material de otro paciente');
+            ->assertViewHas('esterilizaciones', fn ($records): bool => $records->modelKeys() === [$own->id])
+            ->assertSee('Material del paciente')->assertDontSee('Material general')->assertDontSee('Material de otro paciente');
     }
 
     public function test_student_finalizes_a_treatment_via_ajax_and_leaves_teacher_confirmation_pending(): void

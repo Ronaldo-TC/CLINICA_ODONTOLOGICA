@@ -52,7 +52,6 @@
 
 <div class="welcome-card dashboard-welcome">
     <div>
-        <p class="welcome-eyebrow">Tu clínica, de un vistazo</p>
         <h2 class="welcome-title">Bienvenido, <strong>{{ $user?->nombre_completo ?? 'usuario' }}</strong></h2>
         <p class="welcome-text">Consulta la actividad, los indicadores y los próximos vencimientos de tu área.</p>
     </div>

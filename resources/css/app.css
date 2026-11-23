@@ -662,16 +662,6 @@ select.form-control {
     gap: 16px;
 }
 
-.radiologia-upload-card__eyebrow {
-    display: block;
-    margin-bottom: 4px;
-    color: var(--teal);
-    font-size: 9.5px;
-    font-weight: 800;
-    letter-spacing: 0.11em;
-    text-transform: uppercase;
-}
-
 .radiologia-upload-card__heading h3 {
     margin: 0;
     color: var(--ink);
@@ -966,7 +956,6 @@ tbody tr:last-child td {
     height: 24px;
 }
 
-.radiology-modal__eyebrow,
 .radiology-modal__patient-label {
     display: block;
     color: var(--muted);
@@ -1296,14 +1285,6 @@ body.app-ready .content {
 .cash-receipt-success__icon svg {
     width: 34px;
     height: 34px;
-}
-
-.cash-receipt-success__eyebrow {
-    color: #15803d;
-    font-size: .75rem;
-    font-weight: 800;
-    letter-spacing: .12em;
-    text-transform: uppercase;
 }
 
 .cash-receipt-success h3 {

@@ -14,7 +14,6 @@
         <div class="student-patients-hero__main">
             <span class="student-patients-hero__icon" aria-hidden="true"><x-icono nombre="historia" /></span>
             <div>
-                <span class="student-patients-hero__eyebrow">{{ $esPortalEstudiante ? 'Portal estudiantil' : 'Gestión clínica' }}</span>
                 <h1>{{ $esPortalEstudiante ? 'Mis Historias Clínicas' : ($esDocente ? 'Historias de mis estudiantes' : 'Historias Clínicas') }}</h1>
                 <p>
                     @if($esPortalEstudiante)
