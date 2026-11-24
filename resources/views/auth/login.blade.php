@@ -29,17 +29,12 @@
 
         <header class="site-brand" aria-label="Clínica Odontológica UPEA">
             <picture class="brand-emblem">
-                <source srcset="{{ asset('images/login/logo-compacto.webp') }}" type="image/webp">
-                <img src="{{ asset('images/login/logo.png') }}" alt="Emblema de la Carrera de Odontología UPEA" width="64" height="64">
+                <img src="{{ asset('images/login/logo-oscuro.png') }}" alt="Emblema de la Carrera de Odontología UPEA" width="180" height="82">
             </picture>
-            <div class="brand-name">
-                <strong>Clínica Odontológica</strong>
-                <span>UPEA · U-TIC</span>
-            </div>
+            
         </header>
 
         <section class="login-presentation" aria-labelledby="presentation-title">
-            <p class="presentation-kicker"><span aria-hidden="true"></span>Plataforma clínica universitaria</p>
             <h1 id="presentation-title">Gestión clínica que acompaña <em>cada sonrisa.</em></h1>
             <p class="presentation-description">Un entorno integrado para organizar la atención del paciente, el seguimiento clínico y la formación académica.</p>
 
@@ -62,8 +57,7 @@
         <aside class="login-card" aria-labelledby="login-title">
             <div class="card-brand" aria-hidden="true">
                 <picture class="card-emblem">
-                    <source srcset="{{ asset('images/login/logo-compacto.webp') }}" type="image/webp">
-                    <img src="{{ asset('images/login/logo.png') }}" alt="" width="58" height="58">
+                    <img src="{{ asset('images/login/logo-claro.png') }}" alt="" width="58" height="58">
                 </picture>
                 <div class="card-brand-name">
                     <strong>Clínica Odontológica</strong>
@@ -72,10 +66,7 @@
             </div>
 
             <header class="card-heading">
-                <p class="secure-label">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>
-                    Acceso institucional seguro
-                </p>
+                
                 <h2 id="login-title">Iniciar sesión</h2>
                 <p>Ingresa tus credenciales para acceder al sistema clínico.</p>
             </header>
