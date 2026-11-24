@@ -45,7 +45,9 @@ class ReportesClinicosTest extends TestCase
         $respuesta = $this->actingAs($admin)->get(route($modulo.'.reporte'));
 
         $respuesta->assertOk()->assertViewIs('reportes.modulo')
-            ->assertSeeText('Imprimir / Guardar PDF')
+            ->assertSeeText(['Descargar PDF', 'Imprimir'])
+            ->assertSee('onclick="window.print()"', false)
+            ->assertDontSeeText('Imprimir / Guardar PDF')
             ->assertHeaderContains('Cache-Control', 'no-store');
         $this->get(route($modulo.'.index'))->assertSee(route($modulo.'.reporte'), false);
     }
@@ -90,9 +92,11 @@ class ReportesClinicosTest extends TestCase
         $respuesta = $this->actingAs($this->clinicalUser('admin'))->get(route('admisiones.reporte-paciente', $caso['admission']->id));
 
         $respuesta->assertOk()->assertViewIs('reportes.paciente')
-            ->assertSeeText(['Clínica de Admisión', 'Ficha Odontológica', 'Dolor al masticar', 'Control preventivo anual'])
+            ->assertSeeText(['Clínica de Admisión', 'Ficha Odontológica', 'Dolor al masticar', 'Control preventivo anual', 'Imprimir'])
+            ->assertSeeInOrder(['Dolor al masticar', 'Control preventivo anual'])
+            ->assertSee('onclick="window.print()"', false)
             ->assertDontSeeText(['Antecedente de ejemplo', 'Historia médica anterior', 'Resumen consolidado', 'Historias clínicas y evolución de tratamientos', 'Pagos del paciente'])
-            ->assertViewHas('admisiones', fn ($registros): bool => $registros->modelKeys() === [$segundaAdmision->id, $caso['admission']->id])
+            ->assertViewHas('admisiones', fn ($registros): bool => $registros->modelKeys() === [$caso['admission']->id, $segundaAdmision->id])
             ->assertViewHas('remisiones', fn ($registros) => $registros->modelKeys() === [$remision->id])
             ->assertViewHas('pagos', fn ($registros) => $registros->modelKeys() === [$pago->id])
             ->assertHeaderContains('Cache-Control', 'no-store');

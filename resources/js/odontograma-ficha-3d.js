@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import {
+    aplicarAccesoriosModelo,
     aplicarEstadoModelo,
     esVisibleEnEscena,
     identificarPieza,
@@ -71,6 +72,7 @@ function inicializarVisor(visor) {
     let controls = null;
     let resizeObserver = null;
     let piezaSeleccionada = null;
+    const accesorios = new Map();
 
     const denticionActual = () => selectorDenticion.value;
 
@@ -109,6 +111,10 @@ function inicializarVisor(visor) {
             raices: mostrarRaices.checked,
             huesos: mostrarHuesos.checked,
             seleccion: piezaSeleccionada ? { pieza: piezaSeleccionada, cara: null } : null,
+        });
+        aplicarAccesoriosModelo(indice, datos, {
+            denticion: denticionActual(),
+            instancias: accesorios,
         });
     };
 

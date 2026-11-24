@@ -182,7 +182,7 @@
     <nav class="report-actions" aria-label="Acciones del reporte">
         <a href="{{ $volver }}">Volver al módulo</a>
         <a href="{{ $descargarPdf }}">Descargar PDF</a>
-        <a class="primary" href="{{ $imprimirPdf }}" target="_blank" rel="noopener">Imprimir / Guardar PDF</a>
+        <button class="primary" type="button" onclick="window.print()">Imprimir</button>
     </nav>
     @endunless
     <main class="report-paper">
@@ -197,7 +197,7 @@
         <h1>{{ $titulo }}</h1>
         @endunless
         @yield('reporte')
-        @unless($esPdf)<footer class="report-footer"><span>Clínica Odontológica UPEA · {{ $codigo }}</span><span>Documento de uso interno · Información confidencial</span></footer>@endunless
+        @unless($esPdf || ($usarDisenoFicha ?? false))<footer class="report-footer"><span>Clínica Odontológica UPEA · {{ $codigo }}</span><span>Documento de uso interno · Información confidencial</span></footer>@endunless
     </main>
     @unless($esPdf)
     @stack('scripts')

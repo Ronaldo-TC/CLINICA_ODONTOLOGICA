@@ -18,30 +18,32 @@ class ReportePaciente
     {
         $paciente = $admision->paciente()->firstOrFail();
         $relacionesAdmision = ['paciente', 'motivoConsulta', 'estudiante', 'responsable', 'clinicaEstudiante', 'clinicaResponsable', 'registradoPor'];
-        $relacionesAdmision['remisiones'] = function (HasMany $query) use ($soloFicha): void {
-            $query->with(['clinica', 'estudiante', 'docente'])
+        $relacionesAdmision['remisiones'] = function (HasMany $query): void {
+            $query->with([
+                'clinica',
+                'estudiante',
+                'docente',
+                'esterilizaciones' => fn (HasMany $esterilizaciones) => $esterilizaciones
+                    ->with(['docente', 'receptor', 'preparador', 'usuario'])
+                    ->orderByDesc('fecha_entrega')
+                    ->orderByDesc('id'),
+                'insumosSolicitados' => fn (HasMany $solicitudes) => $solicitudes
+                    ->with(['tratamiento', 'docente', 'encargado', 'receptor', 'detalles.insumo'])
+                    ->orderByDesc('fecha_solicitud')
+                    ->orderByDesc('id'),
+            ])
                 ->orderByDesc('fecha_asignacion')
                 ->orderByDesc('id');
-
-            if ($soloFicha) {
-                $query->with([
-                    'esterilizaciones' => fn (HasMany $esterilizaciones) => $esterilizaciones
-                        ->with(['docente', 'receptor', 'preparador', 'usuario'])
-                        ->orderByDesc('fecha_entrega')
-                        ->orderByDesc('id'),
-                    'insumosSolicitados' => fn (HasMany $solicitudes) => $solicitudes
-                        ->with(['tratamiento', 'docente', 'encargado', 'receptor', 'detalles.insumo'])
-                        ->orderByDesc('fecha_solicitud')
-                        ->orderByDesc('id'),
-                ]);
-            }
         };
 
         $admisiones = AccesoClinico::admisiones(Admision::query(), $usuario)
             ->where('paciente_id', $paciente->id)
             ->when($soloFicha, fn (Builder $query) => $query->whereKey($admision->id))
             ->with($relacionesAdmision)
-            ->orderByDesc('fecha_admision')->orderByDesc('id')->get();
+            ->orderByRaw('COALESCE(fecha_admision, DATE(created_at)) ASC')
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->get();
         $permisos = collect(['historias', 'remisiones', 'radiologias', 'cajas'])
             ->mapWithKeys(fn (string $modulo): array => [$modulo => ! $soloFicha && ($usuario->hasRole('admin') || $usuario->canAny([$modulo.'.ver', $modulo.'.gestionar']))])->all();
         $historias = $permisos['historias']

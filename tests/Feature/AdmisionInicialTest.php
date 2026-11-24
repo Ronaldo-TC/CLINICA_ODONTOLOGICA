@@ -247,7 +247,7 @@ class AdmisionInicialTest extends TestCase
         $caso = $this->clinicalCase();
         $caso['admission']->update(['talla_mts' => 1.65, 'firma' => self::FIRMA, 'bm' => 'Observación única de esta ficha', 'asimetria_facial' => false]);
         Admision::create(['paciente_id' => $caso['admission']->paciente_id, 'gpe' => 'Bueno', 'motivo_consulta' => 'Otra admisión que no debe incluirse']);
-        $imprimirPdf = route('admisiones.ficha-pdf', [
+        $rutaVisualizacionAnterior = route('admisiones.ficha-pdf', [
             'admision' => $caso['admission']->id,
             'formato' => 'pdf',
             'visualizar' => 1,
@@ -255,10 +255,11 @@ class AdmisionInicialTest extends TestCase
         $this->actingAs($this->clinicalUser('admin'))->get(route('admisiones.ficha-pdf', ['admision' => $caso['admission']->id]))
             ->assertOk()->assertViewHas('admisiones', fn ($admisiones): bool => $admisiones->count() === 1)
             ->assertSee('1.65 m')->assertSee('Observación única de esta ficha')
-            ->assertSeeText(['Descargar PDF', 'Imprimir / Guardar PDF'])
+            ->assertSeeText(['Descargar PDF', 'Imprimir'])
             ->assertSee('href="'.route('admisiones.ficha-pdf', ['admision' => $caso['admission']->id, 'formato' => 'pdf']).'"', false)
-            ->assertSee($imprimirPdf)
-            ->assertDontSee('window.print()', false)
+            ->assertSee('onclick="window.print()"', false)
+            ->assertDontSeeText('Imprimir / Guardar PDF')
+            ->assertDontSee($rutaVisualizacionAnterior)
             ->assertSee(self::FIRMA, false)->assertDontSee('Otra admisión que no debe incluirse')
             ->assertDontSee('Historias clínicas y evolución de tratamientos');
 
@@ -267,9 +268,9 @@ class AdmisionInicialTest extends TestCase
             ->assertHeaderContains('Content-Disposition', 'attachment; filename="ficha-'.$caso['admission']->id.'-');
         $this->assertStringStartsWith('%PDF-', $respuesta->getContent());
 
-        $this->get($imprimirPdf)
+        $this->get($rutaVisualizacionAnterior)
             ->assertOk()->assertHeader('Content-Type', 'application/pdf')
-            ->assertHeaderContains('Content-Disposition', 'inline; filename="ficha-'.$caso['admission']->id.'-');
+            ->assertHeaderContains('Content-Disposition', 'attachment; filename="ficha-'.$caso['admission']->id.'-');
     }
 
     public function test_la_ficha_pdf_exige_autenticacion_y_permiso(): void

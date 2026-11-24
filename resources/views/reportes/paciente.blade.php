@@ -2226,6 +2226,34 @@
         page-break-after: auto;
     }
 
+    .patient-report__formal-admissions .admission-second-sheet {
+        break-after: page;
+        page-break-after: always;
+    }
+
+    .patient-report__formal-admissions .admission-second-sheet:last-child {
+        break-after: auto;
+        page-break-after: auto;
+    }
+.patient-report__formal-admissions .admission-sheet:nth-child(3) {
+    padding-top: 9mm;
+}
+.patient-report__formal-admissions .admission-sheet:nth-child(5) {
+    padding-top: 9mm;
+}
+.patient-report__formal-admissions .admission-sheet:nth-child(7) {
+    padding-top: 9mm;
+}
+.patient-report__formal-admissions .admission-sheet:nth-child(9) {
+    padding-top: 9mm;
+}
+.patient-report__formal-admissions .admission-sheet:nth-child(11) {
+    padding-top: 9mm;
+}
+.patient-report__formal-admissions .admission-sheet:nth-child(13) {
+    padding-top: 9mm;
+}
+
     .patient-history-document {
         break-before: page;
         page-break-before: always;
@@ -2606,6 +2634,7 @@
     <div class="patient-report--ficha patient-report__formal-admissions">
         @foreach($admisiones as $ficha)
         @include('reportes.partials.ficha-admision-pdf', ['ficha' => $ficha, 'hallazgosFicha' => $hallazgos[$ficha->id]])
+        @include('reportes.partials.ficha-admision-segunda-hoja', ['ficha' => $ficha])
         @endforeach
     </div>
     @else

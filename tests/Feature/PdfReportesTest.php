@@ -88,8 +88,6 @@ class PdfReportesTest extends TestCase
         $this->actingAs($usuario)->get(route('admisiones.reporte', ['formato' => 'pdf']))->assertForbidden();
         $this->actingAs($this->clinicalUser('admin'))->getJson(route('admisiones.reporte', ['formato' => 'exe']))
             ->assertUnprocessable()->assertJsonValidationErrors('formato');
-        $this->getJson(route('admisiones.reporte', ['formato' => 'pdf', 'visualizar' => 'invalido']))
-            ->assertUnprocessable()->assertJsonValidationErrors('visualizar');
     }
 
     public function test_el_reporte_estadistico_exporta_todos_los_indicadores_sin_recursos_externos(): void
@@ -139,7 +137,7 @@ class PdfReportesTest extends TestCase
         $this->assertGreaterThan(20000, strlen($respuesta->getContent()));
     }
 
-    public function test_la_ficha_ocupa_dos_hojas_y_el_pdf_del_paciente_genera_una_pagina_por_admision(): void
+    public function test_la_ficha_y_el_reporte_del_paciente_generan_dos_hojas_por_admision(): void
     {
         $caso = $this->approvedProgress();
         $caso['admission']->update([
@@ -172,12 +170,12 @@ class PdfReportesTest extends TestCase
         ]))->assertOk();
 
         $this->assertPdfOficioDeDosPaginas($ficha->getContent());
-        $this->assertSame(2, preg_match_all('/\/Type\s*\/Page(?!s)\b/', $historial->getContent()));
+        $this->assertSame(4, preg_match_all('/\/Type\s*\/Page(?!s)\b/', $historial->getContent()));
         $this->assertGreaterThanOrEqual(32, preg_match_all('/\/Subtype\s*\/Image\b/', $historial->getContent()));
         $this->assertPdfOficio($historial->getContent());
     }
 
-    public function test_la_ficha_completa_responsables_esterilizacion_e_insumos_desde_la_remision(): void
+    public function test_la_ficha_y_el_reporte_del_paciente_completan_responsables_esterilizacion_e_insumos_desde_la_remision(): void
     {
         $caso = $this->clinicalCase();
         $caso['admission']->paciente->update([
@@ -226,21 +224,28 @@ class PdfReportesTest extends TestCase
             'fecha_solicitud' => '2026-11-19',
         ]);
 
-        $respuesta = $this->actingAs($this->clinicalUser('admin'))
+        $contenidoSegundaHoja = [
+            'PACIENTE',
+            'PRUEBA MAYÚSCULAS',
+            'ESTUDIANTE ASIGNADO PRUEBA',
+            'DOCENTE RESPONSABLE PRUEBA',
+            'CONTROL DE ESTERILIZACIÓN',
+            'SOLICITUD DE INSUMOS',
+            'INSUMO EXISTENTE',
+            '08:15',
+            '10:45',
+        ];
+        $admin = $this->clinicalUser('admin');
+        $respuesta = $this->actingAs($admin)
             ->get(route('admisiones.ficha-pdf', $caso['admission']->id));
 
         $respuesta->assertOk()
-            ->assertSeeText([
-                'PACIENTE',
-                'PRUEBA MAYÚSCULAS',
-                'ESTUDIANTE ASIGNADO PRUEBA',
-                'DOCENTE RESPONSABLE PRUEBA',
-                'CONTROL DE ESTERILIZACIÓN',
-                'SOLICITUD DE INSUMOS',
-                'INSUMO EXISTENTE',
-                '08:15',
-                '10:45',
-            ])
+            ->assertSeeText($contenidoSegundaHoja)
+            ->assertSee(asset('images/historia/logohistoria.png'), false);
+
+        $this->get(route('admisiones.reporte-paciente', $caso['admission']->id))
+            ->assertOk()
+            ->assertSeeText($contenidoSegundaHoja)
             ->assertSee(asset('images/historia/logohistoria.png'), false);
     }
 

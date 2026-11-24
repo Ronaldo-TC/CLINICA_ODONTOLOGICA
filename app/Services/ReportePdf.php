@@ -15,7 +15,6 @@ class ReportePdf
     {
         $request->validate([
             'formato' => ['nullable', Rule::in(['html', 'pdf'])],
-            'visualizar' => ['nullable', 'boolean'],
         ]);
         $esPdf = $request->input('formato') === 'pdf';
         $datos['esPdf'] = $esPdf;
@@ -25,9 +24,6 @@ class ReportePdf
         );
         $datos['descargarPdf'] = route($request->route()->getName(), array_merge(
             $parametrosReporte, ['formato' => 'pdf']
-        ));
-        $datos['imprimirPdf'] = route($request->route()->getName(), array_merge(
-            $parametrosReporte, ['formato' => 'pdf', 'visualizar' => 1]
         ));
         $cabeceras = ['Cache-Control' => 'private, no-store', 'Pragma' => 'no-cache', 'X-Content-Type-Options' => 'nosniff'];
         if (! $esPdf) {
@@ -68,9 +64,7 @@ class ReportePdf
             $pdf->landscape();
         }
 
-        $pdf = $request->boolean('visualizar')
-            ? $pdf->inline($nombre)
-            : $pdf->name($nombre)->download();
+        $pdf = $pdf->name($nombre)->download();
 
         return $pdf->headers($cabeceras)->toResponse($request);
     }
