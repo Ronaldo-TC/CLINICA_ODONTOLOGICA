@@ -549,7 +549,7 @@ class TratamientoController extends Controller
         $this->flujo->autorizarSesion($registro, $request->user(), $data['observacion_docente'] ?? null);
 
         return $request->expectsJson()
-            ? response()->json(['success' => true, 'message' => 'Avance autorizado para solicitar insumos.'])
-            : back()->with('success', 'Avance autorizado para solicitar insumos.');
+            ? response()->json(['success' => true, 'message' => 'Avance autorizado para tratamientos y solicitar insumos.'])
+            : back()->with('success', 'Avance autorizado para tratamientos y solicitar insumos.');
     }
 }

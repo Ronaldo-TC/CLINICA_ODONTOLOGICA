@@ -90,7 +90,7 @@
                     <form action="{{ route('solicitudes-radiologicas.revisar', $solicitudRadiologica) }}" method="POST" class="actions">
                         @csrf
                         <input type="hidden" name="accion" value="autorizar">
-                        <button class="btn btn-sm btn-primary" type="submit">Autorizar para Caja</button>
+                        <button class="btn btn-sm btn-primary" type="submit">Autorizar para Radiografía RX</button>
                     </form>
                     <form action="{{ route('solicitudes-radiologicas.revisar', $solicitudRadiologica) }}" method="POST" class="actions">
                         @csrf
@@ -170,7 +170,7 @@
                 <td>
                     @if($puedeAutorizarTratamientos && in_array($tratamiento->estado, ['pendiente', 'propuesta'], true) && !$tratamiento->estaAutorizado())
                         <form action="{{ route('tratamientos-realizados.autorizar', $tratamiento->id) }}" method="POST">
-                            @csrf<button type="submit" class="btn btn-sm btn-primary">Habilitar pago en Caja</button>
+                            @csrf<button type="submit" class="btn btn-sm btn-primary">Autororizar tratamiento</button>
                         </form>
                     @elseif($tratamiento->estaAutorizado() && in_array($tratamiento->estado, ['autorizado', 'en_proceso'], true))
                         <small>Disponible para emitir recibo en Caja.</small>

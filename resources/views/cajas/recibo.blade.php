@@ -208,19 +208,19 @@
 
         .receipt-value--dia {
             left: 58.5%;
-            top: 21.2%;
+            top: 21.5%;
             width: 5.7%;
         }
 
         .receipt-value--mes {
             left: 64.3%;
-            top: 21.2%;
+            top: 21.5%;
             width: 5.7%;
         }
 
         .receipt-value--anio {
             left: 70.1%;
-            top: 21.2%;
+            top: 21.5%;
             width: 6.2%;
         }
 
@@ -233,25 +233,25 @@
         }
 
         .receipt-value--paciente {
-            left: 31.5%;
+            left: 30.5%;
             top: 29.4%;
-            width: 22%;
+            width: 24%;
         }
 
         .receipt-value--paciente-documento {
-            left: 54%;
+            left: 60%;
             top: 29.4%;
-            width: 12.5%;
+            width: 13.5%;
         }
 
         .receipt-value--paciente-nacimiento {
-            left: 67%;
+            left: 71.6%;
             top: 29.4%;
             width: 16%;
         }
 
         .receipt-value--paciente-edad {
-            left: 83.5%;
+            left: 85.5%;
             top: 29.4%;
             width: 9.5%;
         }
@@ -269,7 +269,7 @@
         }
 
         .receipt-value--docente {
-            left: 36%;
+            left: 40%;
             top: 42.1%;
             width: 47.5%;
         }
@@ -338,8 +338,8 @@
         }
 
         .receipt-value--responsable {
-            left: 59%;
-            top: 81.5%;
+            left: 55%;
+            top: 82.9%;
             width: 30%;
         }
 
@@ -350,8 +350,8 @@
         }
 
         .receipt-value--estudiante-firma {
-            left: 5.5%;
-            top: 81.5%;
+            left: 6.5%;
+            top: 83%;
             width: 42%;
         }
 
@@ -365,7 +365,7 @@
         .receipt-number__label,
         .receipt-number__value {
             font-family: Arial, Helvetica, sans-serif;
-            font-size: 11pt;
+            font-size: 10pt;
         }
 
         .void-watermark {
@@ -451,26 +451,26 @@
             }
 
             .receipt-value {
-                font-size: 11pt;
+                font-size: 10pt;
             }
 
             .receipt-value--numero {
-                font-size: 11pt;
+                font-size: 10pt;
             }
 
             .receipt-number__value {
-                font-size: 11pt;
+                font-size: 10pt;
             }
 
             .receipt-value--importe,
             .receipt-value--total,
             .receipt-value--cuenta,
             .receipt-value--saldo {
-                font-size: 11pt;
+                font-size: 10pt;
             }
 
             .receipt-value--centavos {
-                font-size: 11pt;
+                font-size: 10pt;
             }
         }
     </style>

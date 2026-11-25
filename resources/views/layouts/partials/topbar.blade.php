@@ -158,7 +158,7 @@
     <div class="topbar-actions">
 
         {{-- ---------- Buscador global ---------- --}}
-        <button type="button"
+        <!-- <button type="button"
             class="topbar-search-trigger"
             id="paletteTrigger"
             data-open-palette
@@ -172,7 +172,7 @@
             <span class="search-trigger-keys" aria-hidden="true">
                 <kbd class="kbd">Ctrl</kbd><kbd class="kbd">K</kbd>
             </span>
-        </button>
+        </button> -->
 
         {{-- ---------- Notificaciones ---------- --}}
         <div class="topbar-menu" data-dropdown>

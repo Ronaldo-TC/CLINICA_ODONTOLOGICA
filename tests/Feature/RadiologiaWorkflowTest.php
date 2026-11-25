@@ -137,7 +137,7 @@ class RadiologiaWorkflowTest extends TestCase
         ]))->assertOk();
         $this->assertStringContainsString('Radiografía &lt;script&gt;alert(1)&lt;/script&gt;', $teacherModal->json('html'));
         $this->assertStringNotContainsString('<script>alert(1)</script>', $teacherModal->json('html'));
-        $this->assertStringContainsString('Autorizar para Caja', $teacherModal->json('html'));
+        $this->assertStringContainsString('Autorizar para Radiografía RX', $teacherModal->json('html'));
         $this->assertStringContainsString(route('solicitudes-radiologicas.revisar', $request), $teacherModal->json('html'));
 
         $this->postJson(route('solicitudes-radiologicas.revisar', $request), [

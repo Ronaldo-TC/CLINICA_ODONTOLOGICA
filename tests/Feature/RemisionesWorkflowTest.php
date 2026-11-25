@@ -230,6 +230,9 @@ class RemisionesWorkflowTest extends TestCase
             ->assertJsonPath('titulo', 'Asignar estudiante');
 
         $this->assertStringContainsString('id="formAsignacionRemision"', $response->json('html'));
+        $this->assertStringContainsString('modal-asignacion-resumen', $response->json('html'));
+        $this->assertStringContainsString('Seleccionar estudiante', $response->json('html'));
+        $this->assertStringContainsString('Docente responsable', $response->json('html'));
         $this->assertStringContainsString('Buscar estudiante por CI o nombre', $response->json('html'));
         $this->assertStringContainsString('aria-autocomplete="list"', $response->json('html'));
         $this->assertStringContainsString('data-estudiante-opcion', $response->json('html'));

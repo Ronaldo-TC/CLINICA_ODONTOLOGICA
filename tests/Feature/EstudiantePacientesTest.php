@@ -38,6 +38,8 @@ class EstudiantePacientesTest extends TestCase
             ->assertSee('Mis Historias Clínicas')->assertSee('Mis Pacientes Admitidos')
             ->assertDontSee('Mis Pacientes Designados')
             ->assertSee('Pacientes derivados')->assertSee('Esterilización')->assertSee('data-estudiante-filtros', false)
+            ->assertSee('Ficha #'.$case['admission']->numero_ficha)
+            ->assertDontSee('Historia #'.$case['history']->id)
             ->assertSee('Ver ficha')->assertSee(route('admisiones.show', [
                 'admision' => $case['admission']->id,
                 'origen' => 'historias',
@@ -97,6 +99,8 @@ class EstudiantePacientesTest extends TestCase
             'origen' => 'derivados',
         ]), $response->json('tabla'));
         $this->assertStringContainsString('Ver ficha', $response->json('tabla'));
+        $this->assertStringContainsString('Ficha #'.$case['admission']->numero_ficha, $response->json('tabla'));
+        $this->assertStringNotContainsString('Derivación #'.$referral->id, $response->json('tabla'));
     }
 
     public function test_admission_card_returns_to_the_student_page_that_opened_it(): void

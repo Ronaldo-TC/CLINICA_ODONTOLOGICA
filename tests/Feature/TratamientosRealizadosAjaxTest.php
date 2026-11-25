@@ -20,6 +20,8 @@ class TratamientosRealizadosAjaxTest extends TestCase
 
         $this->actingAs($case['student'])->get(route('tratamientos-realizados.index'))->assertOk()
             ->assertSee('id="tablaAtenciones"', false)->assertSee('id="tbodyAtenciones"', false)
+            ->assertSee('1 tratamientos encontrados')->assertSee('tratamientos realizados por ti')
+            ->assertSee('<td>1</td>', false)->assertDontSee('<td>#'.$case['realized']->id.'</td>', false)
             ->assertSee('Paciente')->assertSee('Costo (Bs)')->assertSee('En proceso')
             ->assertSee('100.00')->assertSee('Ver avances')->assertSee('Registrar avance')
             ->assertSee('aria-controls="avances-'.$case['realized']->id.'"', false)
@@ -45,6 +47,8 @@ class TratamientosRealizadosAjaxTest extends TestCase
         $this->actingAs($case['teacher'])->get(route('tratamientos-realizados.index'))
             ->assertSee('Bandeja de revisión docente')
             ->assertSee('data-review-count="avances">1</span>', false)
+            ->assertSee('tratamientos de tus estudiantes')
+            ->assertSee('Buscar paciente, estudiante o tratamiento')
             ->assertSee('Autorizar avance')
             ->assertDontSee('Registrar avance')
             ->assertDontSee('Proponer tratamiento');
@@ -58,6 +62,13 @@ class TratamientosRealizadosAjaxTest extends TestCase
             'buscar' => $case['student']->nombre_completo,
             'revision' => 'todos',
         ]))->assertOk()->assertJsonPath('total', 1);
+
+        $response = $this->getJson(route('tratamientos-realizados.tabla', [
+            'buscar' => $case['student']->ci,
+            'revision' => 'todos',
+        ]))->assertOk()->assertJsonPath('total', 1);
+
+        $this->assertStringContainsString('<td>1</td>', $response->json('filas'));
     }
 
     public function test_ajax_table_filters_by_patient_and_state_and_retains_progress(): void
@@ -86,6 +97,7 @@ class TratamientosRealizadosAjaxTest extends TestCase
         ]))->assertOk()->assertJsonPath('total', 16);
 
         $this->assertSame(1, substr_count($response->json('filas'), '<tr data-id='));
+        $this->assertStringContainsString('<td>16</td>', $response->json('filas'));
         $this->assertStringContainsString('Página 2 de 2', $response->json('paginacion'));
         $this->assertStringContainsString('estado=pendiente', $response->json('paginacion'));
         $this->assertStringContainsString(urlencode($case['admission']->paciente->ci), $response->json('paginacion'));

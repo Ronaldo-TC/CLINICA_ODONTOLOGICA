@@ -12,7 +12,7 @@
         $avancesPendientes = $avances->filter(fn ($sesion) => ! $sesion->autorizado || ! $sesion->autorizado_por || ! $sesion->fecha_autorizacion)->count();
     @endphp
     <tr data-id="{{ $registro->id }}">
-        <td>#{{ $registro->id }}</td>
+        <td>{{ $registros->firstItem() + $loop->index }}</td>
         <td>
             <strong>{{ $registro->historiaClinica?->paciente?->nombre_completo ?? 'Sin paciente' }}</strong>
             <br><small class="text-muted">CI: {{ $registro->historiaClinica?->paciente?->ci ?? '—' }}</small>

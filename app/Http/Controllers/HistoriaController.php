@@ -56,22 +56,49 @@ class HistoriaController extends Controller
 
     protected function buildIndexQuery(Request $request): Builder
     {
-        return AccesoClinico::historias(HistoriaClinica::query(), $request->user())->with([
+        $query = AccesoClinico::historias(HistoriaClinica::query()->select('historias_clinicas.*'), $request->user())->with([
             'paciente:id,ci,nombre,apellido_paterno,apellido_materno',
             'clinica:id,especialidad,modulo',
             'estudiante:id,nombre_completo',
             'docente:id,nombre_completo',
-        ])->withCount([
+            'admision:id,numero_ficha',
+        ]);
+
+        return $this->agregarConteosSeguimiento($query)->orderByDesc('id');
+    }
+
+    private function agregarConteosSeguimiento(Builder $query): Builder
+    {
+        $tratamientosDeHistoria = TratamientoRealizado::query()
+            ->select('tratamientos_realizados.id')
+            ->whereColumn('tratamientos_realizados.historia_clinica_id', 'historias_clinicas.id');
+
+        return $query->withCount([
+            'archivos',
+            'esterilizaciones as controles_esterilizacion_count' => fn (Builder $query) => $query->where('habilitada', true),
             'tratamientosRealizados',
-            'tratamientosRealizados as tratamientos_plan_pendientes_count' => fn (Builder $query) => $query
+            'tratamientosRealizados as tratamientos_pendientes_autorizacion_count' => fn (Builder $query) => $query
                 ->whereIn('estado', ['pendiente', 'propuesta'])
                 ->whereNull('autorizado_por'),
+            'sesionesAtencion as avances_pendientes_autorizacion_count' => fn (Builder $query) => $query
+                ->where(fn (Builder $pendientes) => $pendientes
+                    ->where('autorizado', false)
+                    ->orWhereNull('autorizado_por')
+                    ->orWhereNull('fecha_autorizacion')),
             'solicitudesRadiologicas as solicitudes_radiologicas_pendientes_count' => fn (Builder $query) => $query
                 ->whereIn('estado', [SolicitudRadiologica::PENDIENTE, SolicitudRadiologica::OBSERVADA]),
-            'solicitudesInsumos as solicitudes_insumos_plan_pendientes_count' => fn (Builder $query) => $query
+            'solicitudesInsumos as solicitudes_insumos_pendientes_count' => fn (Builder $query) => $query
                 ->where('tipo_solicitud', 'clinica')
                 ->where('estado', InsumoSolicitado::ESTADO_PENDIENTE),
-        ])->orderByDesc('id');
+        ])->addSelect([
+            'recibos_count' => Caja::query()
+                ->selectRaw('COUNT(*)')
+                ->where('habilitada', true)
+                ->where(fn (Builder $pagos) => $pagos
+                    ->whereIn('tratamiento_realizado_id', clone $tratamientosDeHistoria)
+                    ->orWhereHas('detalles', fn (Builder $detalles) => $detalles
+                        ->whereIn('tratamiento_realizado_id', clone $tratamientosDeHistoria))),
+        ]);
     }
 
     public function show(Request $request, int $historia): View|JsonResponse
@@ -862,13 +889,9 @@ class HistoriaController extends Controller
         $query = HistoriaClinica::query()->select(['id', 'remision_id', 'admision_id', 'paciente_id', 'clinica_id',
             'docente_id', 'estudiante_id', 'estado', 'autorizado', 'fecha_inicio', 'fecha_fin', 'created_at'])
             ->where('estudiante_id', $request->user()->id)
-            ->with(['paciente', 'clinica', 'docente', 'admision:id,motivo_consulta', 'remision:id,fecha_asignacion'])
-            ->withCount([
-                'archivos',
-                'tratamientosRealizados',
-                'solicitudesRadiologicas as solicitudes_radiologicas_pendientes_count' => fn (Builder $builder) => $builder
-                    ->whereIn('estado', [SolicitudRadiologica::PENDIENTE, SolicitudRadiologica::OBSERVADA]),
-            ]);
+            ->with(['paciente', 'clinica', 'docente', 'admision:id,numero_ficha,motivo_consulta', 'remision:id,fecha_asignacion']);
+
+        $this->agregarConteosSeguimiento($query);
 
         $datos = $this->datosListadoEstudiante($request, $query) + [
             'titulo' => 'Mis Historias Clínicas',

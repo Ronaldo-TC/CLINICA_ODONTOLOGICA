@@ -56,7 +56,7 @@ class CajaReciboImprimibleTest extends TestCase
             ->assertSee('Nro:')
             ->assertSee('receipt-number__value', false)
             ->assertSee('font-family: Arial, Helvetica, sans-serif;', false)
-            ->assertSee('font-size: 11pt;', false)
+            ->assertSee('font-size: 10pt;', false)
             ->assertSee('font-variant-numeric: lining-nums tabular-nums;', false)
             ->assertSee('<span class="receipt-value receipt-value--paciente-documento">C.I. 8456123</span>', false)
             ->assertSee('<span class="receipt-value receipt-value--paciente-nacimiento">F.N. 12/04/1995</span>', false)

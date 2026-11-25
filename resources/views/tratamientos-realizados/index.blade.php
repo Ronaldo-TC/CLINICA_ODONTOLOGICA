@@ -16,7 +16,7 @@
     </div>
     <div class="attention-hero__aside">
         <strong>{{ $registros->total() }}</strong>
-        <span>{{ $puedeRevisar ? 'tratamientos en la bandeja actual' : 'tratamientos encontrados' }}</span>
+        <span>{{ $esEstudiante ? 'tratamientos realizados por ti' : ($esDocente ? 'tratamientos de tus estudiantes' : 'tratamientos encontrados') }}</span>
     </div>
 </section>
 
@@ -105,7 +105,7 @@
     <div class="card-body">
         <form method="GET" action="{{ route('tratamientos-realizados.index') }}" class="form-grid" id="filtrosAtenciones">
             <div class="form-group">
-                <label for="filtro-buscar">{{ $puedeRevisar ? 'Buscar paciente, estudiante o tratamiento' : 'Buscar paciente o tratamiento' }}</label>
+                <label for="filtro-buscar">{{ $esDocente || $puedeRevisar ? 'Buscar paciente, estudiante o tratamiento' : 'Buscar paciente o tratamiento' }}</label>
                 <input id="filtro-buscar" name="buscar" value="{{ request('buscar') }}" class="form-control" placeholder="Nombre, CI, estudiante, tratamiento o pieza..." maxlength="200">
             </div>
             <div class="form-group">

@@ -42,6 +42,8 @@ class HistoriasSeguimientoTest extends TestCase
             ->assertSee('<th>Asignación clínica</th>', false)
             ->assertSee('<th>Seguimiento</th>', false)
             ->assertSee('<th>Administración</th>', false)
+            ->assertSee('Ficha #'.$case['admission']->numero_ficha)
+            ->assertDontSee('Historia #'.$case['history']->id)
             ->assertSee('Ver ficha')
             ->assertSee($admissionUrl, false)
             ->assertSee('id="modalSeguimientoHistoria"', false)
@@ -53,6 +55,8 @@ class HistoriasSeguimientoTest extends TestCase
             ->assertSee('data-seguimiento-seccion="archivos"', false)
             ->assertSee($url.'#insumos', false)->assertSee($url.'#cajas', false)->assertSee($url.'#esterilizaciones', false);
         $response = $this->getJson(route('historias.tabla'))->assertOk();
+        $this->assertStringContainsString('Ficha #'.$case['admission']->numero_ficha, $response->json('filas'));
+        $this->assertStringNotContainsString('Historia #'.$case['history']->id, $response->json('filas'));
         $this->assertStringContainsString('data-historia-seguimiento="'.$case['history']->id.'"', $response->json('filas'));
         $this->assertStringContainsString('data-seguimiento-seccion="tratamientos"', $response->json('filas'));
         $this->assertStringContainsString('data-seguimiento-seccion="radiologia"', $response->json('filas'));
@@ -88,6 +92,42 @@ class HistoriasSeguimientoTest extends TestCase
         $emptyResponse = $this->getJson(route('historias.tabla', ['buscar' => 'paciente inexistente']))->assertOk();
 
         $this->assertStringContainsString('colspan="4"', $emptyResponse->json('filas'));
+    }
+
+    public function test_follow_up_menu_shows_pending_and_available_item_counts(): void
+    {
+        $case = $this->approvedProgress();
+        $this->pendingTreatment($case);
+        $this->createHistoryProgress($case, false);
+        $this->supplyRequest($case);
+        $referral = $this->referral($case);
+        Esterilizacion::create([
+            'remision_id' => $referral->id, 'historia_clinica_id' => $case['history']->id, 'estudiante_id' => $case['student']->id, 'docente_id' => $case['teacher']->id,
+            'clinica_id' => $case['clinic']->id, 'periodo_id' => $case['history']->periodo_id, 'usuario_id' => $case['student']->id,
+            'cantidad_sobres' => 1, 'cantidad_paquetes' => 0, 'descripcion' => 'Control visible en el contador', 'habilitada' => true,
+        ]);
+        $case['history']->archivos()->create([
+            'nombre_original' => 'contador.pdf', 'nombre_guardado' => 'contador.pdf', 'ruta' => 'patients/contador.pdf',
+            'extension' => 'pdf', 'tipo' => 'application/pdf', 'tamano_bytes' => 100, 'hash' => hash('sha256', 'contador'),
+        ]);
+
+        $this->teacher($case);
+        $respuestaDocente = $this->get(route('historias.index'))->assertOk();
+
+        foreach ([
+            'tratamientos' => 2,
+            'recibos' => 1,
+            'solicitudes' => 1,
+            'controles' => 1,
+            'archivos' => 1,
+        ] as $seccion => $cantidad) {
+            $respuestaDocente->assertSee('data-seguimiento-contador="'.$seccion.'">'.$cantidad.'</span>', false);
+        }
+
+        $respuestaEstudiante = $this->actingAs($case['student'])->getJson(route('estudiante.historias'))->assertOk();
+        foreach (['tratamientos' => 2, 'recibos' => 1, 'solicitudes' => 1, 'controles' => 1, 'archivos' => 1] as $seccion => $cantidad) {
+            $this->assertStringContainsString('data-seguimiento-contador="'.$seccion.'">'.$cantidad.'</span>', $respuestaEstudiante->json('tabla'));
+        }
     }
 
     public function test_ajax_follow_up_modal_returns_only_the_selected_history_records(): void
@@ -229,7 +269,7 @@ class HistoriasSeguimientoTest extends TestCase
             ->assertOk()->json('html');
         $this->assertStringContainsString(route('tratamientos-realizados.autorizar', $treatment->id), $modal);
         $this->assertStringContainsString(route('tratamientos-realizados.rechazar', $treatment->id), $modal);
-        $this->get($historyUrl)->assertSee('Habilitar pago en Caja')
+        $this->get($historyUrl)->assertSee('Autororizar tratamiento')
             ->assertSee('action="'.route('tratamientos-realizados.autorizar', $treatment->id).'"', false);
         $this->from($historyUrl)->post(route('tratamientos-realizados.autorizar', $treatment->id))
             ->assertRedirect($historyUrl)->assertSessionHas('success', 'Tratamiento autorizado para Cajas.');
@@ -237,7 +277,7 @@ class HistoriasSeguimientoTest extends TestCase
         $this->assertDatabaseHas('tratamientos_realizados', ['id' => $treatment->id, 'estado' => 'autorizado',
             'autorizado_por' => $case['teacher']->id, 'fecha_autorizacion' => now()]);
         $this->assertDatabaseMissing('cajas', ['tratamiento_realizado_id' => $treatment->id]);
-        $this->get($historyUrl)->assertDontSee('Habilitar pago en Caja')->assertSee('Disponible para emitir recibo en Caja.');
+        $this->get($historyUrl)->assertDontSee('Autororizar tratamiento')->assertSee('Disponible para emitir recibo en Caja.');
         $this->actingAs($cashier)->getJson(route('cajas.buscar-ficha', ['ficha' => $case['admission']->id]))
             ->assertOk()->assertJsonPath('atenciones.0.id', $treatment->id);
         $response = $this->postJson(route('cajas.store'), $receipt)->assertCreated();
@@ -256,7 +296,7 @@ class HistoriasSeguimientoTest extends TestCase
         $this->actingAs($otherTeacher)->get(route('historias.show', $case['history']->id))->assertNotFound();
         $this->postJson(route('tratamientos-realizados.autorizar', $treatment->id))->assertNotFound();
         $case['student']->givePermissionTo(['historias.ver', 'atenciones.autorizar']);
-        $this->actingAs($case['student'])->get(route('historias.show', $case['history']->id))->assertDontSee('Habilitar pago en Caja');
+        $this->actingAs($case['student'])->get(route('historias.show', $case['history']->id))->assertDontSee('Autororizar tratamiento');
         $this->postJson(route('tratamientos-realizados.autorizar', $treatment->id))->assertForbidden();
         $this->assertDatabaseHas('tratamientos_realizados', ['id' => $treatment->id, 'estado' => 'pendiente', 'autorizado_por' => null]);
     }
@@ -268,7 +308,7 @@ class HistoriasSeguimientoTest extends TestCase
         $case['history']->update(['estado' => 'cerrada']);
         $this->teacher($case)->givePermissionTo('atenciones.autorizar');
 
-        $this->get(route('historias.show', $case['history']->id))->assertSee($case['treatment']->nombre)->assertDontSee('Habilitar pago en Caja');
+        $this->get(route('historias.show', $case['history']->id))->assertSee($case['treatment']->nombre)->assertDontSee('Autororizar tratamiento');
         $this->postJson(route('tratamientos-realizados.autorizar', $treatment->id))->assertUnprocessable()
             ->assertJsonValidationErrors('historia_clinica_id');
         $this->assertDatabaseHas('tratamientos_realizados', ['id' => $treatment->id, 'estado' => 'pendiente', 'autorizado_por' => null]);
@@ -282,7 +322,7 @@ class HistoriasSeguimientoTest extends TestCase
         $case['history']->update(['fecha_fin' => today()]);
         $this->teacher($case)->givePermissionTo('atenciones.autorizar');
 
-        $this->get(route('historias.show', $case['history']->id))->assertDontSee('Habilitar pago en Caja');
+        $this->get(route('historias.show', $case['history']->id))->assertDontSee('Autororizar tratamiento');
         $this->postJson(route('tratamientos-realizados.autorizar', $treatment->id))->assertUnprocessable()
             ->assertJsonValidationErrors('historia_clinica_id');
         $this->assertDatabaseHas('tratamientos_realizados', ['id' => $treatment->id, 'estado' => 'pendiente', 'autorizado_por' => null]);

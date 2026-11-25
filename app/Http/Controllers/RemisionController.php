@@ -350,7 +350,7 @@ class RemisionController extends Controller
     public function derivadosEstudiante(Request $request): View|JsonResponse
     {
         $query = Remision::query()->where('estudiante_id', $request->user()->id)->where('habilitado', true)
-            ->with(['paciente', 'clinica', 'docente', 'admision:id,motivo_consulta', 'historiasClinicas:id,remision_id,estudiante_id']);
+            ->with(['paciente', 'clinica', 'docente', 'admision:id,numero_ficha,motivo_consulta', 'historiasClinicas:id,remision_id,estudiante_id']);
 
         return $this->respuestaListadoEstudiante($request, 'remisiones.estudiante', $this->datosListadoEstudiante($request, $query));
     }

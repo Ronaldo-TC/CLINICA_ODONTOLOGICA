@@ -3,13 +3,14 @@
 
 @forelse ($items as $historia)
     @php($historiaCerrada = $historia->fecha_fin !== null || in_array($historia->estado, ['cerrada', 'finalizada', 'culminada', 'completada', 'cancelada', 'completado', 'culminado', 'cancelado'], true))
+    @php($tratamientosYAvancesPendientes = ($historia->tratamientos_pendientes_autorizacion_count ?? 0) + ($historia->avances_pendientes_autorizacion_count ?? 0))
     <tr data-id="{{ $historia->id }}">
         <td>
             <div class="student-table-patient">
                 <span class="student-table-patient__icon" aria-hidden="true"><x-icono nombre="ficha" /></span>
                 <div>
                     <strong>{{ $historia->paciente?->nombre_completo ?? 'Paciente sin nombre' }}</strong>
-                    <span>Ficha #{{ $historia->admision_id }} · Historia #{{ $historia->id }}</span>
+                    <span>Ficha #{{ $historia->admision?->numero_ficha ?? $historia->admision_id }}</span>
                     <small>CI: {{ $historia->paciente?->ci ?: 'Sin registro' }}</small>
                 </div>
             </div>
@@ -46,15 +47,15 @@
                     && (int) $historia->docente_id === (int) auth()->id()
                     && $historia->autorizado
                     && ! $historiaCerrada
-                    && (($historia->tratamientos_plan_pendientes_count ?? 0) > 0
+                    && (($historia->tratamientos_pendientes_autorizacion_count ?? 0) > 0
                         || ($historia->solicitudes_radiologicas_pendientes_count ?? 0) > 0
-                        || ($historia->solicitudes_insumos_plan_pendientes_count ?? 0) > 0))
+                        || ($historia->solicitudes_insumos_pendientes_count ?? 0) > 0))
                     @canany(['atenciones.autorizar', 'atenciones.gestionar'])
                         <button type="button" class="btn btn-sm btn-primary" data-aprobar-plan-clinico
                             data-aprobar-plan-url="{{ route('historias.aprobar-plan-clinico', $historia) }}"
                             data-detalle-plan-url="{{ route('historias.plan-clinico-pendiente', $historia) }}"
                             data-paciente="{{ $historia->paciente?->nombre_completo ?? 'este paciente' }}"
-                            data-ficha="{{ $historia->admision_id }}" aria-haspopup="dialog">
+                            data-ficha="{{ $historia->admision?->numero_ficha ?? $historia->admision_id }}" aria-haspopup="dialog">
                             <x-icono nombre="autorizar" /> Aprobar todo el plan clínico
                         </button>
                     @endcanany
@@ -75,12 +76,18 @@
                             data-historia-seguimiento="{{ $historia->id }}" data-seguimiento-seccion="tratamientos"
                             data-seguimiento-titulo="Tratamientos" aria-haspopup="dialog">
                             <x-icono nombre="tratamientos" /> Gestionar tratamientos
+                            @if($tratamientosYAvancesPendientes > 0)
+                                <span class="badge badge-warning" data-seguimiento-contador="tratamientos">{{ $tratamientosYAvancesPendientes }}</span>
+                            @endif
                         </button>
                     @else
                         <a class="btn btn-sm btn-secondary" href="{{ route('historias.show', $historia->id) }}#tratamientos"
                             data-historia-seguimiento="{{ $historia->id }}" data-seguimiento-seccion="tratamientos"
                             data-seguimiento-titulo="Tratamientos">
                             <x-icono nombre="tratamientos" /> Ver tratamientos
+                            @if($tratamientosYAvancesPendientes > 0)
+                                <span class="badge badge-warning" data-seguimiento-contador="tratamientos">{{ $tratamientosYAvancesPendientes }}</span>
+                            @endif
                         </a>
                     @endif
                     @if($esPortalEstudiante)
@@ -89,7 +96,7 @@
                             data-seguimiento-titulo="Estudios radiológicos" aria-haspopup="dialog">
                             <x-icono nombre="radiologia" /> {{ $historiaCerrada ? 'Ver radiología' : 'Solicitar radiología' }}
                             @if(($historia->solicitudes_radiologicas_pendientes_count ?? 0) > 0)
-                                <span class="badge badge-warning">{{ $historia->solicitudes_radiologicas_pendientes_count }}</span>
+                                <span class="badge badge-warning" data-seguimiento-contador="radiologia">{{ $historia->solicitudes_radiologicas_pendientes_count }}</span>
                             @endif
                         </button>
                     @else
@@ -98,7 +105,7 @@
                             data-seguimiento-titulo="Estudios radiológicos">
                             <x-icono nombre="radiologia" /> Revisar radiología
                             @if(($historia->solicitudes_radiologicas_pendientes_count ?? 0) > 0)
-                                <span class="badge badge-warning">{{ $historia->solicitudes_radiologicas_pendientes_count }}</span>
+                                <span class="badge badge-warning" data-seguimiento-contador="radiologia">{{ $historia->solicitudes_radiologicas_pendientes_count }}</span>
                             @endif
                         </a>
                     @endif
@@ -108,6 +115,9 @@
                             data-historia-seguimiento="{{ $historia->id }}" data-seguimiento-seccion="recibos"
                             data-seguimiento-titulo="Recibos de Caja" aria-haspopup="dialog">
                             <x-icono nombre="recibo" /> Ver pagos
+                            @if(($historia->recibos_count ?? 0) > 0)
+                                <span class="badge badge-info" data-seguimiento-contador="recibos">{{ $historia->recibos_count }}</span>
+                            @endif
                         </button>
                     @else
                         @canany(['cajas.ver', 'cajas.gestionar'])
@@ -115,6 +125,9 @@
                                 data-historia-seguimiento="{{ $historia->id }}" data-seguimiento-seccion="recibos"
                                 data-seguimiento-titulo="Recibos de Caja">
                                 <x-icono nombre="recibo" /> Ver recibos
+                                @if(($historia->recibos_count ?? 0) > 0)
+                                    <span class="badge badge-info" data-seguimiento-contador="recibos">{{ $historia->recibos_count }}</span>
+                                @endif
                             </a>
                         @endcanany
                     @endif
@@ -126,7 +139,7 @@
                                 data-seguimiento-titulo="Solicitudes de insumos" aria-haspopup="dialog">
                                 <x-icono nombre="insumos" /> Solicitar insumos
                                 @if(($historia->solicitudes_insumos_pendientes_count ?? 0) > 0)
-                                    <span class="badge badge-warning">{{ $historia->solicitudes_insumos_pendientes_count }}</span>
+                                    <span class="badge badge-warning" data-seguimiento-contador="solicitudes">{{ $historia->solicitudes_insumos_pendientes_count }}</span>
                                 @endif
                             </button>
                             @unless($historiaCerrada)
@@ -141,6 +154,9 @@
                                 data-historia-seguimiento="{{ $historia->id }}" data-seguimiento-seccion="solicitudes"
                                 data-seguimiento-titulo="Solicitudes de insumos">
                                 <x-icono nombre="insumos" /> Solicitudes de insumos
+                                @if(($historia->solicitudes_insumos_pendientes_count ?? 0) > 0)
+                                    <span class="badge badge-warning" data-seguimiento-contador="solicitudes">{{ $historia->solicitudes_insumos_pendientes_count }}</span>
+                                @endif
                             </a>
                         @endif
                     @endcanany
@@ -149,14 +165,20 @@
                         @if($esPortalEstudiante)
                             <button type="button" class="btn btn-sm btn-secondary estudiante-modal-action"
                                 data-historia-seguimiento="{{ $historia->id }}" data-seguimiento-seccion="controles"
-                                data-seguimiento-titulo="Controles de esterilización" aria-haspopup="dialog">
-                                <x-icono nombre="control" /> Ver controles
-                            </button>
+                            data-seguimiento-titulo="Controles de esterilización" aria-haspopup="dialog">
+                            <x-icono nombre="control" /> Ver controles
+                            @if(($historia->controles_esterilizacion_count ?? 0) > 0)
+                                <span class="badge badge-info" data-seguimiento-contador="controles">{{ $historia->controles_esterilizacion_count }}</span>
+                            @endif
+                        </button>
                         @else
                             <a class="btn btn-sm btn-secondary" href="{{ route('historias.show', $historia->id) }}#esterilizaciones"
                                 data-historia-seguimiento="{{ $historia->id }}" data-seguimiento-seccion="controles"
                                 data-seguimiento-titulo="Controles de esterilización">
                                 <x-icono nombre="control" /> Ver controles
+                                @if(($historia->controles_esterilizacion_count ?? 0) > 0)
+                                    <span class="badge badge-info" data-seguimiento-contador="controles">{{ $historia->controles_esterilizacion_count }}</span>
+                                @endif
                             </a>
                         @endif
                     @endcanany
@@ -166,12 +188,18 @@
                             data-historia-seguimiento="{{ $historia->id }}" data-seguimiento-seccion="archivos"
                             data-seguimiento-titulo="Archivos adjuntos" aria-haspopup="dialog">
                             <x-icono nombre="archivos" /> Gestionar archivos
+                            @if(($historia->archivos_count ?? 0) > 0)
+                                <span class="badge badge-info" data-seguimiento-contador="archivos">{{ $historia->archivos_count }}</span>
+                            @endif
                         </button>
                     @else
                         <a class="btn btn-sm btn-secondary" href="{{ route('historias.show', $historia->id) }}"
                             data-historia-seguimiento="{{ $historia->id }}" data-seguimiento-seccion="archivos"
                             data-seguimiento-titulo="Archivos adjuntos">
                             <x-icono nombre="archivos" /> Ver archivos
+                            @if(($historia->archivos_count ?? 0) > 0)
+                                <span class="badge badge-info" data-seguimiento-contador="archivos">{{ $historia->archivos_count }}</span>
+                            @endif
                         </a>
                     @endif
                 </div>

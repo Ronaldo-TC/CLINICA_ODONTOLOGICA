@@ -128,7 +128,7 @@
                         class="radiology-authorize-form" data-seguimiento-form>
                         @csrf
                         <input type="hidden" name="accion" value="autorizar">
-                        <button class="btn btn-primary" type="submit">Autorizar para Caja</button>
+                        <button class="btn btn-primary" type="submit">Autorizar para Radiografía RX</button>
                     </form>
                     <div class="radiology-secondary-decisions">
                         <form action="{{ route('solicitudes-radiologicas.revisar', $solicitudRadiologica) }}" method="POST" data-seguimiento-form>

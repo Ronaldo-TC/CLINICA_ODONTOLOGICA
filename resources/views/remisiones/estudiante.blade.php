@@ -48,7 +48,7 @@
                                         <span class="student-table-patient__icon student-table-patient__icon--referral" aria-hidden="true"><x-icono nombre="asignar" /></span>
                                         <div>
                                             <strong>{{ $remision->paciente?->nombre_completo ?? 'Paciente sin nombre' }}</strong>
-                                            <span>Ficha #{{ $remision->admision_id }} · Derivación #{{ $remision->id }}</span>
+                                            <span>Ficha #{{ $remision->admision?->numero_ficha ?? $remision->admision_id }}</span>
                                             <small>CI: {{ $remision->paciente?->ci ?: 'Sin registro' }}</small>
                                         </div>
                                     </div>
