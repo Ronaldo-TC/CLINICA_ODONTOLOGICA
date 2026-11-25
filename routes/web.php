@@ -270,7 +270,7 @@ Route::middleware(['auth.session'])->group(function () {
         Route::post('/{tratamiento}/culminar', 'culminar')->middleware('permission:atenciones.autorizar|atenciones.gestionar')->name('culminar');
     });
 
-    Route::post('/tratamientos-realizados/{tratamiento}/sesiones', [TratamientoController::class, 'registrarSesion'])->middleware('permission:historias.editar|historias.gestionar')->name('sesiones-atencion.store');
+    Route::post('/historias/{historia}/sesiones', [TratamientoController::class, 'registrarSesion'])->middleware('permission:historias.editar|historias.gestionar')->name('sesiones-atencion.store');
     Route::post('/sesiones-atencion/{sesion}/autorizar', [TratamientoController::class, 'autorizarSesion'])->middleware('permission:historias.autorizar|historias.gestionar')->name('sesiones-atencion.autorizar');
 
     Route::prefix('tratamientos')->name('tratamientos.')->controller(TratamientoController::class)->group(function () {

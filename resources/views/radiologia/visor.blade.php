@@ -116,7 +116,7 @@
             @foreach($archivos as $archivo)
             <div>
                 @if(in_array($archivo->extension, ['png','jpg','jpeg']))
-                <a href="{{ route('radiologia.archivos.ver', [$registro->id, $archivo->id]) }}" target="_blank" rel="noopener"><img class="radiology-file-preview" src="{{ route('radiologia.archivos.ver', [$registro->id, $archivo->id]) }}" alt="{{ $archivo->nombre_original }}"></a>
+                <a href="{{ route('radiologia.archivos.ver', [$registro->id, $archivo->id]) }}"><img class="radiology-file-preview" src="{{ route('radiologia.archivos.ver', [$registro->id, $archivo->id]) }}" alt="{{ $archivo->nombre_original }}"></a>
                 @else
                 <a href="{{ route('radiologia.archivos.ver', [$registro->id, $archivo->id]) }}">{{ $archivo->nombre_original }}</a>
                 @endif

@@ -724,9 +724,24 @@ class InsumoController extends Controller
     public function buscarSesiones(Request $request): JsonResponse
     {
         $this->authorizeSolicitudAction('ver');
-        $tratamientos = app(FlujoTratamiento::class)->tratamientosVisibles($request->user())->select('id');
+        $request->validate(['tratamiento_realizado_id' => ['required', 'integer']]);
+        $tratamiento = app(FlujoTratamiento::class)->tratamientosVisibles($request->user())
+            ->findOrFail($request->integer('tratamiento_realizado_id'));
 
-        return response()->json(SesionAtencion::whereIn('tratamiento_realizado_id', $tratamientos)->where('autorizado', true)->where('tratamiento_realizado_id', $request->integer('tratamiento_realizado_id'))->orderByDesc('fecha')->get()->map(fn ($sesion) => ['id' => $sesion->id, 'texto' => '#'.$sesion->id.' ? '.$sesion->fecha->format('d/m/Y').' ? '.mb_substr($sesion->descripcion, 0, 80)]));
+        return response()->json(SesionAtencion::query()
+            ->where(function (Builder $query) use ($tratamiento): void {
+                $query->where('historia_clinica_id', $tratamiento->historia_clinica_id)
+                    ->orWhere('tratamiento_realizado_id', $tratamiento->id);
+            })
+            ->where('autorizado', true)
+            ->whereNotNull('autorizado_por')
+            ->whereNotNull('fecha_autorizacion')
+            ->orderByDesc('fecha')
+            ->get()
+            ->map(fn (SesionAtencion $sesion) => [
+                'id' => $sesion->id,
+                'texto' => '#'.$sesion->id.' · '.$sesion->fecha->format('d/m/Y').' · '.mb_substr($sesion->descripcion, 0, 80),
+            ]));
     }
 
     public function buscarTratamientos(Request $request): JsonResponse

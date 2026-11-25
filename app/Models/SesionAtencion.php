@@ -13,6 +13,7 @@ class SesionAtencion extends Model
     protected $table = 'sesiones_atencion';
 
     protected $fillable = [
+        'historia_clinica_id',
         'tratamiento_realizado_id',
         'fecha',
         'descripcion',
@@ -35,6 +36,11 @@ class SesionAtencion extends Model
     public function tratamientoRealizado(): BelongsTo
     {
         return $this->belongsTo(TratamientoRealizado::class, 'tratamiento_realizado_id');
+    }
+
+    public function historiaClinica(): BelongsTo
+    {
+        return $this->belongsTo(HistoriaClinica::class, 'historia_clinica_id');
     }
 
     public function estudiante(): BelongsTo

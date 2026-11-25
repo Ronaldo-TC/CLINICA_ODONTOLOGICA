@@ -6,7 +6,6 @@ use App\Http\Controllers\Concerns\HasCrudAjax;
 use App\Models\Clinica;
 use App\Models\HistoriaClinica;
 use App\Models\Insumo;
-use App\Models\SesionAtencion;
 use App\Models\Tratamiento;
 use App\Models\TratamientoRealizado;
 use App\Services\AccesoClinico;
@@ -345,10 +344,10 @@ class TratamientoController extends Controller
                 'historiaClinica.paciente',
                 'historiaClinica.estudiante',
                 'historiaClinica.docente',
+                'historiaClinica.sesionesAtencion.docente',
+                'historiaClinica.sesionesAtencion.estudiante',
+                'historiaClinica.sesionesAtencion.autorizador',
                 'autorizador',
-                'sesionesAtencion.docente',
-                'sesionesAtencion.estudiante',
-                'sesionesAtencion.autorizador',
             ])
             ->withSum([
                 'cajas as pago_directo_acumulado' => fn (Builder $query) => $query->where('habilitada', true),
@@ -417,10 +416,10 @@ class TratamientoController extends Controller
             'pendientes' => $query->where(function (Builder $query): void {
                 $query->whereIn('estado', ['pendiente', 'propuesta'])
                     ->orWhere('estado', 'finalizado')
-                    ->orWhereHas('sesionesAtencion', fn (Builder $sesiones) => $this->sesionesPendientes($sesiones));
+                    ->orWhere(fn (Builder $avances) => $this->conAvancesPendientes($avances));
             }),
             'propuestas' => $query->whereIn('estado', ['pendiente', 'propuesta']),
-            'avances' => $query->whereHas('sesionesAtencion', fn (Builder $sesiones) => $this->sesionesPendientes($sesiones)),
+            'avances' => $this->conAvancesPendientes($query),
             'culminaciones' => $query->where('estado', 'finalizado'),
             default => $query,
         };
@@ -433,6 +432,18 @@ class TratamientoController extends Controller
                 ->orWhereNull('autorizado_por')
                 ->orWhereNull('fecha_autorizacion');
         });
+    }
+
+    private function conAvancesPendientes(Builder $query): Builder
+    {
+        return $query
+            ->whereHas('historiaClinica.sesionesAtencion', fn (Builder $sesiones) => $this->sesionesPendientes($sesiones))
+            ->where('tratamientos_realizados.id', function ($subquery): void {
+                $subquery->from('tratamientos_realizados as tratamiento_revision')
+                    ->selectRaw('MAX(tratamiento_revision.id)')
+                    ->whereColumn('tratamiento_revision.historia_clinica_id', 'tratamientos_realizados.historia_clinica_id')
+                    ->whereNull('tratamiento_revision.deleted_at');
+            });
     }
 
     public function proponer(Request $request): RedirectResponse|JsonResponse
@@ -517,9 +528,9 @@ class TratamientoController extends Controller
         return $this->flujo->tratamientosVisibles($request->user())->findOrFail($id);
     }
 
-    public function registrarSesion(Request $request, int $tratamiento): RedirectResponse|JsonResponse
+    public function registrarSesion(Request $request, int $historia): RedirectResponse|JsonResponse
     {
-        $registro = $this->flujo->tratamientosVisibles($request->user())->findOrFail($tratamiento);
+        $registro = AccesoClinico::historias(HistoriaClinica::query(), $request->user())->findOrFail($historia);
         $sesion = $this->flujo->registrarSesion($registro, $request->user(), $request->validate([
             'fecha' => ['required', 'date', 'before_or_equal:today'],
             'diagnostico' => ['required', 'string', 'max:5000'],
@@ -533,7 +544,7 @@ class TratamientoController extends Controller
 
     public function autorizarSesion(Request $request, int $sesion): RedirectResponse|JsonResponse
     {
-        $registro = SesionAtencion::whereIn('tratamiento_realizado_id', $this->flujo->tratamientosVisibles($request->user())->select('id'))->findOrFail($sesion);
+        $registro = $this->flujo->sesionesVisibles($request->user())->findOrFail($sesion);
         $data = $request->validate(['observacion_docente' => ['nullable', 'string', 'max:2000']]);
         $this->flujo->autorizarSesion($registro, $request->user(), $data['observacion_docente'] ?? null);
 

@@ -42,6 +42,8 @@
     <div class="alert alert-warning">La historia est&aacute; cerrada. Las solicitudes permanecen disponibles solo para consulta.</div>
 @elseif(! $registro->autorizado)
     <div class="alert alert-warning">La historia debe estar autorizada antes de solicitar un estudio radiol&oacute;gico.</div>
+@elseif(! $registro->tieneAvanceAutorizado())
+    <div class="alert alert-warning">El docente debe aprobar al menos un avance de la historia antes de solicitar un estudio radiol&oacute;gico.</div>
 @endif
 
 @include('historias.partials.seguimiento.atajos', ['seccionActual' => 'radiologia'])

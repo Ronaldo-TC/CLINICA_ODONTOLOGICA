@@ -114,7 +114,7 @@
             <!-- <a class="admisiones-action" href="{{ route('admisiones.reporte-paciente', ['admision' => $admision->id, 'formato' => 'pdf']) }}" title="PDF del paciente" aria-label="PDF del paciente">
                 <x-icono nombre="pdf" /><span class="admisiones-sr-only">PDF del paciente</span>
             </a> -->
-            <a class="admisiones-action" href="{{ route('admisiones.reporte-paciente', $admision->id) }}" target="_blank" rel="noopener" title="Reporte del paciente" aria-label="Reporte del paciente">
+            <a class="admisiones-action" href="{{ route('admisiones.reporte-paciente', $admision->id) }}" title="Reporte del paciente" aria-label="Reporte del paciente">
                 <x-icono nombre="reporte" /><span class="admisiones-sr-only">Reporte del paciente</span>
             </a>
             @can('admisiones.editar')

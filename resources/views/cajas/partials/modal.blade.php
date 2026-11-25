@@ -238,7 +238,7 @@
 
         <div class="cash-receipt-success__actions">
             <button type="button" class="btn btn-secondary" data-factura-close>Cerrar</button>
-            <a href="#" class="btn btn-primary" id="facturaRegistradaImprimir" target="_blank" rel="noopener">
+            <a href="#" class="btn btn-primary" id="facturaRegistradaImprimir">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                     <path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
                     <path d="M6 14h12v8H6z" />

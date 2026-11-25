@@ -84,7 +84,7 @@
                     <td>{{ $archivo->created_at?->format('d/m/Y H:i') }}</td>
                     <td>
                         <div class="seguimiento-actions">
-                            <a class="btn btn-sm btn-secondary" href="{{ route('historias.archivos.descargar', ['id' => $registro->id, 'archivo' => $archivo->id]) }}" target="_blank" rel="noopener">Ver</a>
+                            <a class="btn btn-sm btn-secondary" href="{{ route('historias.archivos.descargar', ['id' => $registro->id, 'archivo' => $archivo->id]) }}">Ver</a>
                             @if($puedeEditarArchivos)
                                 <form action="{{ route('historias.archivos.eliminar', ['id' => $registro->id, 'archivo' => $archivo->id]) }}" method="POST" data-seguimiento-form data-confirm="&iquest;Eliminar el archivo {{ $archivo->nombre_original }}?">
                                     @csrf

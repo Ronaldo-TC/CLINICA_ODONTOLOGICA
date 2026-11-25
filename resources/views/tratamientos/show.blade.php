@@ -12,7 +12,7 @@
 </div>
 
 @if (session('success'))
-<div class="alert alert-success" role="status">{{ session('success') }}</div>
+<div class="alert alert-success alert-auto-close" role="status">{{ session('success') }}</div>
 @endif
 @if ($errors->any())
 <div class="alert alert-danger" role="alert">

@@ -26,15 +26,14 @@ class TratamientosRealizadosAjaxTest extends TestCase
             ->assertSee('data-form-atencion', false)->assertSee('window.fetchAjax', false);
     }
 
-    public function test_student_sees_the_payment_balance_instead_of_the_progress_form_before_full_payment(): void
+    public function test_student_can_register_history_progress_before_full_payment(): void
     {
         $case = $this->approvedProgress();
         $case['realized']->update(['costo_cobrado' => 100]);
 
         $this->actingAs($case['student'])->get(route('tratamientos-realizados.index'))
-            ->assertSee('Pago pendiente en Caja')
-            ->assertSee('Saldo Bs 100.00')
-            ->assertDontSee('action="'.route('sesiones-atencion.store', $case['realized']->id).'"', false);
+            ->assertDontSee('Para registrar un avance, el tratamiento debe estar pagado completamente.')
+            ->assertSee('action="'.route('sesiones-atencion.store', $case['history']->id).'"', false);
     }
 
     public function test_assigned_teacher_receives_a_review_dashboard_and_only_teacher_progress_actions(): void
@@ -128,7 +127,7 @@ class TratamientosRealizadosAjaxTest extends TestCase
         $case = $this->approvedProgress();
         $case['admission']->paciente->update(['nombre' => '<script>paciente</script>']);
         $case['treatment']->update(['nombre' => '<script>tratamiento</script>']);
-        $case['session']->update(['descripcion' => '<script>avance</script>']);
+        $case['session']->update(['descripcion' => '<script>avance</script>', 'accion_clinica' => '<script>avance</script>']);
 
         $response = $this->actingAs($case['student'])->getJson(route('tratamientos-realizados.tabla'))->assertOk();
         foreach (['paciente', 'tratamiento', 'avance'] as $value) {
@@ -162,7 +161,8 @@ class TratamientosRealizadosAjaxTest extends TestCase
         $this->createTreatment($case, 'pendiente');
         $progress = $this->createTreatment($case, 'en_proceso');
         SesionAtencion::create([
-            'tratamiento_realizado_id' => $progress->id,
+            'historia_clinica_id' => $case['history']->id,
+            'tratamiento_realizado_id' => null,
             'estudiante_id' => $case['student']->id,
             'docente_id' => $case['teacher']->id,
             'fecha' => today(),
@@ -217,7 +217,8 @@ class TratamientosRealizadosAjaxTest extends TestCase
 
         $treatment->refresh()->update(['estado' => 'en_proceso']);
         $session = SesionAtencion::create([
-            'tratamiento_realizado_id' => $treatment->id,
+            'historia_clinica_id' => $case['history']->id,
+            'tratamiento_realizado_id' => null,
             'estudiante_id' => $case['student']->id,
             'docente_id' => $case['teacher']->id,
             'fecha' => today(),

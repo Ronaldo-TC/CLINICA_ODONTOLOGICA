@@ -24,7 +24,7 @@
         <div class="spacer"></div>
         <a class="btn btn-secondary" href="{{ route('admisiones.ficha-pdf', $registro->id) }}">PDF de la ficha</a>
         <!-- <a class="btn btn-secondary" href="{{ route('admisiones.reporte-paciente', ['admision' => $registro->id, 'formato' => 'pdf']) }}">PDF paciente</a> -->
-        <a class="btn btn-secondary" href="{{ route('admisiones.reporte-paciente', $registro->id) }}" target="_blank" rel="noopener">Vista reporte</a>
+        <a class="btn btn-secondary" href="{{ route('admisiones.reporte-paciente', $registro->id) }}">Vista reporte</a>
         @can('admisiones.editar')
             <a class="btn btn-primary" href="{{ route('admisiones.edit', $registro->id) }}">Editar</a>
         @endcan
@@ -98,14 +98,14 @@
             @canany(['admisiones.autorizar','admisiones.gestionar'])
                 @if(auth()->user()->hasAnyRole(['admin', 'subadmin']) || $registro->responsable_id === auth()->id())
                     <div class="ficha-actions">
-                        <button class="btn btn-primary" id="autorizar-ficha" type="button">
+                        <!-- <button class="btn btn-primary" id="autorizar-ficha" type="button">
                             <span class="btn-spinner" aria-hidden="true"></span>
                             <svg class="btn-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                                 <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
                                 <polyline points="22 4 12 14.01 9 11.01"/>
                             </svg>
                             <span class="btn-label">Autorizar ficha</span>
-                        </button>
+                        </button> -->
                         <span id="ficha-resultado" class="ficha-actions-status" role="status" aria-live="polite"></span>
                     </div>
                 @endif

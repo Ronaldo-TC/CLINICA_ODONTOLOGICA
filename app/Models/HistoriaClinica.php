@@ -81,6 +81,20 @@ class HistoriaClinica extends Model
         return $this->hasMany(TratamientoRealizado::class, 'historia_clinica_id');
     }
 
+    public function sesionesAtencion(): HasMany
+    {
+        return $this->hasMany(SesionAtencion::class, 'historia_clinica_id');
+    }
+
+    public function tieneAvanceAutorizado(): bool
+    {
+        return $this->sesionesAtencion()
+            ->where('autorizado', true)
+            ->whereNotNull('autorizado_por')
+            ->whereNotNull('fecha_autorizacion')
+            ->exists();
+    }
+
     public function solicitudesRadiologicas(): HasMany
     {
         return $this->hasMany(SolicitudRadiologica::class, 'historia_clinica_id');

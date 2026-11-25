@@ -11,6 +11,19 @@
 
 @include('historias.partials.seguimiento.atajos', ['seccionActual' => 'tratamientos'])
 
+@include('tratamientos-realizados.partials.avances', [
+    'registro' => $registro,
+    'historiaAtencion' => $registro,
+    'cerrada' => $cerrada,
+    'esEstudiante' => $esEstudiante,
+    'puedeAutorizarAvances' => $puedeAutorizarAvances,
+    'scopeKey' => 'seguimiento-'.$registro->id,
+])
+
+@if($esEstudiante && ! $cerrada && ! $registro->tieneAvanceAutorizado())
+    <div class="alert alert-info">Primero registre un avance de la historia y espere su aprobaci&oacute;n docente. Luego podr&aacute; proponer tratamientos.</div>
+@endif
+
 @if($puedeCrearTratamiento)
     @canany(['atenciones.crear', 'atenciones.gestionar'])
         <details class="seguimiento-compose">
@@ -119,7 +132,7 @@
                 <tr class="seguimiento-detail-row">
                     <td colspan="6">
                         <details class="seguimiento-details">
-                            <summary>Ver avances y opciones del tratamiento</summary>
+                            <summary>Ver opciones del tratamiento</summary>
                             <div class="seguimiento-details__body">
                                 @if($puedeAutorizarTratamientos && in_array($tratamiento->estado, ['pendiente', 'propuesta'], true) && ! $tratamiento->estaAutorizado())
                                     <div class="seguimiento-form-panel">
@@ -164,14 +177,6 @@
                                     @endcanany
                                 @endif
 
-                                @include('tratamientos-realizados.partials.avances', [
-                                    'registro' => $tratamiento,
-                                    'historiaAtencion' => $registro,
-                                    'cerrada' => $cerrada,
-                                    'esEstudiante' => $esEstudiante,
-                                    'puedeAutorizarAvances' => $puedeAutorizarAvances,
-                                    'modoSolicitudInsumos' => 'designado',
-                                ])
                             </div>
                         </details>
                     </td>

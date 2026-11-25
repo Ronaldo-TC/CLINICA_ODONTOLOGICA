@@ -336,10 +336,10 @@
                 {{-- Guía del flujo --}}
                 <ol class="historia-steps">
                     <li>Adjunta la historia y completa la documentación del paciente.</li>
-                    <li>Espera la revisión de tu docente para proponer tratamientos.</li>
-                    <li>Agrega tratamientos, radiología e insumos al plan; el docente puede aprobar todo en una sola revisión.</li>
+                    <li>Registra el primer avance de la historia y espera su aprobación docente.</li>
+                    <li>Con un avance aprobado, agrega tratamientos, radiología e insumos al plan.</li>
                     <li>Caja cobra los tratamientos y estudios radiológicos seleccionados en un solo recibo.</li>
-                    <li>Registra los avances de atención y espera su autorización docente.</li>
+                    <li>Continúa registrando avances de la historia durante la atención.</li>
                     <li>Puedes solicitar insumos antes del pago; Insumos solo podrá entregarlos cuando Caja registre el pago completo.</li>
                     <li>Solicita la esterilización desde la historia del paciente y entrega el instrumental directamente al área.</li>
                     <li>Finaliza el tratamiento; el docente confirma la culminación.</li>
@@ -365,8 +365,7 @@
                 @forelse($registro->archivos as $archivo)
                     <div class="historia-archivo">
                         <a class="btn btn-sm btn-secondary"
-                            href="{{ route('historias.archivos.descargar', ['id' => $registro->id, 'archivo' => $archivo->id]) }}"
-                            target="_blank" rel="noopener">
+                            href="{{ route('historias.archivos.descargar', ['id' => $registro->id, 'archivo' => $archivo->id]) }}">
                             Ver / descargar {{ $archivo->nombre_original }}
                         </a>
                         <span class="historia-archivo__meta">
@@ -413,8 +412,17 @@
             </header>
 
             <div class="card-body">
+                @include('tratamientos-realizados.partials.avances', [
+                    'registro' => $registro,
+                    'historiaAtencion' => $registro,
+                    'cerrada' => $cerrada,
+                    'esEstudiante' => true,
+                    'puedeAutorizarAvances' => false,
+                    'scopeKey' => 'estudiante-'.$registro->id,
+                ])
+
                 {{-- Formulario para proponer tratamiento --}}
-                @if($registro->autorizado && !$cerrada)
+                @if($registro->autorizado && !$cerrada && $registro->tieneAvanceAutorizado())
                     @canany(['atenciones.crear', 'atenciones.gestionar'])
                         <div style="margin-bottom: 32px; padding: 20px; background: var(--surface-soft); border-radius: 12px; border: 1px solid var(--line);">
                             <h3 style="margin-top: 0; margin-bottom: 16px; font-size: 16px;">Proponer nuevo tratamiento</h3>
@@ -552,15 +560,6 @@
                             @endcanany
                         @endif
 
-                        @include('tratamientos-realizados.partials.avances', [
-                            'registro' => $tratamiento,
-                            'historiaAtencion' => $registro,
-                            'cerrada' => $cerrada,
-                            'esEstudiante' => true,
-                            'puedeAutorizarAvances' => false,
-                            'modoSolicitudInsumos' => 'sesion',
-                        ])
-
                         @if(!$cerrada && $tratamiento->estado === 'en_proceso')
                             @canany(['atenciones.editar', 'atenciones.gestionar'])
                                 <div class="acciones-grupo" style="margin-top: 20px; border-top: 1px solid var(--line); padding-top: 16px;">
@@ -600,7 +599,7 @@
                     Agrega el estudio que necesita el paciente. Tu docente lo revisará junto con los tratamientos e insumos del plan clínico.
                 </p>
 
-                @if($registro->autorizado && !$cerrada)
+                @if($registro->autorizado && !$cerrada && $registro->tieneAvanceAutorizado())
                     <form data-estudiante-form
                         action="{{ route('historias.solicitudes-radiologicas.store', $registro) }}"
                         method="POST"
@@ -617,6 +616,8 @@
                         </div>
                         <p data-form-error role="alert" style="grid-column: 1/-1; color: #b91c1c; font-size: 13px; margin: 0;"></p>
                     </form>
+                @elseif($registro->autorizado && !$cerrada)
+                    <div class="alert alert-warning">El docente debe aprobar al menos un avance de la historia antes de solicitar un estudio radiol&oacute;gico.</div>
                 @endif
             </div>
 
@@ -741,7 +742,7 @@
                         encargado puede revisarlos, pero <strong>la entrega se habilita únicamente después del pago completo en Caja</strong>.
                     </p>
 
-                    @if(!$cerrada)
+                    @if(!$cerrada && $registro->tieneAvanceAutorizado())
                         @canany(['solicitudes-insumos.crear', 'solicitudes-insumos.gestionar', 'insumos.gestionar'])
                             <button class="btn btn-primary" type="button"
                                 data-solicitar-designado
@@ -749,6 +750,8 @@
                                 + Solicitar insumos por tratamiento
                             </button>
                         @endcanany
+                    @elseif(!$cerrada)
+                        <div class="alert alert-warning">El docente debe aprobar al menos un avance de la historia antes de solicitar insumos.</div>
                     @endif
                 </div>
 
@@ -769,7 +772,7 @@
                             @endif
                         </p>
 
-                        @if(!$cerrada)
+                        @if(!$cerrada && $registro->tieneAvanceAutorizado())
                             @canany(['solicitudes-insumos.crear', 'solicitudes-insumos.gestionar', 'insumos.gestionar'])
                                 <div style="margin-bottom: 16px;">
                                     <button class="btn btn-sm btn-secondary" type="button"

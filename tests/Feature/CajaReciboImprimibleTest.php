@@ -80,6 +80,10 @@ class CajaReciboImprimibleTest extends TestCase
             '/href="'.preg_quote(route('cajas.recibo', $receipt), '/').'"[^>]*target="_blank"/',
             $indice->getContent(),
         );
+        $this->assertDoesNotMatchRegularExpression(
+            '/id="facturaRegistradaImprimir"[^>]*target="_blank"/',
+            $indice->getContent(),
+        );
     }
 
     public function test_receipt_printing_requires_authentication_and_a_cash_permission(): void

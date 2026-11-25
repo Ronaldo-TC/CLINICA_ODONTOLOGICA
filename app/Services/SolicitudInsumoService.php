@@ -50,6 +50,9 @@ class SolicitudInsumoService
 
             $tratamiento = TratamientoRealizado::query()->with('historiaClinica')->lockForUpdate()->findOrFail($data['tratamiento_realizado_id']);
             $sesion = ! empty($data['sesion_atencion_id']) ? SesionAtencion::query()->lockForUpdate()->findOrFail($data['sesion_atencion_id']) : null;
+            if (! $tratamiento->historiaClinica?->tieneAvanceAutorizado()) {
+                $this->invalid('sesion_atencion_id', 'El docente debe aprobar al menos un avance de la historia antes de solicitar insumos.');
+            }
             if ($sesion) {
                 $this->assertClinicalLink($tratamiento, $sesion, (int) $data['clinica_id']);
                 $this->assertSessionAuthorized($sesion);
@@ -127,6 +130,17 @@ class SolicitudInsumoService
             $historia = HistoriaClinica::query()->lockForUpdate()->findOrFail($data['historia_clinica_id']);
             abort_unless((int) $historia->estudiante_id === $actor->id || $actor->hasAnyRole(['admin', 'subadmin', 'director']), 403, 'Solo puede solicitar insumos para sus pacientes designados.');
             $this->exigirHistoriaVigente($historia);
+            $avanceAutorizado = $historia->sesionesAtencion()
+                ->where('autorizado', true)
+                ->whereNotNull('autorizado_por')
+                ->whereNotNull('fecha_autorizacion')
+                ->latest('fecha')
+                ->latest('id')
+                ->lockForUpdate()
+                ->first();
+            if (! $avanceAutorizado) {
+                $this->invalid('historia_clinica_id', 'El docente debe aprobar al menos un avance de la historia antes de solicitar insumos.');
+            }
             if ((int) $historia->clinica_id !== (int) $data['clinica_id']) {
                 $this->invalid('clinica_id', 'Seleccione la clínica del paciente designado.');
             }
@@ -159,7 +173,7 @@ class SolicitudInsumoService
             $detalles = $data['detalles'];
             unset($data['detalles']);
             $data = [...$data, 'usuario_id' => $historia->estudiante_id, 'remision_id' => $historia->remision_id,
-                'tratamiento_realizado_id' => $atencion->id, 'sesion_atencion_id' => null, 'insumo_tratamiento_id' => null,
+                'tratamiento_realizado_id' => $atencion->id, 'sesion_atencion_id' => $avanceAutorizado->id, 'insumo_tratamiento_id' => null,
                 'pieza' => $data['pieza'] ?? 0, 'estado' => InsumoSolicitado::ESTADO_PENDIENTE,
                 'autorizado' => false, 'docente_autoriza' => false, 'docente_id' => null, 'fecha_autorizacion' => null,
                 'aprobado_por' => null, 'fecha_aprobacion' => null, 'rechazado_por' => null, 'fecha_rechazo' => null, 'motivo_rechazo' => null];
@@ -361,8 +375,14 @@ class SolicitudInsumoService
 
     private function assertClinicalLink(TratamientoRealizado $tratamiento, SesionAtencion $sesion, int $clinicaId): void
     {
-        if ((int) $sesion->tratamiento_realizado_id !== $tratamiento->id || (int) $tratamiento->clinica_id !== $clinicaId) {
-            $this->invalid('sesion_atencion_id', 'El avance debe pertenecer al tratamiento y a la clínica seleccionados.');
+        $historiaId = $sesion->historia_clinica_id ?? $sesion->tratamientoRealizado?->historia_clinica_id;
+        $tratamientoCompatible = $sesion->tratamiento_realizado_id === null
+            || (int) $sesion->tratamiento_realizado_id === $tratamiento->id;
+
+        if ((int) $historiaId !== (int) $tratamiento->historia_clinica_id
+            || ! $tratamientoCompatible
+            || (int) $tratamiento->clinica_id !== $clinicaId) {
+            $this->invalid('sesion_atencion_id', 'El avance debe pertenecer a la historia y a la clínica seleccionadas.');
         }
     }
 

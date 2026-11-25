@@ -89,6 +89,9 @@ class SolicitudRadiologicaWorkflow
             if (! $historia->autorizado) {
                 throw ValidationException::withMessages(['historia' => 'La historia clínica debe estar autorizada antes de solicitar el estudio.']);
             }
+            if (! $historia->tieneAvanceAutorizado()) {
+                throw ValidationException::withMessages(['historia' => 'El docente debe aprobar al menos un avance de la historia antes de solicitar el estudio.']);
+            }
 
             return SolicitudRadiologica::create([
                 'historia_clinica_id' => $historia->id,

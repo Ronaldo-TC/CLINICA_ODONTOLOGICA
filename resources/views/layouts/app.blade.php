@@ -13273,7 +13273,7 @@
             <main class="content">
                 {{-- Mensajes flash --}}
                 @if (session('success'))
-                <div class="alert alert-success" role="alert">
+                <div class="alert alert-success alert-auto-close" role="alert">
                     <span class="alert-icon">
                         <svg viewBox="0 0 24 24" aria-hidden="true">
                             <path d="M20 6L9 17l-5-5" />

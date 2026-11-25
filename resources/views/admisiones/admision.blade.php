@@ -9,6 +9,7 @@ $ficha = $admision ?? null;
 $pacienteSeleccionado = $ficha?->paciente ?? $pacienteInicial ?? null;
 $pacienteSeleccionadoId = old('paciente_id', $ficha?->paciente_id ?? $pacienteSeleccionado?->id);
 $seleccionadas = old('clinica_ids', $ficha?->remisiones->where('habilitado', true)->pluck('clinica_id')->all() ?? []);
+$clinicaSeleccionada = collect($seleccionadas)->map(fn ($id) => (int) $id)->first();
 $vistaOdontogramaInicial = ($odontograma3d ?? false) ? '3d' : '2d';
 $edadPacienteInicial = $pacienteSeleccionado?->edad;
 $denticionInicial = old('odontograma_denticion', $ficha?->odontograma_denticion ?? (
@@ -47,7 +48,7 @@ $denticionInicial = old('odontograma_denticion', $ficha?->odontograma_denticion 
                     <p id="datosPacienteOrigen" class="patient-origin"></p>
                     @canany(['admisiones.ver', 'admisiones.gestionar'])
                     <a id="datosPacienteFicha" class="btn btn-sm btn-secondary is-hidden mt-10" href="#">Ver última ficha</a>
-                    <a id="datosPacienteReporte" class="btn btn-sm btn-secondary is-hidden mt-10" href="#" target="_blank" rel="noopener">Ver seguimiento del paciente</a>
+                    <a id="datosPacienteReporte" class="btn btn-sm btn-secondary is-hidden mt-10" href="#">Ver seguimiento del paciente</a>
                     @endcanany
                     @canany(['historias.ver', 'historias.gestionar'])
                     <a id="datosPacienteHistoria" class="btn btn-sm btn-secondary is-hidden mt-10" href="#">Ver historia clínica</a>
@@ -253,11 +254,11 @@ $denticionInicial = old('odontograma_denticion', $ficha?->odontograma_denticion 
                 <span class="form-error" data-error-for="diagnostico"></span>
             </div>
             <fieldset class="form-group">
-                <legend>Área(s) derivada(s) · Clínicas <span class="req">*</span></legend>
+                <legend>Área derivada · Clínica <span class="req">*</span></legend>
                 <div class="checkbox-grid">
                     @foreach($clinicas as $clinica)
                     <div class="form-group">
-                        <label class="checkbox-item"><input type="checkbox" name="clinica_ids[]" value="{{ $clinica->id }}" @checked(in_array($clinica->id, $seleccionadas))> <span>{{ $clinica->especialidad }}</span></label>
+                        <label class="checkbox-item"><input type="radio" name="clinica_ids[]" value="{{ $clinica->id }}" @checked((int) $clinica->id === $clinicaSeleccionada)> <span>{{ $clinica->especialidad }}</span></label>
                         <label for="propuesta-{{ $clinica->id }}">Tratamiento sugerido (opcional)</label>
                         <select id="propuesta-{{ $clinica->id }}" name="tratamientos_propuestos[{{ $clinica->id }}]" class="form-control">
                             <option value="">Sin propuesta inicial</option>

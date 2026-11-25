@@ -99,7 +99,7 @@
                                 <figure class="archivo-item" data-id="${a.id}">
                                     <div class="archivo-preview">${vista}</div>
                                     <figcaption class="archivo-meta">
-                                        <a href="${escapar(a.url)}" target="_blank" rel="noopener"
+                                        <a href="${escapar(a.url)}"
                                             class="archivo-nombre" title="${escapar(a.nombre_original)}">
                                             ${escapar(a.nombre_original)}
                                         </a>

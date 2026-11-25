@@ -83,15 +83,22 @@ class HistoriaController extends Controller
         }
 
         $usuario = $request->user();
-        $registro->load(['tratamientosRealizados.tratamiento', 'tratamientosRealizados.autorizador']);
+        $registro->load([
+            'tratamientosRealizados.tratamiento',
+            'tratamientosRealizados.autorizador',
+            'sesionesAtencion.estudiante',
+            'sesionesAtencion.docente',
+            'sesionesAtencion.autorizador',
+        ]);
         $tratamientoIds = $registro->tratamientosRealizados->modelKeys();
         $cerrada = in_array($registro->estado, self::ESTADOS_CERRADOS, true) || $registro->fecha_fin !== null;
+        $tieneAvanceAutorizado = $registro->tieneAvanceAutorizado();
         $puedeAutorizarTratamientos = $registro->autorizado && ! $cerrada
             && $usuario->canAny(['atenciones.autorizar', 'atenciones.gestionar'])
             && (AccesoClinico::esAdministrador($usuario)
                 || (AccesoClinico::supervisaHistoria($usuario, $registro)
                     && Especialidad::query()->where('usuario_id', $usuario->id)->where('clinica_id', $registro->clinica_id)->where('habilitado', true)->exists()));
-        $puedeSolicitarRadiologia = $registro->autorizado && ! $cerrada
+        $puedeSolicitarRadiologia = $registro->autorizado && $tieneAvanceAutorizado && ! $cerrada
             && ((AccesoClinico::esEstudiante($usuario) && (int) $registro->estudiante_id === (int) $usuario->id)
                 || ($usuario->hasRole('docente') && (int) $registro->docente_id === (int) $usuario->id));
         $puedeRevisarRadiologia = ! $cerrada && AccesoClinico::supervisaHistoria($usuario, $registro);
@@ -167,16 +174,17 @@ class HistoriaController extends Controller
 
         $cerrada = in_array($registro->estado, self::ESTADOS_CERRADOS, true) || $registro->fecha_fin !== null;
         $esEstudiante = AccesoClinico::esEstudiante($usuario);
+        $tieneAvanceAutorizado = $registro->tieneAvanceAutorizado();
         $datos = [
             'registro' => $registro,
             'cerrada' => $cerrada,
             'esEstudiante' => $esEstudiante,
-            'puedeCrearTratamiento' => $esEstudiante && $registro->autorizado && ! $cerrada
+            'puedeCrearTratamiento' => $esEstudiante && $registro->autorizado && $tieneAvanceAutorizado && ! $cerrada
                 && $usuario->canAny(['atenciones.crear', 'atenciones.gestionar']),
-            'puedeSolicitarInsumos' => $esEstudiante && ! $cerrada
+            'puedeSolicitarInsumos' => $esEstudiante && $registro->autorizado && $tieneAvanceAutorizado && ! $cerrada
                 && $usuario->canAny(['solicitudes-insumos.crear', 'solicitudes-insumos.gestionar', 'insumos.gestionar']),
             'puedeEditarArchivos' => $usuario->canAny(['historias.editar', 'historias.gestionar']) && ! $cerrada,
-            'puedeSolicitarRadiologia' => $registro->autorizado && ! $cerrada
+            'puedeSolicitarRadiologia' => $registro->autorizado && $tieneAvanceAutorizado && ! $cerrada
                 && (($esEstudiante && (int) $registro->estudiante_id === (int) $usuario->id)
                     || ($usuario->hasRole('docente') && (int) $registro->docente_id === (int) $usuario->id)),
         ];
@@ -192,7 +200,9 @@ class HistoriaController extends Controller
                     ], 'pagado'),
                 'tratamientosRealizados.tratamiento',
                 'tratamientosRealizados.autorizador',
-                'tratamientosRealizados.sesionesAtencion.autorizador',
+                'sesionesAtencion.estudiante',
+                'sesionesAtencion.docente',
+                'sesionesAtencion.autorizador',
             ]);
             $datos['catalogo'] = Tratamiento::query()->where('clinica_id', $registro->clinica_id)->orderBy('nombre')->get();
             $datos['puedeAutorizarTratamientos'] = $registro->autorizado && ! $cerrada
@@ -803,7 +813,9 @@ class HistoriaController extends Controller
                             ->whereHas('caja', fn (Builder $caja) => $caja->where('habilitada', true)),
                     ], 'pagado'),
                 'tratamientosRealizados.tratamiento',
-                'tratamientosRealizados.sesionesAtencion.autorizador',
+                'sesionesAtencion.estudiante',
+                'sesionesAtencion.docente',
+                'sesionesAtencion.autorizador',
             ])
             ->findOrFail($historia);
         $tratamientoIds = $registro->tratamientosRealizados->modelKeys();

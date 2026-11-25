@@ -50,7 +50,7 @@ class AdmisionInicialTest extends TestCase
             'calculo' => 'Presente', 'oclusion' => 'Clase I', 'diagnostico' => 'Diagnóstico presuntivo',
             'examen' => 'Radiografía periapical', 'firma' => self::FIRMA, 'consentimiento_datos' => true,
             'odontograma_denticion' => 'mixto', 'odontograma_pintado' => json_encode(['55' => ['o' => 'caries'], '16' => ['marcas' => [['estado' => 'corona', 'color' => 'azul']]]]),
-            'clinica_ids' => [$caso['clinic']->id, $segunda->id], 'registrado_por' => $caso['student']->id,
+            'clinica_ids' => [$segunda->id], 'registrado_por' => $caso['student']->id,
         ];
 
         $respuesta = $this->actingAs($admin)->postJson(route('admisiones.store'), $datos)->assertCreated();
@@ -71,7 +71,7 @@ class AdmisionInicialTest extends TestCase
         $this->assertTrue($ficha->cambio_color);
         $this->assertFalse($ficha->ruidos_articulares);
         $this->assertSame(json_decode($datos['odontograma_pintado'], true), json_decode($ficha->odontograma_pintado, true));
-        $this->assertCount(2, $ficha->remisiones);
+        $this->assertCount(1, $ficha->remisiones);
         foreach ($ficha->remisiones as $derivacion) {
             $this->assertSame('pendiente', $derivacion->estado);
             $this->assertTrue($derivacion->habilitado);
@@ -109,7 +109,7 @@ class AdmisionInicialTest extends TestCase
             'paciente_id' => $caso['admission']->paciente_id, 'asimetria_facial' => 'tal vez',
             'bm_estado' => 'Inválido', 'firma' => 'https://ejemplo.test/firma.png',
             'clinica_ids' => [$caso['clinic']->id, $caso['clinic']->id, 2147483647],
-        ])->assertUnprocessable()->assertJsonValidationErrors(['gpe', 'asimetria_facial', 'bm_estado', 'firma', 'clinica_ids.0', 'clinica_ids.2'])
+        ])->assertUnprocessable()->assertJsonValidationErrors(['gpe', 'asimetria_facial', 'bm_estado', 'firma', 'clinica_ids', 'clinica_ids.0', 'clinica_ids.2'])
             ->assertJsonPath('errors.gpe.0', 'Seleccione el estado físico general.');
         $this->assertSame($cantidad, Admision::count());
         $this->assertSame(0, Remision::where('admision_id', $caso['admission']->id)->count());
@@ -122,11 +122,12 @@ class AdmisionInicialTest extends TestCase
         $vistaPreviaFicha = route('admisiones.ficha-pdf', $caso['admission']->id);
         $descargaDirectaFicha = route('admisiones.ficha-pdf', ['admision' => $caso['admission']->id, 'formato' => 'pdf']);
         $this->actingAs($this->clinicalUser('admin'))->get(route('admisiones.create'))->assertOk()
-            ->assertSee('name="talla_mts"', false)->assertSee('name="clinica_ids[]"', false)
+            ->assertSee('name="talla_mts"', false)->assertSee('type="radio" name="clinica_ids[]"', false)
             ->assertSee('name="odontograma_pintado"', false)->assertDontSee('name="estudiante_id"', false)->assertDontSee('name="responsable_id"', false)
             ->assertDontSee('name="antecedentes"', false)->assertDontSee('name="gmh"', false);
         $edicion = $this->get(route('admisiones.edit', $caso['admission']->id))->assertOk()
             ->assertSee('Observación bucal conservada')->assertSee(self::FIRMA, false)
+            ->assertSee('type="radio" name="clinica_ids[]"', false)
             ->assertDontSee('name="antecedentes"', false)->assertDontSee('name="gmh"', false)
             ->assertSee('href="'.$vistaPreviaFicha.'"', false)
             ->assertDontSee('href="'.$descargaDirectaFicha.'"', false);

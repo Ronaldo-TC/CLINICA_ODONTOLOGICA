@@ -11,7 +11,11 @@
 
 @include('historias.partials.seguimiento.atajos', ['seccionActual' => 'solicitudes'])
 
-@if($esEstudiante && ! $cerrada)
+@if($esEstudiante && ! $cerrada && ! $puedeSolicitarInsumos)
+    <div class="alert alert-warning">El docente debe aprobar al menos un avance de la historia antes de solicitar insumos.</div>
+@endif
+
+@if($puedeSolicitarInsumos)
     @canany(['solicitudes-insumos.crear', 'solicitudes-insumos.gestionar', 'insumos.gestionar'])
         <div class="seguimiento-compose">
             <div class="seguimiento-actions">
@@ -60,7 +64,7 @@
                     </td>
                     <td>
                         <div class="seguimiento-actions">
-                            @if($esEstudiante && ! $cerrada)
+                            @if($puedeSolicitarInsumos)
                                 @canany(['solicitudes-insumos.crear', 'solicitudes-insumos.gestionar', 'insumos.gestionar'])
                                     <button class="btn btn-sm btn-primary" type="button" data-solicitar-designado data-historia="{{ $registro->id }}" data-tratamiento="{{ $solicitud->tratamiento_id ?? $solicitud->tratamientoRealizado?->tratamiento_id }}">Repetir</button>
                                 @endcanany

@@ -34,6 +34,20 @@ class FlujoTratamiento
         });
     }
 
+    public function sesionesVisibles(Usuario $usuario): Builder
+    {
+        return SesionAtencion::query()->where(function (Builder $query) use ($usuario): void {
+            $query->whereHas('historiaClinica', function (Builder $historia) use ($usuario): void {
+                AccesoClinico::historias($historia, $usuario);
+            })->orWhere(function (Builder $legacy) use ($usuario): void {
+                $legacy->whereNull('historia_clinica_id')
+                    ->whereHas('tratamientoRealizado.historiaClinica', function (Builder $historia) use ($usuario): void {
+                        AccesoClinico::historias($historia, $usuario);
+                    });
+            });
+        });
+    }
+
     public function exigirLectura(TratamientoRealizado $tratamiento, Usuario $usuario): void
     {
         $this->exigirPermiso($usuario, ['atenciones.ver', 'atenciones.gestionar']);
@@ -49,6 +63,7 @@ class FlujoTratamiento
             $historia = HistoriaClinica::query()->lockForUpdate()->findOrFail($datos['historia_clinica_id']);
             $this->exigirEstudiante($historia, $usuario);
             $this->exigirHistoriaActiva($historia);
+            $this->exigir($historia->tieneAvanceAutorizado(), 'historia_clinica_id', 'El docente debe aprobar al menos un avance de la historia antes de proponer tratamientos.');
             $catalogo = Tratamiento::query()->findOrFail($datos['tratamiento_id']);
             $this->exigir($catalogo->precio_asignado, 'tratamiento_id', 'Caja debe asignar el precio del tratamiento antes de registrar una atención.');
             $this->exigir((int) $catalogo->clinica_id === (int) $historia->clinica_id, 'tratamiento_id', 'El tratamiento debe pertenecer a la especialidad de la historia clínica.');
@@ -159,16 +174,17 @@ class FlujoTratamiento
     }
 
     /** @param array<string, mixed> $datos */
-    public function registrarSesion(TratamientoRealizado $tratamiento, Usuario $usuario, array $datos): SesionAtencion
+    public function registrarSesion(HistoriaClinica $historia, Usuario $usuario, array $datos): SesionAtencion
     {
         $this->exigirPermiso($usuario, ['historias.editar', 'historias.gestionar']);
 
-        return DB::transaction(function () use ($tratamiento, $usuario, $datos): SesionAtencion {
-            $tratamiento = $this->bloquear($tratamiento);
-            $historia = $tratamiento->historiaClinica;
+        return DB::transaction(function () use ($historia, $usuario, $datos): SesionAtencion {
+            $historia = HistoriaClinica::query()->lockForUpdate()->findOrFail($historia->id);
             $this->exigirEstudiante($historia, $usuario);
-            $this->exigirAtencion($tratamiento);
-            $sesion = $tratamiento->sesionesAtencion()->create([
+            $this->exigirHistoriaActiva($historia);
+
+            return $historia->sesionesAtencion()->create([
+                'tratamiento_realizado_id' => null,
                 'fecha' => $datos['fecha'],
                 'descripcion' => $datos['accion_clinica'],
                 'diagnostico' => $datos['diagnostico'],
@@ -177,9 +193,6 @@ class FlujoTratamiento
                 'docente_id' => $historia->docente_id,
                 'autorizado' => false,
             ]);
-            $tratamiento->update(['estado' => 'en_proceso', 'fecha_inicio' => $tratamiento->fecha_inicio ?? $sesion->fecha]);
-
-            return $sesion;
         });
     }
 
@@ -189,10 +202,10 @@ class FlujoTratamiento
         $this->exigirPermiso($usuario, ['historias.editar', 'historias.gestionar']);
 
         return DB::transaction(function () use ($sesion, $usuario, $datos): SesionAtencion {
-            $tratamiento = $this->bloquear($sesion->tratamientoRealizado);
-            $sesion = SesionAtencion::query()->lockForUpdate()->findOrFail($sesion->id);
-            $this->exigirEstudiante($tratamiento->historiaClinica, $usuario);
-            $this->exigirAtencion($tratamiento);
+            $sesion = SesionAtencion::query()->with(['historiaClinica', 'tratamientoRealizado.historiaClinica'])->lockForUpdate()->findOrFail($sesion->id);
+            $historia = $this->historiaDeSesion($sesion);
+            $this->exigirEstudiante($historia, $usuario);
+            $this->exigirHistoriaActiva($historia);
             $this->exigir(! $sesion->autorizado && $sesion->autorizado_por === null, 'autorizado', 'Un avance autorizado forma parte del historial y no puede modificarse.');
             $sesion->update([
                 'fecha' => $datos['fecha'],
@@ -210,10 +223,10 @@ class FlujoTratamiento
         $this->exigirPermiso($usuario, ['historias.autorizar', 'historias.gestionar']);
 
         return DB::transaction(function () use ($sesion, $usuario, $observacion): SesionAtencion {
-            $tratamiento = $this->bloquear($sesion->tratamientoRealizado);
-            $sesion = SesionAtencion::query()->lockForUpdate()->findOrFail($sesion->id);
-            $this->exigirDocente($tratamiento->historiaClinica, $usuario, $sesion->docente_id);
-            $this->exigirAtencion($tratamiento);
+            $sesion = SesionAtencion::query()->with(['historiaClinica', 'tratamientoRealizado.historiaClinica'])->lockForUpdate()->findOrFail($sesion->id);
+            $historia = $this->historiaDeSesion($sesion);
+            $this->exigirDocente($historia, $usuario, $sesion->docente_id);
+            $this->exigirHistoriaActiva($historia);
             $this->exigir(! $sesion->autorizado && $sesion->autorizado_por === null, 'autorizado', 'El avance ya fue autorizado.');
             $sesion->update([
                 'autorizado' => true,
@@ -234,10 +247,6 @@ class FlujoTratamiento
             $tratamiento = $this->bloquear($tratamiento);
             $this->exigirEstudiante($tratamiento->historiaClinica, $usuario, false);
             $this->exigirAtencion($tratamiento);
-            $this->exigir($tratamiento->sesionesAtencion()->exists(), 'estado', 'Registre al menos un avance antes de finalizar.');
-            $this->exigir(! $tratamiento->sesionesAtencion()->where(function (Builder $query): void {
-                $query->where('autorizado', false)->orWhereNull('autorizado_por')->orWhereNull('fecha_autorizacion');
-            })->exists(), 'estado', 'El docente debe autorizar todos los avances antes de finalizar.');
             $tratamiento->update(['estado' => 'finalizado', 'finalizado_por' => $usuario->id, 'fecha_finalizacion' => now()]);
 
             return $tratamiento;
@@ -261,6 +270,19 @@ class FlujoTratamiento
     private function bloquear(TratamientoRealizado $tratamiento): TratamientoRealizado
     {
         return TratamientoRealizado::query()->lockForUpdate()->findOrFail($tratamiento->id);
+    }
+
+    private function historiaDeSesion(SesionAtencion $sesion): HistoriaClinica
+    {
+        $historia = $sesion->historiaClinica ?? $sesion->tratamientoRealizado?->historiaClinica;
+
+        if (! $historia) {
+            throw ValidationException::withMessages([
+                'historia_clinica_id' => 'El avance no estÃ¡ vinculado a una historia clÃ­nica.',
+            ]);
+        }
+
+        return $historia;
     }
 
     private function exigirEstudiante(HistoriaClinica $historia, Usuario $usuario, bool $permitirAdministrador = true): void

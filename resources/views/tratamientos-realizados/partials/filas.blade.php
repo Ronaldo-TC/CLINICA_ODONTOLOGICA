@@ -7,7 +7,9 @@
             default => 'info',
         };
         $pago = $registro->resumenPago();
-        $avancesPendientes = $registro->sesionesAtencion->where('autorizado', false)->count();
+        $historiaAtencion = $registro->historiaClinica;
+        $avances = $historiaAtencion?->sesionesAtencion ?? collect();
+        $avancesPendientes = $avances->filter(fn ($sesion) => ! $sesion->autorizado || ! $sesion->autorizado_por || ! $sesion->fecha_autorizacion)->count();
     @endphp
     <tr data-id="{{ $registro->id }}">
         <td>#{{ $registro->id }}</td>
@@ -43,7 +45,7 @@
             @endif
         </td>
         <td>
-            <strong>{{ $registro->sesionesAtencion->count() }}</strong>
+            <strong>{{ $avances->count() }}</strong>
             <br><small class="{{ $avancesPendientes > 0 ? 'attention-text-pending' : 'text-muted' }}">
                 {{ $avancesPendientes > 0 ? $avancesPendientes.' por revisar' : 'Revisión al día' }}
             </small>
@@ -51,7 +53,7 @@
         <td>
             <div class="actions attention-row-actions">
                 <button type="button" class="btn btn-sm btn-secondary" data-avances-toggle="{{ $registro->id }}" aria-expanded="false" aria-controls="avances-{{ $registro->id }}">
-                    <x-icono nombre="avance" /><span data-avances-label>Ver avances</span>
+                    <x-icono nombre="avance" /><span data-avances-label>Ver avances de la historia</span>
                 </button>
 
                 @canany(['historias.ver', 'historias.gestionar'])
@@ -98,8 +100,10 @@
         <td colspan="9">
             @include('tratamientos-realizados.partials.avances', [
                 'registro' => $registro,
+                'historiaAtencion' => $historiaAtencion,
                 'esEstudiante' => $esEstudiante,
                 'puedeAutorizarAvances' => $puedeRevisar,
+                'scopeKey' => 'realizado-'.$registro->id,
             ])
         </td>
     </tr>
