@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { crearAutocompletadoAdmision, inicializarFormularioAdmision, normalizarValor } from '../public/js/admision-autocompletado.js';
+import { crearAutocompletadoAdmision, denticionPorEdad, inicializarFormularioAdmision, normalizarValor } from '../public/js/admision-autocompletado.js';
 
 function pendiente() {
     let resolver;
@@ -304,6 +304,14 @@ test('la normalización mantiene datos ausentes separados de cero y respuestas n
     assert.equal(normalizarValor(odontograma), odontograma);
 });
 
+test('la dentición se deriva automáticamente de la edad del paciente', () => {
+    assert.equal(denticionPorEdad(null), null);
+    assert.equal(denticionPorEdad(''), null);
+    assert.equal(denticionPorEdad(17), 'infantil');
+    assert.equal(denticionPorEdad(18), 'adulto');
+    assert.equal(denticionPorEdad(36), 'adulto');
+});
+
 test('el formulario inicial precarga controles, motivo anterior y odontograma sin interpretar etiquetas', async () => {
     const odontograma = { '55': { o: 'caries' }, '16': { marcas: [{ estado: 'corona', color: 'azul' }] } };
     const pagina = formularioDOM({ pacienteInicialId: '1', solicitar: async () => ({ ok: true, json: async () => ({
@@ -325,7 +333,7 @@ test('el formulario inicial precarga controles, motivo anterior y odontograma si
     assert.equal(pagina.elementos.get('datosPacienteNombre').textContent, '<img src=x onerror=alert(1)>');
     assert.match(pagina.elementos.get('datosPacienteMeta').textContent, /Edad: 0 años/);
     assert.deepEqual(pagina.odontograma.datos, odontograma);
-    assert.equal(pagina.odontograma.denticion, 'mixto');
+    assert.equal(pagina.odontograma.denticion, 'infantil');
     assert.equal(pagina.elementos.get('datosPacienteFicha').href, '/admisiones/17');
     assert.equal(pagina.elementos.get('datosPacienteHistoria').href, '/historias/33');
     assert.equal(pagina.elementos.get('btnGuardarAdmision').disabled, false);

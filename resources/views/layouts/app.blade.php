@@ -2629,6 +2629,32 @@
             margin-top: 22px;
         }
 
+        .treatment-config-modal__content {
+            display: flex;
+            flex: 1;
+            min-width: 0;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        .treatment-config-modal__content>[data-tratamiento-config-form] {
+            display: flex;
+            flex: 1;
+            flex-direction: column;
+            min-width: 0;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        .treatment-config-modal__content>.modal-body,
+        .treatment-config-modal__content>[data-tratamiento-config-form]>.modal-body {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            -webkit-overflow-scrolling: touch;
+        }
+
         .specialty-clinics__group,
         .treatment-supplies-section__title {
             margin-bottom: 12px;

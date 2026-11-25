@@ -479,13 +479,15 @@ class AdmisionController extends Controller
     protected function beforeStore(array $data): array
     {
         $this->validarResponsables($data);
-        $data += Paciente::findOrFail($data['paciente_id'])->only(Paciente::CAMPOS_CONTACTO);
+        $paciente = Paciente::findOrFail($data['paciente_id']);
+        $data += $paciente->only(Paciente::CAMPOS_CONTACTO);
         $data = $this->normalizarStrings($data);
         $data['consentimiento_datos'] = request()->boolean('consentimiento_datos') ? 1 : 0;
         $data['consentimiento_fotografias'] = request()->boolean('consentimiento_fotografias');
         $data['consentimiento_investigacion'] = request()->boolean('consentimiento_investigacion') ? 1 : 0;
         $data['fecha_admision'] = $data['fecha_admision'] ?? today()->toDateString();
-        $data['odontograma_denticion'] = $data['odontograma_denticion'] ?? 'adulto';
+        $data['odontograma_denticion'] = $data['odontograma_denticion']
+            ?? (($paciente->edad !== null && $paciente->edad < 18) ? 'infantil' : 'adulto');
         $data['estado'] = 'revision';
         $data['registrado_por'] = request()->user()->id;
         unset($data['clinica_ids'], $data['actualizar_derivaciones'], $data['tratamientos_propuestos'], $data['observaciones_propuestas']);

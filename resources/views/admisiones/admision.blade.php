@@ -10,6 +10,12 @@ $pacienteSeleccionado = $ficha?->paciente ?? $pacienteInicial ?? null;
 $pacienteSeleccionadoId = old('paciente_id', $ficha?->paciente_id ?? $pacienteSeleccionado?->id);
 $seleccionadas = old('clinica_ids', $ficha?->remisiones->where('habilitado', true)->pluck('clinica_id')->all() ?? []);
 $vistaOdontogramaInicial = ($odontograma3d ?? false) ? '3d' : '2d';
+$edadPacienteInicial = $pacienteSeleccionado?->edad;
+$denticionInicial = old('odontograma_denticion', $ficha?->odontograma_denticion ?? (
+    $edadPacienteInicial !== null
+        ? ($edadPacienteInicial < 18 ? 'infantil' : 'adulto')
+        : 'adulto'
+));
 @endphp
 <div class="dashboard-toolbar">
     <a href="{{ route('admisiones.index') }}" class="btn btn-secondary">Volver a Admisiones</a>
@@ -206,7 +212,7 @@ $vistaOdontogramaInicial = ($odontograma3d ?? false) ? '3d' : '2d';
 
             <div id="adm-odontograma-vista-2d" class="admision-view-panel" role="tabpanel"
                 aria-labelledby="adm-odontograma-tab-2d" @if($vistaOdontogramaInicial !== '2d') hidden @endif>
-                <x-odontograma nombre="odontograma_pintado" id="adm-odontograma" :valor="old('odontograma_pintado', $ficha?->odontograma_pintado)" :denticion="old('odontograma_denticion', $ficha?->odontograma_denticion ?? 'adulto')" />
+                <x-odontograma nombre="odontograma_pintado" id="adm-odontograma" :valor="old('odontograma_pintado', $ficha?->odontograma_pintado)" :denticion="$denticionInicial" />
             </div>
             <div id="adm-odontograma-vista-3d" class="admision-view-panel" role="tabpanel"
                 aria-labelledby="adm-odontograma-tab-3d" @if($vistaOdontogramaInicial !== '3d') hidden @endif>

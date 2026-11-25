@@ -17,7 +17,7 @@ return new class extends Migration
             $table->decimal('cancelado', 10, 2)->default('0.00');
             $table->boolean('habilitada')->default(true);
             $table->string('descripcion', 100)->nullable();
-            $table->integer('ci')->default(0);
+            $table->string('ci', 100)->nullable();
             $table->string('tipo', 100)->nullable();
             $table->string('tipo_pago', 100)->nullable();
             $table->string('paciente_nombre_completo', 100)->nullable();

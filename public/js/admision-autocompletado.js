@@ -8,6 +8,16 @@ export function normalizarValor(valor) {
     return typeof valor === 'object' ? valor : String(valor);
 }
 
+export function denticionPorEdad(edad) {
+    if (edad === null || edad === undefined || edad === '') {
+        return null;
+    }
+    const edadNumerica = Number(edad);
+    return Number.isFinite(edadNumerica)
+        ? (edadNumerica < 18 ? 'infantil' : 'adulto')
+        : null;
+}
+
 export function crearAutocompletadoAdmision({
     modo = 'crear',
     pacienteInicialId = '',
@@ -103,6 +113,12 @@ export function crearAutocompletadoAdmision({
                             escribirCampo(campo, normalizarValor(origen[campo]), paciente);
                         }
                     });
+                    if (!editados.has('odontograma_denticion')) {
+                        const denticion = denticionPorEdad(paciente.edad);
+                        if (denticion) {
+                            escribirCampo('odontograma_denticion', denticion, paciente);
+                        }
+                    }
                 }
                 alPaciente(paciente);
                 notificar('listo');

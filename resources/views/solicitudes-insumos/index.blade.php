@@ -2,6 +2,54 @@
 
 @section('title', 'Solicitudes de Insumos')
 
+@push('styles')
+<style>
+    .solicitud-reject-dialog {
+        text-align: center;
+    }
+
+    .solicitud-reject-dialog__icon {
+        display: grid;
+        place-items: center;
+        width: 64px;
+        height: 64px;
+        margin: 0 auto 16px;
+        border-radius: 20px;
+        background: var(--danger-bg);
+        color: var(--danger);
+    }
+
+    .solicitud-reject-dialog__icon svg {
+        width: 30px;
+        height: 30px;
+    }
+
+    .solicitud-reject-dialog__record {
+        margin-bottom: 10px;
+        padding: 10px 14px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius-md);
+        background: var(--surface-soft);
+        color: var(--ink);
+        font-weight: 600;
+    }
+
+    .solicitud-reject-dialog__text {
+        margin: 0 0 18px;
+        color: var(--muted);
+    }
+
+    .solicitud-reject-dialog .form-group {
+        text-align: left;
+    }
+
+    .solicitud-reject-dialog textarea[aria-invalid="true"] {
+        border-color: var(--danger);
+        box-shadow: 0 0 0 3px var(--danger-bg);
+    }
+</style>
+@endpush
+
 @section('content')
 
 <div class="dashboard-toolbar">
@@ -318,10 +366,10 @@
                     eliminar(id);
                     break;
                 case 'autorizar':
-                    await accion(id, 'autorizar', '¿Autorizar esta solicitud?');
+                    await accion(id, 'autorizar', '¿Autorizar esta solicitud?', 'warning');
                     break;
                 case 'aprobar':
-                    await accion(id, 'aprobar', '¿Aprobar esta solicitud en Insumos?');
+                    await accion(id, 'aprobar', '¿Aprobar esta solicitud en Insumos?', 'success');
                     break;
                 case 'rechazar':
                     await rechazar(id);
@@ -547,8 +595,16 @@
             }
         }
 
-        async function accion(id, endpoint, msg) {
-            if (!confirm(msg)) return;
+        async function accion(id, endpoint, msg, variant = 'warning') {
+            const confirmar = await window.Modal.confirm({
+                title: endpoint === 'aprobar' ? 'Aprobar solicitud de insumos' : 'Autorizar solicitud',
+                record: `Solicitud #${id}`,
+                text: msg,
+                confirmText: endpoint === 'aprobar' ? 'Sí, aprobar' : 'Sí, autorizar',
+                cancelText: 'Cancelar',
+                variant,
+            });
+            if (!confirmar) return;
             try {
                 const res = await fetch(URLS[endpoint](id), {
                     method: 'POST',
@@ -569,7 +625,71 @@
         }
 
         async function rechazar(id) {
-            const motivo = prompt('Motivo del rechazo:');
+            const motivo = await new Promise((resolve) => {
+                let resuelto = false;
+                const modal = window.Modal.open({
+                    title: 'Rechazar solicitud de insumos',
+                    size: 'sm',
+                    onClose: () => {
+                        if (!resuelto) resolve(null);
+                    },
+                    body: `
+                        <div class="solicitud-reject-dialog">
+                            <div class="solicitud-reject-dialog__icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="12" cy="12" r="9"></circle>
+                                    <path d="m8 8 8 8M16 8l-8 8"></path>
+                                </svg>
+                            </div>
+                            <div class="solicitud-reject-dialog__record">Solicitud #${id}</div>
+                            <p class="solicitud-reject-dialog__text">Indique el motivo para que el solicitante pueda corregir la solicitud.</p>
+                            <div class="form-group">
+                                <label for="motivoRechazoSolicitud">Motivo del rechazo <span class="req">*</span></label>
+                                <textarea id="motivoRechazoSolicitud" class="form-control" rows="4" maxlength="2000" required placeholder="Describa brevemente la razón del rechazo"></textarea>
+                                <span class="form-error" id="motivoRechazoSolicitudError"></span>
+                            </div>
+                        </div>
+                    `,
+                    footer: `
+                        <button type="button" class="btn btn-secondary" data-rechazo-cancelar>Cancelar</button>
+                        <button type="button" class="btn btn-danger" data-rechazo-confirmar>Rechazar solicitud</button>
+                    `,
+                });
+
+                const textarea = modal.root.querySelector('#motivoRechazoSolicitud');
+                const error = modal.root.querySelector('#motivoRechazoSolicitudError');
+                const confirmar = modal.root.querySelector('[data-rechazo-confirmar]');
+                const cancelar = modal.root.querySelector('[data-rechazo-cancelar]');
+
+                const cerrar = (valor) => {
+                    if (resuelto) return;
+                    resuelto = true;
+                    modal.close();
+                    resolve(valor);
+                };
+
+                cancelar.addEventListener('click', () => cerrar(null));
+                confirmar.addEventListener('click', () => {
+                    const valor = textarea.value.trim();
+                    if (!valor) {
+                        error.textContent = 'Debe indicar el motivo del rechazo.';
+                        textarea.setAttribute('aria-invalid', 'true');
+                        textarea.focus();
+                        return;
+                    }
+                    cerrar(valor);
+                });
+                textarea.addEventListener('input', () => {
+                    if (textarea.value.trim()) {
+                        error.textContent = '';
+                        textarea.removeAttribute('aria-invalid');
+                    }
+                });
+                textarea.addEventListener('keydown', (evento) => {
+                    if ((evento.ctrlKey || evento.metaKey) && evento.key === 'Enter') confirmar.click();
+                });
+                setTimeout(() => textarea.focus(), 220);
+            });
             if (motivo === null) return;
             try {
                 const res = await fetch(URLS.rechazar(id), {
