@@ -143,7 +143,7 @@ class AuthController extends Controller
             // 10. Respuesta JSON
             return response()->json([
                 'success' => true,
-                'message' => 'Bienvenido, '.$user->nombre_completo,
+                'message' => 'Bienvenido, ' . $user->nombre_completo,
                 'redirect' => route('dashboard'),
                 'user' => [
                     'id' => $user->id,
@@ -398,7 +398,7 @@ class AuthController extends Controller
         DB::table('sesiones')
             ->where('usuario_id', $user->id)
             ->where('activa', true)
-            ->when(is_string($currentToken) && $currentToken !== '', fn ($query) => $query->where('token', '!=', $currentToken))
+            ->when(is_string($currentToken) && $currentToken !== '', fn($query) => $query->where('token', '!=', $currentToken))
             ->update([
                 'activa' => false,
                 'fin' => now(),
@@ -406,13 +406,23 @@ class AuthController extends Controller
             ]);
     }
 
-    private function passwordMatches(string $password, string $storedPassword): bool
-    {
-        if (preg_match('/\A[a-f0-9]{64}\z/i', $storedPassword) === 1) {
-            return hash_equals(strtolower($storedPassword), hash('sha256', $password));
-        }
+    // private function passwordMatches(string $password, string $storedPassword): bool
+    // {
+    //     if (preg_match('/\A[a-f0-9]{64}\z/i', $storedPassword) === 1) {
+    //         return hash_equals(strtolower($storedPassword), hash('sha256', $password));
+    //     }
 
-        return Hash::check($password, $storedPassword);
+    //     return Hash::check($password, $storedPassword);
+    // }
+    private function passwordMatches(
+        string $password,
+        string $storedPassword
+    ): bool {
+        try {
+            return Hash::check($password, $storedPassword);
+        } catch (\RuntimeException $e) {
+            return false;
+        }
     }
 
     /* ============================================================
@@ -541,9 +551,12 @@ class AuthController extends Controller
         $usuario = $request->user();
 
         return response()->json(['success' => true, 'data' => [
-            'id' => $usuario->id, 'nombre_usuario' => $usuario->nombre_usuario,
-            'nombre_completo' => $usuario->nombre_completo, 'ci' => $usuario->ci,
-            'roles' => $usuario->getRoleNames(), 'permisos' => $usuario->getAllPermissions()->pluck('name'),
+            'id' => $usuario->id,
+            'nombre_usuario' => $usuario->nombre_usuario,
+            'nombre_completo' => $usuario->nombre_completo,
+            'ci' => $usuario->ci,
+            'roles' => $usuario->getRoleNames(),
+            'permisos' => $usuario->getAllPermissions()->pluck('name'),
         ]]);
     }
 
