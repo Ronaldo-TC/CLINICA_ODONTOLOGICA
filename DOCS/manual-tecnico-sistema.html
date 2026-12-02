@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Manual técnico del sistema web Clínica Odontológica UPEA">
+    <title>Manual técnico · Clínica Odontológica</title>
+    <style>
+        :root {
+            color-scheme: light;
+            --ink: #1b2e2b;
+            --muted: #60736f;
+            --brand: #087f79;
+            --brand-dark: #075d5a;
+            --brand-soft: #eaf4f2;
+            --line: #dce6e2;
+            --paper: #fff;
+            --canvas: #f2f6f6;
+            --warning: #8a5700;
+            --warning-bg: #fff7e5;
+            --radius: 14px;
+            --shadow: 0 12px 36px rgba(24, 45, 50, 0.09);
+        }
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+            scroll-padding-top: 24px;
+        }
+
+        body {
+            margin: 0;
+            background: var(--canvas);
+            color: var(--ink);
+            font-family: "Segoe UI", Arial, sans-serif;
+            font-size: 15px;
+            line-height: 1.65;
+        }
+
+        a {
+            color: var(--brand-dark);
+        }
+
+        .toolbar {
+            position: sticky;
+            z-index: 2;
+            top: 0;
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            padding: 11px max(18px, calc((100% - 1120px) / 2));
+            border-bottom: 1px solid var(--line);
+            background: rgba(255, 255, 255, 0.96);
+        }
+
+        .button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 40px;
+            padding: 8px 14px;
+            border: 1px solid var(--brand);
+            border-radius: 8px;
+            background: var(--brand);
+            color: #fff;
+            cursor: pointer;
+            font: inherit;
+            font-weight: 650;
+            text-decoration: none;
+        }
+
+        .button.secondary {
+            background: #fff;
+            color: var(--brand-dark);
+        }
+
+        .button:focus-visible,
+        a:focus-visible {
+            outline: 3px solid #e6a23c;
+            outline-offset: 3px;
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: 252px minmax(0, 1fr);
+            gap: 24px;
+            width: min(1120px, calc(100% - 36px));
+            margin: 26px auto 54px;
+            align-items: start;
+        }
+
+        .toc,
+        main {
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            background: var(--paper);
+            box-shadow: var(--shadow);
+        }
+
+        .toc {
+            position: sticky;
+            top: 74px;
+            max-height: calc(100vh - 92px);
+            overflow: auto;
+            padding: 18px;
+        }
+
+        .toc h2 {
+            margin: 0 0 10px;
+            color: var(--brand-dark);
+            font-size: 1rem;
+        }
+
+        .toc ol {
+            margin: 0;
+            padding-left: 20px;
+        }
+
+        .toc li {
+            margin: 6px 0;
+            color: var(--muted);
+            font-size: 0.88rem;
+        }
+
+        .toc a {
+            text-decoration: none;
+        }
+
+        .toc a:hover {
+            text-decoration: underline;
+        }
+
+        main {
+            min-width: 0;
+            padding: clamp(24px, 5vw, 52px);
+        }
+
+        .eyebrow {
+            margin: 0 0 8px;
+            color: var(--brand-dark);
+            font-size: 0.78rem;
+            font-weight: 750;
+            letter-spacing: 0.11em;
+            text-transform: uppercase;
+        }
+
+        h1,
+        h2,
+        h3 {
+            line-height: 1.25;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: clamp(2rem, 5vw, 3rem);
+            letter-spacing: -0.035em;
+        }
+
+        .subtitle {
+            margin: 12px 0 22px;
+            color: var(--muted);
+            font-size: 1.08rem;
+        }
+
+        .meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 0 0 28px;
+        }
+
+        .tag {
+            padding: 5px 10px;
+            border-radius: 999px;
+            background: var(--brand-soft);
+            color: var(--brand-dark);
+            font-size: 0.82rem;
+            font-weight: 650;
+        }
+
+        section {
+            margin-top: 34px;
+            scroll-margin-top: 20px;
+        }
+
+        section h2 {
+            margin: 0 0 14px;
+            padding-bottom: 9px;
+            border-bottom: 2px solid var(--line);
+            color: var(--brand-dark);
+            font-size: 1.42rem;
+        }
+
+        h3 {
+            margin: 21px 0 8px;
+            color: var(--ink);
+            font-size: 1.04rem;
+        }
+
+        p {
+            margin: 9px 0;
+        }
+
+        ul,
+        ol {
+            padding-left: 23px;
+        }
+
+        li {
+            margin: 5px 0;
+        }
+
+        code,
+        pre {
+            font-family: Consolas, "Courier New", monospace;
+        }
+
+        code {
+            overflow-wrap: anywhere;
+            padding: 2px 5px;
+            border-radius: 4px;
+            background: #eef3f1;
+            color: #174e49;
+            font-size: 0.92em;
+        }
+
+        pre {
+            overflow-x: auto;
+            margin: 12px 0;
+            padding: 15px;
+            border: 1px solid var(--line);
+            border-radius: 9px;
+            background: #f7faf9;
+            color: #174e49;
+            font-size: 0.87rem;
+            line-height: 1.55;
+            white-space: pre-wrap;
+        }
+
+        .notice {
+            margin: 20px 0;
+            padding: 13px 15px;
+            border-left: 4px solid var(--brand);
+            border-radius: 0 8px 8px 0;
+            background: var(--brand-soft);
+        }
+
+        .notice.warning {
+            border-left-color: #d28a16;
+            background: var(--warning-bg);
+            color: var(--warning);
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            margin: 12px 0;
+            border-collapse: collapse;
+        }
+
+        th,
+        td {
+            padding: 8px 10px;
+            border: 1px solid var(--line);
+            text-align: left;
+            vertical-align: top;
+        }
+
+        th {
+            background: var(--brand-soft);
+            color: var(--brand-dark);
+        }
+
+        .footer {
+            margin-top: 38px;
+            padding-top: 14px;
+            border-top: 1px solid var(--line);
+            color: var(--muted);
+            font-size: 0.88rem;
+        }
+
+        @media (max-width: 780px) {
+            .layout {
+                grid-template-columns: 1fr;
+                width: min(100% - 24px, 700px);
+                margin-top: 14px;
+            }
+
+            .toc {
+                position: static;
+                max-height: none;
+            }
+
+            .toolbar {
+                padding: 9px 12px;
+            }
+
+            main {
+                padding: 24px 20px;
+            }
+        }
+
+        @page {
+            size: Letter;
+            margin: 2.5cm;
+        }
+
+        @media print {
+            :root {
+                --ink: #111;
+                --muted: #444;
+                --brand-dark: #14544e;
+                --line: #c9d0ce;
+                --brand-soft: #f0f4f3;
+            }
+
+            body {
+                margin: 0;
+                background: #fff;
+                color: #111;
+                font-size: 9pt;
+                line-height: 1.28;
+                orphans: 2;
+                widows: 2;
+            }
+
+            .toolbar,
+            .toc {
+                display: none !important;
+            }
+
+            .layout {
+                display: block;
+                width: 100%;
+                margin: 0;
+            }
+
+            main {
+                padding: 0;
+                border: 0;
+                border-radius: 0;
+                box-shadow: none;
+            }
+
+            h1 {
+                font-size: 21pt;
+            }
+
+            section {
+                margin-top: 10px;
+                break-inside: auto;
+                page-break-inside: auto;
+            }
+
+            #estructura {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+
+            section h2 {
+                margin-bottom: 4px;
+                padding-bottom: 3px;
+                font-size: 12.5pt;
+                break-after: avoid;
+                page-break-after: avoid;
+            }
+
+            h3 {
+                margin: 7px 0 3px;
+                font-size: 10pt;
+                break-after: avoid;
+                page-break-after: avoid;
+            }
+
+            .subtitle {
+                margin: 4px 0 8px;
+            }
+
+            .meta {
+                gap: 4px;
+                margin-bottom: 8px;
+            }
+
+            .tag {
+                padding: 2px 6px;
+                font-size: 7.8pt;
+            }
+
+            p,
+            ul,
+            ol {
+                margin-top: 4px;
+                margin-bottom: 4px;
+            }
+
+            li {
+                margin: 2px 0;
+            }
+
+            .notice {
+                margin: 6px 0;
+                padding: 6px 8px;
+                break-inside: auto;
+                page-break-inside: auto;
+            }
+
+            .table-wrap {
+                overflow: visible;
+            }
+
+            table {
+                margin: 4px 0;
+                font-size: 8.3pt;
+                break-inside: auto;
+                page-break-inside: auto;
+            }
+
+            thead {
+                display: table-header-group;
+            }
+
+            tfoot {
+                display: table-footer-group;
+            }
+
+            tr {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+
+            th,
+            td {
+                padding: 3px 4px;
+            }
+
+            pre {
+                margin: 4px 0;
+                padding: 6px;
+                font-size: 7.6pt;
+                line-height: 1.25;
+                break-inside: auto;
+                page-break-inside: auto;
+            }
+
+            .footer {
+                display: none;
+            }
+
+            a {
+                color: #111;
+                text-decoration: none;
+            }
+
+            code,
+            pre,
+            th {
+                print-color-adjust: exact;
+                -webkit-print-color-adjust: exact;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="toolbar" aria-label="Acciones del manual">
+        <a class="button secondary" href="#alcance">Ir al contenido</a>
+        <button class="button" id="print-button" type="button">Imprimir / Guardar PDF</button>
+    </div>
+
+    <div class="layout">
+        <nav class="toc" aria-label="Tabla de contenidos">
+            <h2>Contenido</h2>
+            <ol id="toc-list"></ol>
+        </nav>
+
+        <main id="contenido">
+            <header>
+                <p class="eyebrow">Documentación del proyecto</p>
+                <h1>Manual técnico del sistema web Clínica Odontológica UPEA</h1>
+                <p class="subtitle">Arquitectura, módulos, datos, seguridad, instalación, operación y mantenimiento del sistema.</p>
+                <div class="meta" aria-label="Tecnologías principales">
+                    <span class="tag">Laravel 13</span>
+                    <span class="tag">PHP 8.3+</span>
+                    <span class="tag">Blade · CSS · JavaScript</span>
+                    <span class="tag">MySQL / SQLite</span>
+                    <span class="tag">Carta · márgenes de 2,5 cm</span>
+                    <span class="tag">Revisión: 26/11/2026</span>
+                </div>
+            </header>
+
+            <div class="notice">
+                <strong>Base de esta documentación:</strong> estructura, rutas, migraciones, controladores,
+                servicios, seeders y pruebas existentes en el repositorio. La disponibilidad de cada operación
+                depende de los permisos asignados al usuario y de la configuración del entorno.
+            </div>
+
+            <section id="alcance">
+                <h2>1. Propósito y alcance</h2>
+                <p>La aplicación gestiona operaciones clínicas y administrativas de una clínica odontológica: pacientes, admisiones, remisiones, historias clínicas, tratamientos, cobros, insumos, esterilización, radiología, reportes y control de acceso.</p>
+                <p>El proyecto es una aplicación web Laravel con interfaz renderizada en Blade. Usa una base de datos relacional y almacenamiento local para documentos e imágenes, según la configuración del entorno.</p>
+                <p>Este manual describe el código disponible; no sustituye los procedimientos institucionales, las políticas de privacidad ni la validación del administrador del sistema.</p>
+            </section>
+
+            <section id="tecnologias">
+                <h2>2. Tecnologías y arquitectura</h2>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>Capa</th><th>Tecnología observada</th><th>Uso</th></tr></thead>
+                        <tbody>
+                            <tr><td>Servidor</td><td>PHP 8.3+, Laravel 13.x</td><td>Rutas, autenticación, reglas de negocio, validaciones y acceso a datos.</td></tr>
+                            <tr><td>Persistencia</td><td>MySQL o SQLite</td><td>Datos de clínica, usuarios, operaciones y registros de auditoría.</td></tr>
+                            <tr><td>Interfaz</td><td>Blade, HTML, CSS y JavaScript</td><td>Páginas, formularios, tablas y acciones interactivas.</td></tr>
+                            <tr><td>Recursos web</td><td><code>public/build</code>, <code>public/css</code> y <code>public/js</code></td><td>Archivos precompilados incluidos en el paquete de instalación; no requieren npm durante la instalación.</td></tr>
+                            <tr><td>Autorización</td><td>Spatie Laravel Permission</td><td>Roles y permisos granulares para las rutas y vistas web.</td></tr>
+                            <tr><td>Gráficos y visores</td><td>Three.js, Cornerstone3D y DICOM Parser</td><td>Odontograma tridimensional y visualización de imágenes médicas donde corresponda.</td></tr>
+                            <tr><td>Documentos</td><td>Vistas Blade imprimibles</td><td>Impresión y guardado como PDF mediante las opciones del navegador.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p>Versiones observadas en el entorno de desarrollo: Laravel 13.32 y Spatie Permission 8.3. El manifiesto de Composer requiere PHP 8.3 y Laravel 13. La instalación operativa utiliza Composer y Artisan, sin comandos npm.</p>
+                <h3>Flujo técnico de una solicitud</h3>
+                <pre><code>Navegador
+  → routes/web.php
+  → middleware de sesión, autenticación, rol y permiso
+  → Controller
+  → Services / Form Requests / Models
+  → base de datos y almacenamiento
+  → vista Blade, descarga o PDF</code></pre>
+            </section>
+
+            <section id="estructura">
+                <h2>3. Estructura del repositorio</h2>
+                <pre><code>app/
+├── Console/Commands/       Comandos Artisan (incluye respaldo)
+├── Http/Controllers/       Controladores de la aplicación web
+├── Http/Middleware/        Sesión, auditoría y otros filtros
+├── Http/Requests/          Validaciones reutilizables
+├── Models/                 Modelos Eloquent
+├── Services/               Flujos y reglas de negocio
+└── Providers/              Registro de servicios y configuración
+
+bootstrap/app.php           Registro de rutas y alias de middleware
+routes/web.php              Pantallas y operaciones web
+resources/views/            Plantillas Blade y componentes
+resources/js/               Fuentes JavaScript del proyecto
+resources/css/              Fuentes de estilos del proyecto
+public/build/               Recursos web precompilados
+database/migrations/        Evolución del esquema
+database/seeders/           Roles, permisos y catálogos base
+storage/                    Archivos privados, públicos, logs y respaldos
+tests/                      Pruebas PHP y JavaScript
+DOCS/                       Documentación del proyecto</code></pre>
+                <p>Los módulos de interfaz se agrupan bajo <code>resources/views</code> (admisiones, pacientes, historias, tratamientos, cajas, insumos, esterilización, radiología, investigación, reportes y otros). Los assets JavaScript específicos incluyen el odontograma, el visor radiológico y la gestión de archivos.</p>
+            </section>
+
+            <section id="acceso">
+                <h2>4. Autenticación, roles y permisos</h2>
+                <h3>Sesión web</h3>
+                <p>Las páginas protegidas usan el middleware <code>auth.session</code>, registrado en <code>bootstrap/app.php</code>. <code>EnsureUserSession</code> valida al usuario habilitado y la sesión activa en la tabla <code>sesiones</code>; una sesión inválida se cierra y se solicita iniciar sesión de nuevo.</p>
+                <h3>Roles del catálogo</h3>
+                <p>El seeder del sistema define estos 15 roles: <code>admin</code>, <code>subadmin</code>, <code>director</code>, <code>jefatura-clinicas</code>, <code>jefe-catedra</code>, <code>docente</code>, <code>estudiante</code>, <code>interno</code>, <code>admision</code>, <code>kardex</code>, <code>cajas</code>, <code>insumos</code>, <code>esterilizacion</code>, <code>radiologia</code> e <code>investigacion</code>.</p>
+                <p>Los permisos siguen el patrón <code>modulo.accion</code> (por ejemplo, <code>pacientes.ver</code> o <code>historias.editar</code>). Las rutas y vistas pueden comprobarlos; ocultar un botón en la interfaz no reemplaza la autorización del servidor.</p>
+                <h3>Contraseñas y auditoría</h3>
+                <p>El controlador de autenticación verifica contraseñas y puede actualizar el hash al formato configurado por Laravel al autenticar credenciales heredadas. Las operaciones web atraviesan el middleware de registro de acciones; los eventos de negocio también usan bitácoras cuando aplica.</p>
+            </section>
+
+            <section id="modulos">
+                <h2>5. Módulos funcionales</h2>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>Módulo</th><th>Responsabilidad principal</th><th>Componentes representativos</th></tr></thead>
+                        <tbody>
+                            <tr><td>Usuarios y acceso</td><td>Inicio de sesión, perfiles, roles, permisos, asignaciones y sesiones.</td><td><code>AuthController</code>, <code>UsuarioController</code>, <code>RolController</code></td></tr>
+                            <tr><td>Clínicas y especialidades</td><td>Catálogos y asignación de usuarios a clínicas.</td><td><code>ClinicaController</code>, <code>EspecialidadController</code></td></tr>
+                            <tr><td>Pacientes y admisión</td><td>Registro del paciente, ficha de admisión, antecedentes, consentimientos y odontograma inicial.</td><td><code>PacienteController</code>, <code>AdmisionController</code></td></tr>
+                            <tr><td>Remisiones</td><td>Derivación, consulta de pacientes remitidos y asignaciones clínicas.</td><td><code>RemisionController</code>, servicio de asignación</td></tr>
+                            <tr><td>Historias clínicas</td><td>Registro y seguimiento clínico, archivos adjuntos y autorización docente.</td><td><code>HistoriaController</code>, modelo <code>HistoriaClinica</code></td></tr>
+                            <tr><td>Tratamientos y atenciones</td><td>Catálogo, planes clínicos, propuesta y seguimiento de tratamientos.</td><td><code>TratamientoController</code>, servicios de flujo y aprobación</td></tr>
+                            <tr><td>Odontograma</td><td>Registro de piezas/hallazgos en interfaz 2D y herramientas 3D.</td><td><code>OdontogramaController</code>, <code>odontograma-admision.js</code></td></tr>
+                            <tr><td>Cajas</td><td>Registro de pagos, recibos, detalles y consultas.</td><td><code>CajaController</code>, modelos <code>Caja</code> y <code>CajaDetalle</code></td></tr>
+                            <tr><td>Insumos</td><td>Catálogo y flujo de solicitud, autorización, entrega y control de stock.</td><td><code>InsumoController</code>, servicio de solicitudes</td></tr>
+                            <tr><td>Esterilización</td><td>Registro de ciclos y control de solicitudes/entregas.</td><td><code>EsterilizacionController</code></td></tr>
+                            <tr><td>Radiología</td><td>Solicitudes, archivos y visualización radiológica.</td><td><code>RadiologiaController</code>, <code>radiologia-visor.js</code></td></tr>
+                            <tr><td>Kardex e investigación</td><td>Consultas documentales y estadísticas con dataset anonimizado.</td><td><code>KardexController</code>, <code>InvestigacionController</code></td></tr>
+                            <tr><td>Reportes</td><td>Indicadores, consultas por periodo y exportaciones.</td><td><code>ReporteController</code>, servicios de reportes</td></tr>
+                            <tr><td>Notificaciones y bitácora</td><td>Avisos por usuario y registro de acciones del sistema.</td><td><code>NotificacionController</code>, <code>BitacoraController</code></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="flujo">
+                <h2>6. Flujo clínico de referencia</h2>
+                <ol>
+                    <li>Un usuario autorizado registra o localiza al paciente.</li>
+                    <li>Se crea la admisión y se documentan los datos clínicos iniciales y consentimientos que correspondan.</li>
+                    <li>Se deriva al paciente a la clínica/especialidad; el docente puede asignarlo al estudiante o interno de acuerdo con permisos.</li>
+                    <li>Se registra la historia clínica y, cuando aplica, la propuesta de tratamiento para revisión o aprobación.</li>
+                    <li>Los pagos se registran en Cajas y se generan los recibos correspondientes.</li>
+                    <li>Durante la atención se registran avances, hallazgos y tratamientos realizados.</li>
+                    <li>Las solicitudes relacionadas —por ejemplo, insumos, esterilización o radiología— se tramitan en sus módulos y roles responsables.</li>
+                    <li>El personal autorizado consulta reportes y bitácoras para seguimiento.</li>
+                </ol>
+                <div class="notice warning">
+                    El recorrido exacto y las transiciones válidas dependen del tipo de atención, del estado del registro y de las reglas del controlador/servicio correspondiente. No se debe omitir la revisión de permisos al modificar un flujo.
+                </div>
+            </section>
+
+            <section id="datos">
+                <h2>7. Modelo de datos</h2>
+                <p>Las migraciones son la fuente de verdad del esquema. Las tablas se agrupan por área funcional:</p>
+                <ul>
+                    <li><strong>Acceso y trazabilidad:</strong> <code>usuarios</code>, <code>roles</code>, <code>permissions</code>, <code>model_has_roles</code>, <code>model_has_permissions</code>, <code>role_has_permissions</code>, <code>personal_access_tokens</code>, <code>sesiones</code>, <code>bitacoras</code> y <code>correlativos</code>.</li>
+                    <li><strong>Datos clínicos:</strong> <code>pacientes</code>, <code>admisiones</code>, <code>consentimientos</code>, <code>motivos_consulta</code>, <code>condiciones_odontologicas</code>, <code>historias_clinicas</code>, <code>archivos</code>, <code>remisiones</code>, <code>odontogramas</code>, <code>odontograma_hallazgos</code>, <code>tratamientos</code>, <code>tratamientos_realizados</code> y <code>sesiones_atencion</code>.</li>
+                    <li><strong>Operación:</strong> <code>clinicas</code>, <code>especialidades</code>, <code>cajas</code>, <code>caja_detalles</code>, <code>insumos</code>, <code>insumos_tratamiento</code>, <code>insumo_tratamiento</code>, <code>insumos_solicitados</code>, <code>insumos_solicitados_detalle</code>, <code>insumos_entregas</code>, <code>insumos_tratamiento_usados</code>, <code>esterilizaciones</code>, <code>esterilizacion_ciclos</code>, <code>solicitudes_radiologicas</code> y <code>radiologias</code>.</li>
+                    <li><strong>Soporte del sistema:</strong> <code>notificaciones</code>, <code>reportes</code>, <code>cache</code> y <code>cache_locks</code>.</li>
+                </ul>
+                <p>Para saber campos, índices, claves foráneas o cambios en una tabla, revisar la migración correspondiente en <code>database/migrations</code>; no inferirlos únicamente por el nombre del modelo.</p>
+            </section>
+
+            <section id="rutas">
+                <h2>8. Rutas web</h2>
+                <p>Las rutas web están en <code>routes/web.php</code>. El ingreso se realiza desde <code>/login</code>; los módulos protegidos usan la sesión autenticada y permisos. Para consultar nombres, métodos y middleware vigentes:</p>
+                <pre><code>php artisan route:list
+php artisan route:list --path=admisiones
+php artisan route:list --path=historias
+php artisan route:list --path=cajas</code></pre>
+            </section>
+
+            <section id="reportes">
+                <h2>9. Reportes, documentos y privacidad</h2>
+                <ul>
+                    <li>El módulo de reportes ofrece consultas y exportaciones, incluyendo CSV y generación de PDF; la ruta web también contempla una salida imprimible.</li>
+                    <li>La ficha de admisión y los recibos tienen vistas/documentos orientados a impresión.</li>
+                    <li>La investigación filtra los registros con consentimiento para investigación y genera una identidad seudonimizada; la exportación no debe incluir identificadores directos del paciente.</li>
+                    <li>Los archivos clínicos y radiológicos pueden contener datos personales sensibles. Controlar permisos de lectura, acceso a descargas, respaldos y retención institucional.</li>
+                </ul>
+                <p>La salida impresa o descargada conserva la información que el usuario puede consultar en pantalla; tratarla con el mismo nivel de confidencialidad que el expediente.</p>
+            </section>
+
+            <section id="instalacion">
+                <h2>10. Instalación local en Windows</h2>
+                <h3>Requisitos</h3>
+                <ul>
+                    <li>PHP 8.3+, Composer 2 y extensiones requeridas por Composer.</li>
+                    <li>MySQL con <code>pdo_mysql</code> o SQLite con <code>pdo_sqlite</code>.</li>
+                    <li>Laragon, Apache/Nginx o el servidor local de Artisan.</li>
+                    <li>El directorio <code>public/build</code> completo, incluido en el paquete de instalación.</li>
+                </ul>
+                <h3>Preparar un entorno nuevo</h3>
+                <pre><code>composer install
+Copy-Item .env.example .env
+php artisan key:generate
+
+# Configure DB_CONNECTION y credenciales en .env antes de migrar.
+php artisan migrate --seed
+php artisan storage:link
+php artisan optimize:clear</code></pre>
+                <p>Configure la conexión de base de datos en <code>.env</code> antes de ejecutar migraciones. El seeder principal carga roles, permisos y catálogos iniciales; revise los datos de importación antes de usarlo con información institucional.</p>
+                <div class="notice">
+                    <strong>Instalación sin npm:</strong> no ejecute <code>npm install</code>, <code>npm ci</code> ni <code>npm run build</code>. El paquete debe incluir <code>public/build/manifest.json</code> y los recursos precompilados. Si faltan, solicite nuevamente el paquete completo del sistema.
+                </div>
+                <div class="notice warning">
+                    <strong>No ejecute</strong> <code>php artisan migrate:fresh</code> ni <code>migrate:fresh --seed</code> en una base con información que deba conservar: ese comando elimina las tablas. Para una instalación existente, respalde y use <code>php artisan migrate</code>.
+                </div>
+                <h3>Iniciar en desarrollo</h3>
+                <p>Desde la raíz del proyecto:</p>
+                <pre><code>php artisan serve</code></pre>
+                <p>Abra la dirección local indicada por Artisan. Con Laragon también puede utilizar el dominio local configurado para la carpeta del proyecto.</p>
+            </section>
+
+            <section id="operacion">
+                <h2>11. Operación, respaldos y soporte</h2>
+                <h3>Comprobaciones habituales</h3>
+                <pre><code>php artisan route:list
+php artisan migrate:status
+php artisan test --configuration=phpunit.mysql.xml</code></pre>
+                <p>La configuración de pruebas MySQL usa la base <code>clinica_odontologica</code>. Antes de ejecutar la suite, confirme que apunta a una base de pruebas aislada y no a datos de producción. No todos los detalles del esquema se reproducen con SQLite.</p>
+                <h3>Respaldos</h3>
+                <p>Existe el comando <code>php artisan clinica:respaldo</code>. Exporta la base MySQL/MariaDB y archivos de los discos local/público a un ZIP cifrado. Requiere la extensión PHP Zip, acceso al binario <code>mysqldump</code> y una clave de respaldo configurada mediante <code>CLINICA_BACKUP_PASSWORD</code> o una <code>APP_KEY</code> válida. Verifique periódicamente que el respaldo se pueda recuperar siguiendo el procedimiento institucional.</p>
+                <h3>Archivos y logs</h3>
+                <p>Laravel escribe logs en <code>storage/logs</code>. Los adjuntos y respaldos residen bajo <code>storage</code>, según el disco configurado. No publique el contenido de esas carpetas ni permita acceso directo a documentos privados sin autorización.</p>
+            </section>
+
+            <section id="mantenimiento">
+                <h2>12. Mantenimiento y cambios seguros</h2>
+                <ol>
+                    <li>Identifique la ruta, permiso, controlador, servicio, modelo, vista y migración que participan en la funcionalidad.</li>
+                    <li>Para cambios de esquema, cree una migración nueva; no edite migraciones ya aplicadas en entornos compartidos.</li>
+                    <li>Valide entradas en el servidor; compruebe autorización en middleware/controladores, no solo en JavaScript.</li>
+                    <li>En flujos financieros, clínicos o de stock, preserve transacciones y validaciones de estado.</li>
+                    <li>Actualice las pruebas del comportamiento afectado y verifique que los recursos precompilados entregados correspondan a la versión del sistema.</li>
+                    <li>Documente las rutas web con el comportamiento implementado y mantenga fuera del repositorio credenciales y datos reales.</li>
+                </ol>
+                <p>Las pruebas se encuentran en <code>tests/Feature</code>, <code>tests/Unit</code> y archivos JavaScript bajo <code>tests</code>. Se cubren, entre otros, autenticación, flujos clínicos, permisos, insumos, recibos, radiología, odontograma, reportes y navegación.</p>
+            </section>
+
+            <section id="estado">
+                <h2>13. Integraciones y límites conocidos</h2>
+                <ul>
+                    <li>La integración con SHICO no está habilitada como flujo operativo completo: requiere la especificación técnica, autenticación, puntos de integración y política de sincronización del sistema externo.</li>
+                    <li>Los documentos se guardan como PDF mediante la opción de impresión del navegador; su disponibilidad depende del navegador y de la configuración de impresión del equipo.</li>
+                    <li>El acceso a cada módulo depende de los roles, permisos y asignaciones existentes en la base de datos; los seeders proporcionan una matriz inicial que puede requerir adaptación institucional.</li>
+                </ul>
+            </section>
+
+            <section id="impresion">
+                <h2>14. Imprimir o guardar este manual como PDF</h2>
+                <ol>
+                    <li>Use el botón <strong>Imprimir / Guardar PDF</strong> o el atajo <kbd>Ctrl</kbd> + <kbd>P</kbd> (Windows/Linux).</li>
+                    <li>Seleccione papel Carta y orientación vertical; los cuatro márgenes están configurados en 2,5&nbsp;cm.</li>
+                    <li>Elija una impresora o <strong>Guardar como PDF</strong>.</li>
+                    <li>Use una escala del 100&nbsp;% y desactive encabezados y pies del navegador si desea aprovechar mejor el papel.</li>
+                </ol>
+                <p>Los estilos de impresión ocultan la barra de acciones y el índice lateral. Las tablas, avisos y bloques de código pueden continuar en la página siguiente para evitar huecos grandes o páginas casi vacías.</p>
+            </section>
+
+            <p class="footer">Manual técnico del sistema web Clínica Odontológica UPEA · Documento autónomo con HTML, CSS y JavaScript.</p>
+        </main>
+    </div>
+
+    <script>
+        const sections = document.querySelectorAll("main section");
+        const tocList = document.getElementById("toc-list");
+
+        sections.forEach((section) => {
+            const heading = section.querySelector("h2");
+            const item = document.createElement("li");
+            const link = document.createElement("a");
+
+            link.href = `#${section.id}`;
+            link.textContent = heading.textContent;
+            item.append(link);
+            tocList.append(item);
+        });
+
+        document.getElementById("print-button").addEventListener("click", () => {
+            window.print();
+        });
+    </script>
+</body>
+</html>

@@ -235,7 +235,7 @@
         .receipt-value--paciente {
             left: 30.5%;
             top: 29.4%;
-            width: 24%;
+            width: 30%;
         }
 
         .receipt-value--paciente-documento {

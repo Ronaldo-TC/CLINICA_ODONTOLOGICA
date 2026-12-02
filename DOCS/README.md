@@ -1,5 +1,9 @@
 # Documentación del Backend de Odontología
 
+## Manual técnico del sistema
+
+Consulte [manual-tecnico-sistema.html](manual-tecnico-sistema.html) para la arquitectura, módulos, modelo de datos, permisos, instalación, operación y opciones de impresión del sistema completo.
+
 ## 1. Descripción general
 
 Este proyecto es un backend desarrollado en Laravel para gestionar una plataforma odontológica con autenticación por token, control de roles y administración de usuarios, clínicas, historias clínicas, remisiones, stock, cajas y reportes.
