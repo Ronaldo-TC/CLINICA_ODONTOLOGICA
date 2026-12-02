@@ -31,7 +31,7 @@
                         <span class="form-error" data-error="nombre_usuario"></span>
                     </div>
 
-                    <div class="form-group" style="grid-column: span 2;">
+                    <div class="form-group form-grid-span-2">
                         <label for="m_nombre_completo">Nombre completo <span class="req">*</span></label>
                         <input type="text" name="nombre_completo" id="m_nombre_completo"
                             class="form-control" maxlength="200" required>
@@ -55,21 +55,19 @@
                             class="form-control" maxlength="300" placeholder="Opcional">
                     </div>
 
-                    <div class="form-group" style="grid-column: span 2;">
+                    <div class="form-group form-grid-span-2">
                         <label for="m_contrasena">
                             Contraseña
                             <span class="req" id="reqContrasena">*</span>
-                            <small id="hintContrasena"
-                                style="display:none; font-weight:400; text-transform:none; letter-spacing:0; color:var(--muted);">
+                            <small id="hintContrasena" class="form-hint form-hint--inline is-hidden">
                                 (dejar en blanco para no cambiar)
                             </small>
                         </label>
-                        <div class="form-group" style="grid-column: span 2;">
+                        <div class="form-group form-grid-span-2">
                             <label for="m_contrasena">
                                 Contraseña
                                 <span class="req" id="reqContrasena">*</span>
-                                <small id="hintContrasena"
-                                    style="display:none; font-weight:400; text-transform:none; letter-spacing:0; color:var(--muted);">
+                                <small id="hintContrasena" class="form-hint form-hint--inline is-hidden">
                                     (dejar en blanco para no cambiar)
                                 </small>
                             </label>
@@ -96,14 +94,14 @@
                         </div>
                     </div>
 
-                    <div class="form-group" style="grid-column: span 2;">
+                    <div class="form-group form-grid-span-2">
                         <label for="m_info">Información adicional</label>
                         <input type="text" name="info" id="m_info"
                             class="form-control" maxlength="300" placeholder="Opcional">
                         <span class="form-error" data-error="info"></span>
                     </div>
 
-                    <div class="form-group" style="grid-column: span 2;">
+                    <div class="form-group form-grid-span-2">
                         <label>Roles</label>
                         <div class="checkbox-grid">
                             @foreach ($roles as $rol)
@@ -117,7 +115,7 @@
                         <span class="form-error" data-error="roles"></span>
                     </div>
 
-                    <div class="form-group" style="grid-column: span 2;">
+                    <div class="form-group form-grid-span-2">
                         <label class="switch-item">
                             <input type="checkbox" name="habilitado" id="m_habilitado" value="1" checked>
                             <span class="switch-track"><span class="switch-thumb"></span></span>

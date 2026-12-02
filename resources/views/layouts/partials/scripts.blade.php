@@ -4,6 +4,9 @@
        ============================================================ */
     window.csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
 
+    // Duración de los mensajes temporales. Cambie este valor en milisegundos.
+    window.NOTIFICATION_DURATION_MS = 9000;
+
     window.confirmarEliminacion = function(nombre, { deshabilitar = false } = {}) {
         return window.Modal.confirm({
             title: deshabilitar ? '¿Deshabilitar este registro?' : '¿Eliminar este registro?',
@@ -55,7 +58,7 @@
         setTimeout(() => {
             toast.classList.remove('show');
             setTimeout(() => toast.remove(), 300);
-        }, 3000);
+        }, window.NOTIFICATION_DURATION_MS);
     };
 
     /* ============================================================
@@ -161,7 +164,7 @@
             el.style.opacity = '0';
             el.style.transform = 'translateY(-8px)';
             setTimeout(() => el.remove(), 400);
-        }, 5000);
+        }, window.NOTIFICATION_DURATION_MS);
     });
 
     /* ============================================================

@@ -176,7 +176,6 @@ class NotificacionesTest extends TestCase
             'cantidad_numerica' => 10,
             'cantidad' => 'unidades',
             'stock_minimo' => 2,
-            'costo_unitario' => 3,
             'insumo_tratamiento_id' => $tipo->id,
             'clinica_id' => $clinica->id,
         ]);

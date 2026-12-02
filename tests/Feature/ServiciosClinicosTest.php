@@ -34,7 +34,7 @@ class ServiciosClinicosTest extends TestCase
         $this->assertSame($proposal->id, $cash->detalles()->firstOrFail()->tratamiento_realizado_id);
     }
 
-    public function test_sterilization_requires_teacher_signature_and_blocks_pickup_without_a_released_cycle(): void
+    public function test_sterilization_uses_the_simplified_accept_ready_and_student_pickup_flow(): void
     {
         $case = $this->clinicalCase();
         $staff = $this->clinicalUser('esterilizacion');
@@ -42,12 +42,13 @@ class ServiciosClinicosTest extends TestCase
 
         $this->actingAs($staff)->postJson(route('esterilizacion.movimiento', $record->id), ['accion' => 'recibir'])->assertUnprocessable();
         $this->assertNull($record->fresh()->fecha_entrega);
-        $this->actingAs($case['teacher'])->post(route('esterilizacion.autorizar', $record->id), ['firma_docente' => 'data:image/png;base64,AAAA'])->assertRedirect();
-        $this->actingAs($staff)->post(route('esterilizacion.movimiento', $record->id), ['accion' => 'recibir', 'sobres_recibidos' => 2, 'paquetes_recibidos' => 1])->assertRedirect();
+        $this->post(route('esterilizacion.movimiento', $record->id), ['accion' => 'recibir', 'sobres_recibidos' => 2, 'paquetes_recibidos' => 1])->assertRedirect();
         $this->assertNotNull($record->fresh()->hora_entrega);
-        $this->postJson(route('esterilizacion.movimiento', $record->id), ['accion' => 'entregar', 'confirmar_recojo' => 1])->assertUnprocessable();
-        $this->assertNull($record->fresh()->fecha_recojo);
-        $this->assertNull($record->fresh()->entregado_por);
+        $this->actingAs($case['student'])->postJson(route('esterilizacion.confirmar-recojo', $record->id))->assertUnprocessable();
+        $this->actingAs($staff)->post(route('esterilizacion.lista-recojo', $record->id))->assertRedirect();
+        $this->actingAs($case['student'])->post(route('esterilizacion.confirmar-recojo', $record->id))->assertRedirect();
+        $this->assertNotNull($record->fresh()->fecha_lista_recojo);
+        $this->assertSame($case['student']->id, $record->fresh()->recogido_por);
     }
 
     public function test_remission_assignment_creates_history_with_consistent_specialty(): void

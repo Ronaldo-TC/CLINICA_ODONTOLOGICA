@@ -5,9 +5,12 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class HistoriaClinica extends Model
 {
+    use SoftDeletes;
+
     protected $table = 'historias_clinicas';
 
     protected $fillable = [
@@ -78,9 +81,33 @@ class HistoriaClinica extends Model
         return $this->hasMany(TratamientoRealizado::class, 'historia_clinica_id');
     }
 
+    public function sesionesAtencion(): HasMany
+    {
+        return $this->hasMany(SesionAtencion::class, 'historia_clinica_id');
+    }
+
+    public function tieneAvanceAutorizado(): bool
+    {
+        return $this->sesionesAtencion()
+            ->where('autorizado', true)
+            ->whereNotNull('autorizado_por')
+            ->whereNotNull('fecha_autorizacion')
+            ->exists();
+    }
+
     public function solicitudesRadiologicas(): HasMany
     {
         return $this->hasMany(SolicitudRadiologica::class, 'historia_clinica_id');
+    }
+
+    public function solicitudesInsumos(): HasMany
+    {
+        return $this->hasMany(InsumoSolicitado::class, 'historia_clinica_id');
+    }
+
+    public function esterilizaciones(): HasMany
+    {
+        return $this->hasMany(Esterilizacion::class, 'historia_clinica_id');
     }
 
     public function archivos()

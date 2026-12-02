@@ -30,7 +30,7 @@ class InsumosWorkflowTest extends TestCase
         $this->paidTreatment([...$case, 'realized' => $treatment]);
         $session = SesionAtencion::create(['tratamiento_realizado_id' => $treatment->id, 'estudiante_id' => $case['student']->id, 'docente_id' => $case['teacher']->id, 'fecha' => today(), 'descripcion' => 'Avance aprobado', 'autorizado' => true, 'autorizado_por' => $case['teacher']->id, 'fecha_autorizacion' => now()]);
         $type = InsumoTratamiento::create(['clinica_id' => $case['clinic']->id, 'nombre' => 'Tipo prueba', 'descripcion' => 'Material']);
-        $material = Insumo::create(['nombre' => 'Material prueba', 'clinica_id' => $case['clinic']->id, 'insumo_tratamiento_id' => $type->id, 'cantidad_numerica' => 10, 'cantidad' => 'unidades', 'stock_minimo' => 0, 'costo_unitario' => 2]);
+        $material = Insumo::create(['nombre' => 'Material prueba', 'clinica_id' => $case['clinic']->id, 'insumo_tratamiento_id' => $type->id, 'cantidad_numerica' => 10, 'cantidad' => 'unidades', 'stock_minimo' => 0]);
         $payload = ['clinica_id' => $case['clinic']->id, 'insumo_tratamiento_id' => $type->id, 'tratamiento_realizado_id' => $treatment->id, 'sesion_atencion_id' => $session->id, 'detalles' => [['insumo_id' => $material->id, 'cantidad_solicitada' => 4]]];
 
         $session->update(['autorizado' => false]);

@@ -3,10 +3,15 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Paciente extends Model
 {
-    public const CAMPOS_CONTACTO = ['telefono', 'estado_civil', 'escuela', 'ocupacion', 'direccion', 'emergencia', 'telefono_emergencia'];
+    use SoftDeletes;
+
+    public const CAMPOS_CONTACTO = ['telefono', 'estado_civil', 'escuela', 'ocupacion', 'direccion', 'emergencia'];
 
     protected $table = 'pacientes';
 
@@ -18,6 +23,10 @@ class Paciente extends Model
         'genero',
         'fecha_nacimiento',
         ...self::CAMPOS_CONTACTO,
+    ];
+
+    protected $hidden = [
+        'telefono_emergencia',
     ];
 
     protected $casts = [
@@ -46,6 +55,18 @@ class Paciente extends Model
     public function radiologias()
     {
         return $this->hasMany(Radiologia::class, 'paciente_id');
+    }
+
+    public function solicitudesRadiologicas(): HasMany
+    {
+        return $this->hasMany(SolicitudRadiologica::class, 'paciente_id');
+    }
+
+    public function ultimaSolicitudRadiologicaDirecta(): HasOne
+    {
+        return $this->hasOne(SolicitudRadiologica::class, 'paciente_id')
+            ->whereNull('historia_clinica_id')
+            ->latestOfMany();
     }
 
     /* ============================================================

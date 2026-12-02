@@ -24,7 +24,7 @@
                     <div class="form-group"><label for="designado-pieza">Pieza dental (opcional)</label><input id="designado-pieza" type="number" min="0" max="99" class="form-control"></div>
                 </div>
                 <p>Indique las cantidades que necesita. Solo se muestran los insumos asignados al tratamiento de esta clínica.</p>
-                <div class="table-wrap"><table><thead><tr><th>Insumo</th><th>Unidad</th><th>Disponible</th><th>Cantidad prevista</th><th>Solicitar</th></tr></thead><tbody id="designado-materiales"></tbody></table></div>
+                <div class="table-wrap"><table><thead><tr><th>Insumo</th><th>Unidad</th><th>Disponible</th><th>Solicitar</th></tr></thead><tbody id="designado-materiales"></tbody></table></div>
                 <p id="designado-error" class="form-error" role="alert"></p>
             </div>
             <div class="modal-footer"><button type="button" class="btn btn-secondary" data-designado-close>Cancelar</button><button type="submit" class="btn btn-primary" id="designado-guardar">Enviar al docente</button></div>

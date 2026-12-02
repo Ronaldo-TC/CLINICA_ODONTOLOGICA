@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Esterilizacion;
 use App\Models\EsterilizacionCiclo;
+use App\Models\Notificacion;
 use Database\Seeders\EsterilizacionPermissionsSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -19,22 +20,18 @@ class EsterilizacionWorkflowTest extends TestCase
         $case = $this->caso();
 
         $this->actingAs($case['staff'])->get(route('esterilizacion.show', $case['record']->id))
-            ->assertOk()->assertSee('Recepción e identificación del material');
+            ->assertOk()->assertSee('Aceptar solicitud')->assertSee('Aceptar y recibir sobres');
         $this->getJson(route('esterilizacion.show', $case['record']->id))->assertOk()
             ->assertJsonPath('success', true)->assertJsonPath('registro.id', $case['record']->id);
     }
 
-    public function test_disabled_student_cannot_collect_liberated_material(): void
+    public function test_disabled_student_cannot_confirm_pickup(): void
     {
-        $case = $this->preparado();
-        $cycle = $this->ciclo($case);
-        $cycle->update(['estado' => 'liberado', 'control_fisico' => true, 'control_quimico' => true,
-            'control_biologico' => 'conforme', 'fecha_revision' => now(), 'fecha_liberacion' => now()]);
+        $case = $this->caso(['fecha_entrega' => today(), 'fecha_lista_recojo' => now(), 'lista_por' => null]);
         $case['student']->update(['habilitado' => false]);
 
-        $this->actingAs($case['staff'])->postJson(route('esterilizacion.movimiento', $case['record']->id),
-            ['accion' => 'entregar', 'confirmar_recojo' => 1])->assertUnprocessable()
-            ->assertJsonPath('message', 'El estudiante debe estar habilitado para recoger el material.');
+        $this->actingAs($case['student'])->postJson(route('esterilizacion.confirmar-recojo', $case['record']->id))
+            ->assertUnauthorized();
 
         $this->assertNull($case['record']->fresh()->fecha_recojo);
     }
@@ -50,7 +47,7 @@ class EsterilizacionWorkflowTest extends TestCase
         $this->assertSame($originalCodes, $case['record']->fresh()->codigos_material);
         $draft = $this->caso();
         $this->deleteJson(route('esterilizacion.destroy', $draft['record']->id))->assertOk()->assertJsonPath('success', true);
-        $this->assertModelMissing($draft['record']);
+        $this->assertSoftDeleted('esterilizaciones', ['id' => $draft['record']->id]);
         $this->deleteJson(route('esterilizacion.destroy', $case['record']->id))->assertUnprocessable();
         $this->assertModelExists($case['record']);
     }
@@ -61,24 +58,61 @@ class EsterilizacionWorkflowTest extends TestCase
         $this->seed(EsterilizacionPermissionsSeeder::class);
     }
 
-    public function test_student_creates_a_request_without_a_responsible_field_and_cannot_spoof_its_creator(): void
+    public function test_student_creates_a_request_linked_to_its_clinical_history_and_cannot_spoof_its_creator(): void
     {
         $case = $this->clinicalCase();
         $payload = $this->solicitud($case) + ['usuario_id' => $case['teacher']->id, 'autorizado' => true, 'firma_docente' => 'spoofed', 'sobres_recibidos' => 999];
+        unset($payload['descripcion']);
 
-        $response = $this->actingAs($case['student'])->postJson(route('esterilizacion.store'), $payload);
+        $this->actingAs($case['student'])->get(route('esterilizacion.index'))
+            ->assertOk()->assertDontSee('id="btnNuevaEsterilizacion"', false);
+        $response = $this->postJson(route('esterilizacion.store'), $payload);
 
         $response->assertCreated()->assertJsonPath('success', true);
         $this->assertDatabaseHas('esterilizaciones', ['id' => $response->json('id'), 'estudiante_id' => $case['student']->id,
-            'usuario_id' => $case['student']->id, 'autorizado' => false, 'firma_docente' => null, 'sobres_recibidos' => null]);
+            'usuario_id' => $case['student']->id, 'historia_clinica_id' => $case['history']->id, 'docente_id' => null, 'remision_id' => null,
+            'cantidad_sobres' => 2, 'cantidad_paquetes' => 0, 'autorizado' => false,
+            'firma_docente' => null, 'sobres_recibidos' => null]);
         $this->actingAs($this->clinicalUser('esterilizacion'))->get(route('esterilizacion.index'))
-            ->assertOk()->assertSee('Nuevo Registro')->assertDontSee('name="fecha_entrega"', false)->assertDontSee('name="fecha_recojo"', false);
+            ->assertOk()->assertSee('Nueva solicitud')->assertDontSee('name="fecha_entrega"', false)->assertDontSee('name="fecha_recojo"', false);
+    }
+
+    public function test_request_requires_an_owned_clinical_history_and_rejects_legacy_fields(): void
+    {
+        $case = $this->clinicalCase();
+        $other = $this->clinicalCase();
+
+        $this->actingAs($case['student'])->postJson(route('esterilizacion.store'), $this->solicitud($case) + [
+            'remision_id' => $case['admission']->id,
+            'docente_id' => $case['teacher']->id,
+            'cantidad_paquetes' => 1,
+        ])->assertUnprocessable()->assertJsonValidationErrors([
+            'remision_id', 'docente_id', 'cantidad_paquetes',
+        ]);
+
+        $this->assertDatabaseMissing('esterilizaciones', ['estudiante_id' => $case['student']->id]);
+        $this->actingAs($case['student'])->postJson(route('esterilizacion.store'), array_replace($this->solicitud($case), [
+            'historia_clinica_id' => $other['history']->id,
+        ]))->assertNotFound();
+    }
+
+    public function test_request_requires_a_valid_envelope_quantity(): void
+    {
+        $case = $this->clinicalCase();
+
+        foreach ([null, 0, 1001] as $cantidad) {
+            $payload = $this->solicitud($case);
+            $payload['cantidad_sobres'] = $cantidad;
+
+            $this->actingAs($case['student'])->postJson(route('esterilizacion.store'), $payload)
+                ->assertUnprocessable()->assertJsonValidationErrors('cantidad_sobres');
+        }
     }
 
     /** @return array<string, array{string}> */
     public static function fechasAdministradas(): array
     {
-        return ['recepción' => ['fecha_entrega'], 'recojo' => ['fecha_recojo']];
+        return ['recepción' => ['fecha_entrega'], 'listo para recoger' => ['fecha_lista_recojo'], 'recojo' => ['fecha_recojo']];
     }
 
     #[DataProvider('fechasAdministradas')]
@@ -92,55 +126,76 @@ class EsterilizacionWorkflowTest extends TestCase
         $this->assertDatabaseMissing('esterilizaciones', ['estudiante_id' => $case['student']->id]);
     }
 
-    public function test_complete_workflow_records_material_cycles_controls_and_the_person_who_picks_up(): void
+    public function test_complete_simplified_workflow_is_requested_by_the_student_and_confirmed_by_the_same_student(): void
     {
         $this->freezeTime();
         $case = $this->clinicalCase();
         $staff = $this->clinicalUser('esterilizacion');
         $id = $this->actingAs($case['student'])->postJson(route('esterilizacion.store'), $this->solicitud($case))->assertCreated()->json('id');
         $record = Esterilizacion::findOrFail($id);
-        $this->actingAs($case['teacher'])->post(route('esterilizacion.autorizar', $id), ['firma_docente' => 'data:image/png;base64,AAAA'])->assertRedirect();
-        $this->actingAs($staff)->post(route('esterilizacion.movimiento', $id), ['accion' => 'recibir', 'sobres_recibidos' => 2, 'paquetes_recibidos' => 1])->assertRedirect();
-        $this->assertSame(['EST-'.$id.'-S1', 'EST-'.$id.'-S2', 'EST-'.$id.'-P1'], $record->fresh()->codigos_material);
-        $this->post(route('esterilizacion.preparar', $id), $this->preparacion())->assertRedirect();
-        $this->assertSame($staff->id, $record->fresh()->preparado_por);
-        $this->travel(1)->hours();
-        $this->post(route('esterilizacion.ciclos.store', $id), $this->datosCiclo())->assertRedirect();
-        $cycle = $record->ciclos()->firstOrFail();
-        $this->assertSame($staff->id, $cycle->registrado_por);
-        $this->assertSame($record->fresh()->codigos_material, $cycle->codigos_material);
-        $this->post(route('esterilizacion.ciclos.revisar', [$id, $cycle->id]), $this->revision())->assertRedirect();
-        $this->assertSame('revisado', $cycle->fresh()->estado);
-        $this->post(route('esterilizacion.ciclos.liberar', [$id, $cycle->id]), $this->liberacion())->assertRedirect();
-        $this->assertSame('liberado', $cycle->fresh()->estado);
-        $this->assertSame($staff->id, $cycle->fresh()->liberado_por);
+        $this->actingAs($staff)->post(route('esterilizacion.movimiento', $id), ['accion' => 'recibir', 'sobres_recibidos' => 2])->assertRedirect();
+        $this->assertSame(['EST-'.$id.'-S1', 'EST-'.$id.'-S2'], $record->fresh()->codigos_material);
+        $this->assertSame(2, $record->fresh()->cantidad_sobres);
+        $this->assertSame(0, $record->fresh()->cantidad_paquetes);
+        $this->assertSame('En esterilización', $record->fresh()->estado_proceso);
 
-        $this->post(route('esterilizacion.movimiento', $id), ['accion' => 'entregar', 'confirmar_recojo' => 1])->assertRedirect();
+        $this->actingAs($case['student'])->postJson(route('esterilizacion.lista-recojo', $id))->assertForbidden();
+        $this->actingAs($staff)->post(route('esterilizacion.lista-recojo', $id))->assertRedirect();
 
         $record->refresh();
-        $this->assertSame($staff->id, $record->entregado_por);
+        $this->assertSame($staff->id, $record->lista_por);
+        $this->assertNotNull($record->fecha_lista_recojo);
+        $this->assertSame('Listo para recoger', $record->estado_proceso);
+        $this->assertSame(0, $record->ciclos()->count());
+        $this->assertDatabaseHas('notificaciones', [
+            'usuario_id' => $case['student']->id,
+            'tipo' => Notificacion::TIPO_ESTERILIZACION_LISTA,
+            'titulo' => 'Instrumental listo para recoger',
+            'leida' => false,
+        ]);
+        $this->actingAs($case['student'])->get(route('esterilizacion.index'))
+            ->assertOk()->assertSee('Listo para recoger')->assertSee('Confirmar recojo');
+        $this->getJson(route('esterilizacion.tabla', ['estado' => 'listo_recojo']))
+            ->assertOk()->assertJsonPath('total', 1);
+
+        $this->post(route('esterilizacion.confirmar-recojo', $id))->assertRedirect();
+
+        $record->refresh();
         $this->assertSame($case['student']->id, $record->recogido_por);
         $this->assertNotNull($record->hora_recojo);
-        $this->assertSame('Recogido', $record->estado_proceso);
-        $this->get(route('esterilizacion.control', $id))->assertOk()->assertSee('Recogido')->assertSee('Historial de revisiones')
-            ->assertDontSee('name="confirmar_recojo"', false);
-        $this->postJson(route('esterilizacion.movimiento', $id), ['accion' => 'entregar', 'confirmar_recojo' => 1])->assertUnprocessable();
-        $this->assertSame(1, $record->ciclos()->count());
+        $this->assertSame('Entregado', $record->estado_proceso);
+        $this->get(route('esterilizacion.control', $id))->assertOk()->assertSee('Recojo confirmado')
+            ->assertDontSee('Ya recogí mi instrumental');
+        $this->postJson(route('esterilizacion.confirmar-recojo', $id))->assertUnprocessable();
     }
 
-    public function test_receipt_requires_actual_quantities_and_cannot_exceed_the_request(): void
+    public function test_receipt_requires_actual_quantities_and_enforces_the_operational_limit(): void
     {
         $case = $this->caso(['autorizado' => true, 'firma_docente' => 'data:image/png;base64,AAAA']);
 
         $this->actingAs($case['staff'])->postJson(route('esterilizacion.movimiento', $case['record']->id), ['accion' => 'recibir'])
-            ->assertUnprocessable()->assertJsonValidationErrors(['sobres_recibidos', 'paquetes_recibidos']);
-        $this->postJson(route('esterilizacion.movimiento', $case['record']->id), ['accion' => 'recibir', 'sobres_recibidos' => 3, 'paquetes_recibidos' => 1])
+            ->assertUnprocessable()->assertJsonValidationErrors('sobres_recibidos');
+        $this->postJson(route('esterilizacion.movimiento', $case['record']->id), ['accion' => 'recibir', 'sobres_recibidos' => 1001, 'paquetes_recibidos' => 1])
             ->assertUnprocessable()->assertJsonValidationErrors('sobres_recibidos');
         $this->postJson(route('esterilizacion.movimiento', $case['record']->id), ['accion' => 'recibir', 'sobres_recibidos' => 0, 'paquetes_recibidos' => 0])
             ->assertUnprocessable()->assertJsonPath('errors.sobres_recibidos.0', 'Reciba al menos un sobre o paquete.');
 
         $this->assertNull($case['record']->fresh()->fecha_entrega);
         $this->assertNull($case['record']->fresh()->codigos_material);
+    }
+
+    public function test_sterilization_staff_can_find_pending_requests_by_student_ci_or_name(): void
+    {
+        $case = $this->caso();
+        $case['student']->update(['ci' => 'CI-EST-4455', 'nombre_completo' => 'Estudiante Buscable']);
+
+        foreach (['CI-EST-4455', 'Buscable'] as $buscar) {
+            $response = $this->actingAs($case['staff'])->getJson(route('esterilizacion.tabla', ['buscar' => $buscar]))
+                ->assertOk()->assertJsonPath('total', 1);
+
+            $this->assertStringContainsString('Estudiante Buscable', $response->json('filas'));
+            $this->assertStringContainsString('Aceptar y recibir', $response->json('filas'));
+        }
     }
 
     public function test_preparation_requires_receipt_and_all_three_confirmations(): void
@@ -155,18 +210,16 @@ class EsterilizacionWorkflowTest extends TestCase
         $this->assertNull($case['record']->fresh()->fecha_preparacion);
     }
 
-    public function test_legacy_receipt_requires_material_confirmation_and_is_not_automatically_released(): void
+    public function test_staff_cannot_mark_material_ready_before_accepting_the_request(): void
     {
-        $case = $this->caso(['autorizado' => true, 'firma_docente' => 'data:image/png;base64,AAAA', 'fecha_entrega' => today()]);
-        $this->actingAs($case['staff'])->get(route('esterilizacion.control', $case['record']->id))->assertSee('recepción antigua');
-        $this->postJson(route('esterilizacion.movimiento', $case['record']->id), ['accion' => 'entregar', 'confirmar_recojo' => 1])->assertUnprocessable();
+        $case = $this->caso();
 
-        $this->post(route('esterilizacion.preparar', $case['record']->id), $this->preparacion() + ['sobres_recibidos' => 1, 'paquetes_recibidos' => 1])->assertRedirect();
+        $this->actingAs($case['staff'])->postJson(route('esterilizacion.lista-recojo', $case['record']->id))
+            ->assertUnprocessable()->assertJsonPath('message', 'Primero debe aceptar la solicitud y recibir los sobres.');
+        $this->actingAs($case['student'])->postJson(route('esterilizacion.confirmar-recojo', $case['record']->id))
+            ->assertUnprocessable()->assertJsonPath('message', 'El instrumental todavía no está listo para recoger.');
 
-        $this->assertSame(1, $case['record']->fresh()->sobres_recibidos);
-        $this->assertCount(2, $case['record']->fresh()->codigos_material);
-        $this->assertSame(0, $case['record']->ciclos()->count());
-        $this->assertNull($case['record']->fresh()->fecha_recojo);
+        $this->assertNull($case['record']->fresh()->fecha_lista_recojo);
     }
 
     public function test_cycle_requires_preparation_and_rejects_missing_equipment_parameters(): void
@@ -319,20 +372,18 @@ class EsterilizacionWorkflowTest extends TestCase
         $this->assertNull($cycle->fresh()->fecha_liberacion);
     }
 
-    public function test_pickup_requires_confirmation_and_closes_the_record_to_further_processing(): void
+    public function test_only_the_owner_student_can_confirm_pickup_and_it_closes_the_record(): void
     {
-        $case = $this->preparado();
-        $cycle = $this->ciclo($case);
-        $cycle->update(['estado' => 'liberado', 'control_fisico' => true, 'control_quimico' => true,
-            'control_biologico' => 'conforme', 'fecha_revision' => now(), 'fecha_liberacion' => now(), 'liberado_por' => $case['staff']->id]);
-        $this->actingAs($case['staff'])->postJson(route('esterilizacion.movimiento', $case['record']->id), ['accion' => 'entregar'])
-            ->assertUnprocessable()->assertJsonValidationErrors('confirmar_recojo');
+        $case = $this->caso(['fecha_entrega' => today(), 'fecha_lista_recojo' => now()]);
+        $otherStudent = $this->clinicalUser('estudiante');
+
+        $this->actingAs($otherStudent)->postJson(route('esterilizacion.confirmar-recojo', $case['record']->id))->assertNotFound();
+        $this->actingAs($case['staff'])->postJson(route('esterilizacion.confirmar-recojo', $case['record']->id))->assertForbidden();
         $this->assertNull($case['record']->fresh()->fecha_recojo);
 
-        $this->post(route('esterilizacion.movimiento', $case['record']->id), ['accion' => 'entregar', 'confirmar_recojo' => 1])->assertRedirect();
+        $this->actingAs($case['student'])->post(route('esterilizacion.confirmar-recojo', $case['record']->id))->assertRedirect();
 
-        $this->postJson(route('esterilizacion.preparar', $case['record']->id), $this->preparacion())->assertUnprocessable();
-        $this->assertCount(1, $case['record']->fresh()->preparaciones);
+        $this->postJson(route('esterilizacion.confirmar-recojo', $case['record']->id))->assertUnprocessable();
         $this->assertSame($case['student']->id, $case['record']->fresh()->recogido_por);
     }
 
@@ -391,14 +442,14 @@ class EsterilizacionWorkflowTest extends TestCase
         $this->post(route('esterilizacion.ciclos.store', 1), [])->assertRedirect(route('auth.login'));
     }
 
-    public function test_authorized_records_cannot_be_edited_or_deleted_and_the_creator_is_preserved(): void
+    public function test_processed_records_cannot_be_edited_or_deleted_and_the_creator_is_preserved(): void
     {
         $case = $this->caso();
         $case['record']->update(['usuario_id' => $case['student']->id]);
         $payload = $this->solicitud($case) + ['usuario_id' => $case['staff']->id];
         $this->actingAs($case['staff'])->putJson(route('esterilizacion.update', $case['record']->id), $payload)->assertOk();
         $this->assertSame($case['student']->id, $case['record']->fresh()->usuario_id);
-        $case['record']->update(['autorizado' => true]);
+        $case['record']->update(['fecha_entrega' => today(), 'hora_entrega' => '08:00:00']);
 
         $this->putJson(route('esterilizacion.update', $case['record']->id), $payload)->assertUnprocessable();
         $this->deleteJson(route('esterilizacion.destroy', $case['record']->id))->assertUnprocessable();
@@ -420,18 +471,17 @@ class EsterilizacionWorkflowTest extends TestCase
         $this->assertNull($cycle->fresh()->fecha_revision);
     }
 
-    public function test_control_escapes_descriptions_cycle_fields_and_review_notes(): void
+    public function test_control_escapes_request_descriptions_and_information(): void
     {
         $case = $this->preparado();
         $case['record']->update(['descripcion' => '<script>material</script>', 'info' => '<script>informacion</script>']);
-        $cycle = $this->ciclo($case);
-        $cycle->update(['equipo' => '<script>equipo</script>', 'protocolo' => '<script>protocolo</script>', 'observaciones' => '<script>resultado</script>']);
 
         $response = $this->actingAs($case['staff'])->get(route('esterilizacion.control', $case['record']->id));
 
-        $response->assertOk()->assertSee('&lt;script&gt;material&lt;/script&gt;', false)->assertSee('&lt;script&gt;equipo&lt;/script&gt;', false)
-            ->assertSee('&lt;script&gt;resultado&lt;/script&gt;', false)->assertDontSee('<script>material</script>', false)
-            ->assertDontSee('<script>informacion</script>', false)->assertDontSee('<script>protocolo</script>', false);
+        $response->assertOk()->assertSee('&lt;script&gt;material&lt;/script&gt;', false)
+            ->assertSee('&lt;script&gt;informacion&lt;/script&gt;', false)
+            ->assertDontSee('<script>material</script>', false)
+            ->assertDontSee('<script>informacion</script>', false);
     }
 
     public function test_permission_seed_is_idempotent_and_enables_supervisor_and_service_access(): void
@@ -442,9 +492,9 @@ class EsterilizacionWorkflowTest extends TestCase
         $head->especialidades()->attach($case['clinic']->id, ['habilitado' => true]);
         $case['record']->update(['docente_id' => $head->id]);
 
-        $this->actingAs($head)->get(route('esterilizacion.control', $case['record']->id))->assertOk()->assertSee('Firmar y autorizar');
-        $this->assertTrue($head->can('esterilizaciones.autorizar'));
-        $this->actingAs($this->clinicalUser('subadmin'))->get(route('esterilizacion.index'))->assertOk()->assertSee('Nuevo Registro');
+        $this->actingAs($head)->get(route('esterilizacion.control', $case['record']->id))->assertOk()
+            ->assertSee('vinculada al historial clínico del paciente')->assertDontSee('Firmar y autorizar');
+        $this->actingAs($this->clinicalUser('subadmin'))->get(route('esterilizacion.index'))->assertOk()->assertSee('Nueva solicitud');
     }
 
     /** @param array<string, mixed> $case
@@ -452,8 +502,8 @@ class EsterilizacionWorkflowTest extends TestCase
      */
     private function solicitud(array $case): array
     {
-        return ['estudiante_id' => $case['student']->id, 'docente_id' => $case['teacher']->id, 'clinica_id' => $case['clinic']->id,
-            'periodo_id' => $case['history']->periodo_id, 'cantidad_sobres' => 2, 'cantidad_paquetes' => 1, 'habilitada' => true];
+        return ['historia_clinica_id' => $case['history']->id, 'estudiante_id' => $case['student']->id, 'clinica_id' => $case['clinic']->id,
+            'cantidad_sobres' => 2, 'descripcion' => 'Instrumental clínico de prueba', 'habilitada' => true];
     }
 
     /** @param array<string, mixed> $attributes
@@ -463,7 +513,13 @@ class EsterilizacionWorkflowTest extends TestCase
     {
         $case = $this->clinicalCase();
         $case['staff'] = $this->clinicalUser('esterilizacion');
-        $case['record'] = Esterilizacion::create(array_replace($this->solicitud($case), ['usuario_id' => $case['staff']->id], $attributes));
+        $case['record'] = Esterilizacion::create(array_replace($this->solicitud($case), [
+            'historia_clinica_id' => $case['history']->id,
+            'docente_id' => $case['teacher']->id,
+            'cantidad_sobres' => 2,
+            'cantidad_paquetes' => 1,
+            'usuario_id' => $case['staff']->id,
+        ], $attributes));
 
         return $case;
     }

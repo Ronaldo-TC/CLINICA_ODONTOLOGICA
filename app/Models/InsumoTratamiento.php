@@ -3,9 +3,12 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class InsumoTratamiento extends Model
 {
+    use SoftDeletes;
+
     protected $table = 'insumos_tratamiento';
 
     protected $fillable = ['nombre', 'descripcion', 'clinica_id'];

@@ -22,7 +22,7 @@
                 <div class="form-grid">
 
                     {{-- Paciente con autocomplete --}}
-                    <div class="form-group" style="grid-column: 1 / -1;">
+                    <div class="form-group form-grid-full">
                         <label for="adm-paciente-buscar">
                             Paciente <span class="req">*</span>
                         </label>
@@ -97,7 +97,7 @@
                     </div>
 
                     {{-- Dirección --}}
-                    <div class="form-group" style="grid-column: 1 / -1;">
+                    <div class="form-group form-grid-full">
                         <label for="adm-direccion">Dirección</label>
                         <input type="text" id="adm-direccion" name="direccion"
                             class="form-control" maxlength="200"
@@ -106,7 +106,7 @@
                     </div>
 
                     {{-- Emergencia --}}
-                    <div class="form-group" style="grid-column: 1 / -1;">
+                    <div class="form-group form-grid-full">
                         <label for="adm-emergencia">Contacto de emergencia</label>
                         <input type="text" id="adm-emergencia" name="emergencia"
                             class="form-control" maxlength="200"
@@ -116,10 +116,10 @@
                 </div>
 
                 {{-- ============ ASIGNACIÓN ACADÉMICA ============ --}}
-                <div class="form-grid" style="margin-top: 18px;">
+                <div class="form-grid mt-18">
 
                     {{-- Estudiante con autocomplete --}}
-                    <div class="form-group" style="grid-column: 1 / -1;">
+                    <div class="form-group form-grid-full">
                         <label for="adm-estudiante-buscar">
                             Estudiante <span class="req">*</span>
                         </label>
@@ -154,7 +154,7 @@
                     </div>
 
                     {{-- Responsable con autocomplete --}}
-                    <div class="form-group" style="grid-column: 1 / -1;">
+                    <div class="form-group form-grid-full">
                         <label for="adm-responsable-buscar">
                             Responsable <span class="req">*</span>
                         </label>
@@ -189,15 +189,7 @@
                     </div>
                 </div>
 
-                {{-- ============ ANTECEDENTES ============ --}}
-                <div class="form-group" style="margin-top: 18px;">
-                    <label for="adm-antecedentes">Antecedentes</label>
-                    <textarea id="adm-antecedentes" name="antecedentes"
-                        class="form-control" rows="3"
-                        placeholder="Antecedentes médicos, familiares, alergias..."></textarea>
-                </div>
-
-                <div class="form-group" style="margin-top: 12px;">
+                <div class="form-group mt-12">
                     <label for="adm-motivo-consulta">Motivo de consulta (texto libre)</label>
                     <textarea id="adm-motivo-consulta" name="motivo_consulta"
                         class="form-control" rows="3"
@@ -205,32 +197,31 @@
                 </div>
 
                 {{-- ============ ODONTOGRAMA ============ --}}
-                <div class="form-grid" style="margin-top:18px;">
+                <div class="form-grid mt-18">
                     <div class="form-group"><label>Fecha de admisión</label><input type="date" name="fecha_admision" class="form-control" value="{{ today()->toDateString() }}"></div>
-                    <div class="form-group"><label>Teléfono de emergencia</label><input type="tel" name="telefono_emergencia" class="form-control" maxlength="30"></div>
-                    <div class="form-group" style="grid-column:1/-1;"><label>Historia de la enfermedad actual</label><textarea name="historia_enfermedad_actual" class="form-control" rows="3"></textarea></div>
+                    <div class="form-group form-grid-full"><label>Historia de la enfermedad actual</label><textarea name="historia_enfermedad_actual" class="form-control" rows="3"></textarea></div>
                     <div class="form-group"><label>Estado físico general</label><select name="gpe" class="form-control"><option value="">Sin registrar</option><option value="bueno">Bueno</option><option value="regular">Regular</option><option value="malo">Malo</option></select></div>
                     @foreach (['peso_kg' => ['Peso (kg)', '0.01'], 'temperatura_c' => ['Temperatura (°C)', '0.1'], 'pulso' => ['Pulso por minuto', '1'], 'frecuencia_respiratoria' => ['Frecuencia respiratoria por minuto', '1']] as $campo => $configuracion)
                         <div class="form-group"><label>{{ $configuracion[0] }}</label><input type="number" name="{{ $campo }}" step="{{ $configuracion[1] }}" min="0" class="form-control"><span class="form-error" data-error-for="{{ $campo }}"></span></div>
                     @endforeach
                     <div class="form-group"><label>Presión arterial (mmHg)</label><input name="presion_arterial" class="form-control" maxlength="20" placeholder="Ej. 120/80"></div>
-                    @foreach (['gmh' => 'Historia médica general', 'ee' => 'Examen extraoral: asimetría, color y abultamiento', 'cn' => 'Ganglios cervicales: palpación y observaciones', 'atm' => 'ATM: ruidos articulares y observaciones', 'bm' => 'Mucosa bucal: alteraciones y observaciones', 'gm' => 'Mucosa gingival: alteraciones y observaciones', 'calculo' => 'Cálculos', 'oclusion' => 'Oclusión', 'pieza_dental' => 'Piezas dentales', 'diagnostico' => 'Diagnóstico presuntivo', 'examen' => 'Examen complementario requerido'] as $campo => $etiqueta)
+                    @foreach (['ee' => 'Examen extraoral: asimetría, color y abultamiento', 'cn' => 'Ganglios cervicales: palpación y observaciones', 'atm' => 'ATM: ruidos articulares y observaciones', 'bm' => 'Mucosa bucal: alteraciones y observaciones', 'gm' => 'Mucosa gingival: alteraciones y observaciones', 'calculo' => 'Cálculos', 'oclusion' => 'Oclusión', 'pieza_dental' => 'Piezas dentales', 'diagnostico' => 'Diagnóstico presuntivo', 'examen' => 'Examen complementario requerido'] as $campo => $etiqueta)
                         <div class="form-group"><label>{{ $etiqueta }}</label><textarea name="{{ $campo }}" class="form-control" rows="2"></textarea><span class="form-error" data-error-for="{{ $campo }}"></span></div>
                     @endforeach
                 </div>
-                <div class="form-group" style="margin-top: 18px;">
+                <div class="form-group mt-18">
                     <label>Odontograma</label>
                     <x-odontograma nombre="odontograma_pintado" id="adm-odontograma" />
                 </div>
 
                 {{-- ============ FIRMA DEL PACIENTE ============ --}}
-                <div class="form-group" style="margin-top: 18px;">
+                <div class="form-group mt-18">
                     <label>Firma del paciente</label>
                     <x-firma-digital nombre="firma" id="adm-firma" />
                 </div>
 
                 {{-- ============ CONSENTIMIENTOS ============ --}}
-                <div class="form-group" style="margin-top: 18px;">
+                <div class="form-group mt-18">
                     <label>Consentimientos</label>
                     <div class="checkbox-grid">
                         <label class="switch-item">
@@ -252,7 +243,7 @@
                 </div>
 
                 {{-- Error --}}
-                <div id="formAdmisionError" class="alert alert-danger" style="display:none; margin-top:18px;">
+                <div id="formAdmisionError" class="alert alert-danger is-hidden form-alert-spaced">
                     <span class="alert-icon">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
                             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -370,8 +361,8 @@
 
                 // Resto de campos
                 ['telefono', 'estado_civil', 'ocupacion', 'direccion', 'emergencia',
-                    'antecedentes', 'motivo_consulta', 'fecha_admision', 'telefono_emergencia', 'historia_enfermedad_actual',
-                    'peso_kg', 'temperatura_c', 'pulso', 'presion_arterial', 'frecuencia_respiratoria', 'gmh', 'gpe', 'ee', 'cn', 'atm', 'bm', 'gm', 'calculo', 'oclusion', 'pieza_dental', 'diagnostico', 'examen'
+                    'motivo_consulta', 'fecha_admision', 'historia_enfermedad_actual',
+                    'peso_kg', 'temperatura_c', 'pulso', 'presion_arterial', 'frecuencia_respiratoria', 'gpe', 'ee', 'cn', 'atm', 'bm', 'gm', 'calculo', 'oclusion', 'pieza_dental', 'diagnostico', 'examen'
                 ].forEach((f) => {
                     if ($form[f] && a[f] !== undefined && a[f] !== null) {
                         $form[f].value = a[f];

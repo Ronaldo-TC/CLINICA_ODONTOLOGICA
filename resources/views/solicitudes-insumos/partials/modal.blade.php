@@ -30,7 +30,7 @@
 
             <div class="modal-body">
                 {{-- ---------- Datos generales ---------- --}}
-                <div class="form-grid" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
+                <div class="form-grid form-grid--two">
                     <div class="form-group">
                         <label for="solClinica">Clínica <span class="req">*</span></label>
                         <select id="solClinica" name="clinica_id" class="form-control" required>
@@ -82,7 +82,7 @@
 
                 {{-- ---------- Detalle de insumos ---------- --}}
                 <div class="sol-items-head">
-                    <label style="margin:0;">Insumos solicitados <span class="req">*</span></label>
+                    <label class="label--plain">Insumos solicitados <span class="req">*</span></label>
                     <button type="button" class="btn btn-sm btn-secondary" id="btnAgregarItem">
                         + Agregar insumo
                     </button>
@@ -92,10 +92,10 @@
                     <table class="sol-items-table">
                         <thead>
                             <tr>
-                                <th style="min-width:230px;">Insumo</th>
-                                <th style="width:110px;">Stock</th>
-                                <th style="width:130px;">Cantidad</th>
-                                <th style="width:60px;"></th>
+                                <th class="request-table__supply">Insumo</th>
+                                <th class="request-table__stock">Stock</th>
+                                <th class="request-table__quantity">Cantidad</th>
+                                <th class="request-table__remove"></th>
                             </tr>
                         </thead>
                         <tbody id="tbodyItemsSolicitud">
@@ -106,11 +106,10 @@
                 <span class="form-error" data-error-for="detalles"></span>
 
                 <div class="sol-resumen" id="solResumen" hidden>
-                    <span id="solResumenTotal">0</span> insumo(s) ·
-                    <span id="solResumenCosto">Bs 0.00</span> estimado
+                    <span id="solResumenTotal">0</span> insumo(s)
                 </div>
 
-                <div id="formSolicitudError" class="alert alert-danger" style="display:none; margin-top:16px;">
+                <div id="formSolicitudError" class="alert alert-danger is-hidden mt-16">
                     <span class="alert-icon">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                             stroke-linecap="round" stroke-linejoin="round">
@@ -164,7 +163,6 @@
         const $errorText = document.getElementById('formSolicitudErrorText');
         const $resumen = document.getElementById('solResumen');
         const $resumenTotal = document.getElementById('solResumenTotal');
-        const $resumenCosto = document.getElementById('solResumenCosto');
 
         let contadorFilas = 0;
         let tipoSeleccionado = '';
@@ -334,7 +332,6 @@
                     </div>
                     <input type="hidden" class="item-insumo-id" name="detalles[${fila}][insumo_id]"
                         value="${datos?.insumo_id ?? ''}">
-                    <input type="hidden" class="item-costo" value="${num(datos?.costo)}">
                 </td>
                 <td>
                     <span class="badge badge-muted item-stock">
@@ -378,14 +375,12 @@
                 },
                 alElegir: (item) => {
                     tr.querySelector('.item-insumo-id').value = item.id;
-                    tr.querySelector('.item-costo').value = num(item.costo);
                     tr.querySelector('.item-stock').textContent = num(item.stock).toFixed(2);
                     tr.querySelector('.item-unidad').textContent = item.unidad || '';
                     actualizarResumen();
                 },
                 alLimpiar: () => {
                     tr.querySelector('.item-insumo-id').value = '';
-                    tr.querySelector('.item-costo').value = '0';
                     tr.querySelector('.item-stock').textContent = '—';
                     tr.querySelector('.item-unidad').textContent = '';
                     actualizarResumen();
@@ -619,19 +614,15 @@
         function actualizarResumen() {
             const filas = Array.from($tbody.querySelectorAll('tr'));
             let total = 0;
-            let costo = 0;
 
             filas.forEach((tr) => {
-                const cantidad = num(tr.querySelector('.item-cantidad')?.value);
                 if (tr.querySelector('.item-insumo-id')?.value) {
                     total += 1;
-                    costo += cantidad * num(tr.querySelector('.item-costo')?.value);
                 }
             });
 
             $resumen.hidden = total === 0;
             $resumenTotal.textContent = String(total);
-            $resumenCosto.textContent = 'Bs ' + costo.toFixed(2);
         }
 
         /* ============================================================

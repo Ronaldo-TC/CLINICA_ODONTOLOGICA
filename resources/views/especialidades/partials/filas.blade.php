@@ -55,7 +55,7 @@
     </td>
 
     <td>
-        <div class="actions" style="justify-content:flex-end;">
+        <div class="actions actions--end">
 
             @can('clinicas.gestionar')
             @if ($a->habilitado)

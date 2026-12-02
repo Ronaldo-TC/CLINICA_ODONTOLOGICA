@@ -16,13 +16,11 @@
         <h2>{{ $insumo->nombre }}</h2>
     </div>
     <div class="card-body">
-        <div class="form-grid" style="grid-template-columns: repeat(2, 1fr);">
+        <div class="form-grid form-grid--two">
             <div><strong>Clínica:</strong> {{ $insumo->clinica->especialidad ?? '—' }}</div>
             <div><strong>Tipo:</strong> {{ $insumo->insumoTratamiento->nombre ?? '—' }}</div>
             <div><strong>Stock actual:</strong> {{ number_format($insumo->cantidad_numerica, 2) }} {{ $insumo->cantidad }}</div>
             <div><strong>Stock mínimo:</strong> {{ number_format($insumo->stock_minimo, 2) }}</div>
-            <div><strong>Costo unitario:</strong> {{ number_format($insumo->costo_unitario, 2) }} Bs</div>
-            <div><strong>Valor total:</strong> {{ number_format($insumo->cantidad_numerica * $insumo->costo_unitario, 2) }} Bs</div>
         </div>
     </div>
 </div>

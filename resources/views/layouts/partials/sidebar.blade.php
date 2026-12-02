@@ -223,13 +223,17 @@ return $entry['href'] !== null || ! empty($entry['children']);
 
     {{-- ================= MARCA ================= --}}
     <div class="sidebar-brand">
-        <span class="brand-logo" aria-hidden="true">
-            <img src="{{ asset('images/login/logo.png') }}" alt="">
-        </span>
-        <span class="brand-text">
-            <span class="brand-title">Clínica Odontológica</span>
-            <span class="brand-sub">UPEA · UTIC</span>
-        </span>
+        <img class="brand-logo brand-logo-light"
+            src="{{ asset('images/login/logo-claro.png') }}"
+            alt=""
+            draggable="false"
+            aria-hidden="true">
+        <img class="brand-logo brand-logo-dark"
+            src="{{ asset('images/login/logo-oscuro.png') }}"
+            alt=""
+            draggable="false"
+            aria-hidden="true">
+       
         <button type="button"
             class="sidebar-close"
             data-sidebar-close
@@ -241,7 +245,7 @@ return $entry['href'] !== null || ! empty($entry['children']);
     </div>
 
     {{-- ================= TARJETA DE USUARIO ================= --}}
-    @if ($user)
+    <!-- @if ($user)
     <div class="sidebar-user">
         <span class="user-avatar-wrap">
             @if ($avatarUrl)
@@ -271,7 +275,7 @@ return $entry['href'] !== null || ! empty($entry['children']);
         </a>
         @endif
     </div>
-    @endif
+    @endif -->
 
     {{-- ================= FILTRO RÁPIDO ================= --}}
     @if ($searchable > 0)

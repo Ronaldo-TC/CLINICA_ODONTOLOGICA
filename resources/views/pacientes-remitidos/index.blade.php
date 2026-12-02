@@ -15,8 +15,8 @@
         <h2>Pacientes remitidos</h2>
     </div>
 
-    <div class="card-body" style="padding-bottom:14px;">
-        <p style="color:var(--muted);margin-bottom:18px;">
+    <div class="card-body filter-card-body">
+        <p class="block-note">
             Revise los pacientes remitidos a sus especialidades y asigne la atención a un estudiante de la especialidad destino.
         </p>
 
@@ -128,6 +128,12 @@
             const campoId = buscador?.querySelector('[data-estudiante-id]');
             const resultados = buscador?.querySelector('[data-estudiante-resultados]');
             const mensajeVacio = buscador?.querySelector('[data-estudiante-vacio]');
+            const contador = modalAsignacionContenido.querySelector('[data-estudiante-contador]');
+            const seleccion = modalAsignacionContenido.querySelector('[data-estudiante-seleccion]');
+            const seleccionAvatar = seleccion?.querySelector('[data-estudiante-seleccion-avatar]');
+            const seleccionNombre = seleccion?.querySelector('[data-estudiante-seleccion-nombre]');
+            const seleccionCi = seleccion?.querySelector('[data-estudiante-seleccion-ci]');
+            const botonCambiar = seleccion?.querySelector('[data-estudiante-cambiar]');
             const opciones = Array.from(buscador?.querySelectorAll('[data-estudiante-opcion]') || []);
             let indiceActivo = -1;
 
@@ -141,8 +147,12 @@
                 resultados.classList.remove('open');
                 resultados.hidden = true;
                 campoBusqueda.setAttribute('aria-expanded', 'false');
+                campoBusqueda.removeAttribute('aria-activedescendant');
                 indiceActivo = -1;
-                opciones.forEach((opcion) => opcion.classList.remove('active'));
+                opciones.forEach((opcion) => {
+                    opcion.classList.remove('active');
+                    opcion.setAttribute('aria-selected', 'false');
+                });
             };
             const abrirResultados = () => {
                 resultados.hidden = false;
@@ -160,6 +170,7 @@
                         normalizar(opcion.dataset.busqueda || '').includes(termino));
                     opcion.hidden = !coincide;
                     opcion.classList.remove('active');
+                    opcion.setAttribute('aria-selected', 'false');
                     if (coincide) coincidencias++;
                 });
 
@@ -167,22 +178,44 @@
                     ? 'Escriba el CI o nombre del estudiante.'
                     : 'No se encontraron estudiantes con ese CI o nombre.';
                 mensajeVacio.hidden = coincidencias > 0;
+                if (contador) {
+                    contador.textContent = terminos.length === 0
+                        ? ''
+                        : `${coincidencias} ${coincidencias === 1 ? 'coincidencia' : 'coincidencias'}`;
+                }
                 indiceActivo = -1;
                 abrirResultados();
             };
             const seleccionar = (opcion) => {
                 campoId.value = opcion.dataset.id;
-                campoBusqueda.value = opcion.dataset.etiqueta;
+                campoBusqueda.value = opcion.dataset.etiqueta || '';
+                campoBusqueda.required = false;
                 campoBusqueda.setCustomValidity('');
                 cerrarResultados();
+
+                if (seleccion && seleccionNombre && seleccionCi) {
+                    seleccionNombre.textContent = opcion.dataset.nombre || '';
+                    seleccionCi.textContent = `CI ${opcion.dataset.ci || '—'}`;
+                    if (seleccionAvatar) {
+                        seleccionAvatar.textContent = (opcion.dataset.nombre || '?').trim().charAt(0);
+                    }
+                    buscador.hidden = true;
+                    seleccion.hidden = false;
+                }
             };
             const moverActivo = (direccion) => {
                 const visibles = opcionesVisibles();
                 if (visibles.length === 0) return;
                 indiceActivo = (indiceActivo + direccion + visibles.length) % visibles.length;
-                visibles.forEach((opcion) => opcion.classList.remove('active'));
-                visibles[indiceActivo].classList.add('active');
-                visibles[indiceActivo].scrollIntoView({ block: 'nearest' });
+                opciones.forEach((opcion) => {
+                    opcion.classList.remove('active');
+                    opcion.setAttribute('aria-selected', 'false');
+                });
+                const opcionActiva = visibles[indiceActivo];
+                opcionActiva.classList.add('active');
+                opcionActiva.setAttribute('aria-selected', 'true');
+                campoBusqueda.setAttribute('aria-activedescendant', opcionActiva.id);
+                opcionActiva.scrollIntoView({ block: 'nearest' });
             };
 
             campoBusqueda.addEventListener('input', filtrar);
@@ -202,6 +235,16 @@
                 }
             });
             opciones.forEach((opcion) => opcion.addEventListener('click', () => seleccionar(opcion)));
+            botonCambiar?.addEventListener('click', () => {
+                campoId.value = '';
+                campoBusqueda.value = '';
+                campoBusqueda.required = true;
+                campoBusqueda.setCustomValidity('');
+                seleccion.hidden = true;
+                buscador.hidden = false;
+                campoBusqueda.focus();
+                filtrar();
+            });
             document.addEventListener('click', (event) => {
                 if (!buscador.contains(event.target)) cerrarResultados();
             }, { signal: modalAsignacionAbortController.signal });
@@ -213,7 +256,7 @@
             if (!modalAsignacion || !modalAsignacionContenido) return;
 
             modalAsignacionTitulo.textContent = `Asignar estudiante · Remisión #${boton.dataset.remision}`;
-            modalAsignacionContenido.innerHTML = '<div class="modal-body"><p style="color:var(--muted);">Cargando datos de la remisión...</p></div>';
+            modalAsignacionContenido.innerHTML = '<div class="modal-body"><p class="text-muted">Cargando datos de la remisión...</p></div>';
             modalAsignacion.classList.add('open');
             modalAsignacion.setAttribute('aria-hidden', 'false');
 
@@ -289,7 +332,7 @@
             } catch (err) {
                 if (err.name !== 'AbortError') {
                     console.error(err);
-                    resultsBox.innerHTML = '<div class="alert alert-danger" style="margin:20px;">No se pudieron cargar los resultados. Intenta de nuevo.</div>';
+                    resultsBox.innerHTML = '<div class="alert alert-danger search-error-spaced">No se pudieron cargar los resultados. Intenta de nuevo.</div>';
                 }
             } finally {
                 resultsBox.style.opacity = '';
@@ -336,6 +379,7 @@
         resultsBox.addEventListener('click', (e) => {
             const botonAsignar = e.target.closest('[data-asignar-estudiante]');
             if (botonAsignar) {
+                if (window.AsignacionRemisionCompartida) return;
                 e.preventDefault();
                 abrirModalAsignacion(botonAsignar);
                 return;
@@ -357,12 +401,14 @@
         });
 
         modalAsignacion?.addEventListener('click', (e) => {
+            if (window.AsignacionRemisionCompartida) return;
             if (e.target === modalAsignacion || e.target.closest('[data-asignacion-close]')) {
                 cerrarModalAsignacion();
             }
         });
 
         modalAsignacion?.addEventListener('submit', async (e) => {
+            if (window.AsignacionRemisionCompartida) return;
             const formulario = e.target.closest('#formAsignacionRemision');
             if (!formulario) return;
             e.preventDefault();
@@ -409,9 +455,15 @@
         });
 
         document.addEventListener('keydown', (e) => {
+            if (window.AsignacionRemisionCompartida) return;
             if (e.key === 'Escape' && modalAsignacion?.classList.contains('open')) {
                 cerrarModalAsignacion();
             }
+        });
+
+        window.addEventListener('remision:asignada', async () => {
+            const datosFiltros = new FormData(form);
+            await fetchRemitidos(Object.fromEntries(datosFiltros.entries()));
         });
     })();
 </script>

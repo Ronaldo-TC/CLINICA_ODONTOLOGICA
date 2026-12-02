@@ -4,11 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\HasCrudAjax;
 use App\Models\Admision;
+use App\Models\Archivo;
 use App\Models\Bitacora;
 use App\Models\Clinica;
 use App\Models\HistoriaClinica;
 use App\Models\MotivoConsulta;
 use App\Models\Paciente;
+use App\Models\Radiologia;
 use App\Models\Remision;
 use App\Models\Tratamiento;
 use App\Models\Usuario;
@@ -17,6 +19,7 @@ use App\Services\ReportePaciente;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -29,8 +32,8 @@ class AdmisionController extends Controller
     use HasCrudAjax;
 
     private const CAMPOS_AUTOCOMPLETAR = [
-        'telefono', 'estado_civil', 'escuela', 'ocupacion', 'direccion', 'emergencia', 'telefono_emergencia',
-        'motivo_consulta_id', 'motivo_consulta', 'historia_enfermedad_actual', 'antecedentes', 'gmh',
+        'telefono', 'estado_civil', 'escuela', 'ocupacion', 'direccion', 'emergencia',
+        'motivo_consulta_id', 'motivo_consulta', 'historia_enfermedad_actual',
         'gpe', 'peso_kg', 'talla_mts', 'temperatura_c', 'pulso', 'presion_arterial', 'frecuencia_respiratoria', 'signos_vitales',
         'asimetria_facial', 'cambio_color', 'abultamiento', 'ganglios_palpables', 'ruidos_articulares',
         'bm_estado', 'gm_estado', 'ee', 'cn', 'atm', 'bm', 'gm', 'calculo', 'oclusion',
@@ -118,34 +121,68 @@ class AdmisionController extends Controller
     {
         $model->load(['paciente', 'motivoConsulta', 'registradoPor', 'estudiante', 'responsable', 'clinicaEstudiante', 'clinicaResponsable', 'remisiones.clinica']);
 
-        return [];
+        $esEstudiante = AccesoClinico::esEstudiante(request()->user());
+
+        $navegacionRetorno = match (request()->string('origen')->toString()) {
+            'derivados' => [
+                'url' => route('estudiante.derivados'),
+                'texto' => 'Volver a mis pacientes derivados',
+            ],
+            'historias' => [
+                'url' => route($esEstudiante ? 'estudiante.historias' : 'historias.index'),
+                'texto' => $esEstudiante ? 'Volver a mis historias clínicas' : 'Volver a historias clínicas',
+            ],
+            'pacientes-remitidos' => [
+                'url' => route('pacientes-remitidos.index'),
+                'texto' => 'Volver a pacientes remitidos',
+            ],
+            default => [
+                'url' => route('admisiones.index'),
+                'texto' => 'Volver a admisiones',
+            ],
+        };
+
+        return ['navegacionRetorno' => $navegacionRetorno];
     }
 
     /* ============================================================
        QUERIES
        ============================================================ */
 
-    protected function buildIndexQuery(Request $request)
+    protected function buildIndexQuery(Request $request): Builder
     {
-        return AccesoClinico::admisiones(Admision::query(), $request->user())
+        $query = AccesoClinico::admisiones(Admision::query(), $request->user())
             ->with([
                 'paciente:id,ci,nombre,apellido_paterno,apellido_materno',
                 'motivoConsulta:id,nombre',
                 'estudiante:id,nombre_completo',
                 'responsable:id,nombre_completo',
                 'registradoPor:id,nombre_completo',
-            ])
-            ->orderByDesc('id');
+                'remisiones' => fn (HasMany $query) => $query
+                    ->where('habilitado', true)
+                    ->with([
+                        'clinica:id,especialidad',
+                        'docente:id,nombre_completo',
+                        'estudiante:id,nombre_completo',
+                    ])
+                    ->withCount('historiasClinicas')
+                    ->orderBy('id'),
+            ]);
+
+        return $this->aplicarFiltrosListado($query, $request)->orderByDesc('id');
     }
 
-    protected function buildTablaQuery(Request $request)
+    protected function buildTablaQuery(Request $request): Builder
     {
-        $q = $this->buildIndexQuery($request);
+        return $this->buildIndexQuery($request);
+    }
 
+    private function aplicarFiltrosListado(Builder $query, Request $request): Builder
+    {
         if ($buscar = trim((string) $request->input('buscar'))) {
-            $q->where(function ($x) use ($buscar) {
-                $x->whereHas('paciente', function ($p) use ($buscar) {
-                    $p->where('nombre', 'like', "%{$buscar}%")
+            $query->where(function (Builder $admision) use ($buscar): void {
+                $admision->whereHas('paciente', function (Builder $paciente) use ($buscar): void {
+                    $paciente->where('nombre', 'like', "%{$buscar}%")
                         ->orWhere('apellido_paterno', 'like', "%{$buscar}%")
                         ->orWhere('apellido_materno', 'like', "%{$buscar}%")
                         ->orWhere('ci', 'like', "%{$buscar}%");
@@ -153,15 +190,30 @@ class AdmisionController extends Controller
             });
         }
 
+        $filtraRemision = $request->filled('clinica_id')
+            || $request->filled('docente_id')
+            || $request->filled('estudiante_id')
+            || in_array($request->input('estado'), ['pendiente', 'asignada'], true);
+
+        if ($filtraRemision) {
+            $query->whereHas('remisiones', function (Builder $remision) use ($request): void {
+                $remision->where('habilitado', true)
+                    ->when($request->filled('clinica_id'), fn (Builder $q) => $q->where('clinica_id', $request->integer('clinica_id')))
+                    ->when($request->filled('docente_id'), fn (Builder $q) => $q->where('docente_id', $request->integer('docente_id')))
+                    ->when($request->filled('estudiante_id'), fn (Builder $q) => $q->where('estudiante_id', $request->integer('estudiante_id')))
+                    ->when(in_array($request->input('estado'), ['pendiente', 'asignada'], true), fn (Builder $q) => $q->where('estado', $request->input('estado')));
+            });
+        }
+
         if ($desde = $request->input('desde')) {
-            $q->whereDate('created_at', '>=', $desde);
+            $query->whereDate('created_at', '>=', $desde);
         }
 
         if ($hasta = $request->input('hasta')) {
-            $q->whereDate('created_at', '<=', $hasta);
+            $query->whereDate('created_at', '<=', $hasta);
         }
 
-        return $q;
+        return $query;
     }
 
     /* ============================================================
@@ -170,7 +222,17 @@ class AdmisionController extends Controller
 
     protected function extraIndexData(Request $request): array
     {
-        return [];
+        return [
+            'clinicasFiltro' => Clinica::orderBy('especialidad')->get(['id', 'especialidad']),
+            'docentesFiltro' => Usuario::where('habilitado', true)
+                ->whereHas('roles', fn (Builder $query) => $query->whereIn('name', ['docente', 'jefe-catedra']))
+                ->orderBy('nombre_completo')
+                ->get(['id', 'nombre_completo']),
+            'estudiantesFiltro' => Usuario::where('habilitado', true)
+                ->whereHas('roles', fn (Builder $query) => $query->whereIn('name', ['estudiante', 'interno']))
+                ->orderBy('nombre_completo')
+                ->get(['id', 'nombre_completo']),
+        ];
     }
 
     protected function extraDatosData($model): array
@@ -203,7 +265,7 @@ class AdmisionController extends Controller
             'especialidad_estudiante' => ['nullable', 'required_with:estudiante_id,responsable_id,especialidad_responsable', 'integer', 'exists:clinicas,id'],
             'responsable_id' => ['nullable', 'required_with:estudiante_id,especialidad_estudiante,especialidad_responsable', 'integer', 'exists:usuarios,id'],
             'especialidad_responsable' => ['nullable', 'required_with:estudiante_id,especialidad_estudiante,responsable_id', 'integer', 'exists:clinicas,id'],
-            'clinica_ids' => ['nullable', 'array'],
+            'clinica_ids' => ['nullable', 'array', 'max:1'],
             'clinica_ids.*' => ['required', 'integer', 'distinct', 'exists:clinicas,id'],
             'tratamientos_propuestos' => ['nullable', 'array'],
             'tratamientos_propuestos.*' => ['nullable', 'integer', 'exists:tratamientos,id'],
@@ -217,7 +279,6 @@ class AdmisionController extends Controller
             'direccion' => ['nullable', 'string', 'max:200'],
             'emergencia' => ['nullable', 'string', 'max:200'],
             'telefono' => ['nullable', 'string', 'max:30', 'regex:/^[+0-9() .\-]+$/'],
-            'telefono_emergencia' => ['nullable', 'string', 'max:30'],
             'historia_enfermedad_actual' => ['nullable', 'string', 'max:10000'],
             'peso_kg' => ['nullable', 'numeric', 'between:0,9999.99'],
             'talla_mts' => ['nullable', 'numeric', 'between:0,9.99'],
@@ -227,8 +288,6 @@ class AdmisionController extends Controller
             'frecuencia_respiratoria' => ['nullable', 'integer', 'between:0,1000'],
 
             'motivo_consulta' => ['nullable', 'string', 'max:10000'],
-            'antecedentes' => ['nullable', 'string', 'max:10000'],
-            'gmh' => ['nullable', 'string', 'max:10000'],
             'gpe' => [$id === null ? 'required' : 'sometimes', 'required', Rule::in(['Bueno', 'Regular', 'Malo'])],
             'asimetria_facial' => ['nullable', 'boolean'],
             'cambio_color' => ['nullable', 'boolean'],
@@ -270,6 +329,7 @@ class AdmisionController extends Controller
             'gpe.in' => 'Seleccione Bueno, Regular o Malo para el estado físico general.',
             'clinica_ids.*.exists' => 'Una de las clínicas seleccionadas no existe.',
             'clinica_ids.*.distinct' => 'No repita una clínica en las áreas derivadas.',
+            'clinica_ids.max' => 'Solo puede seleccionar una clínica por admisión.',
             'firma.regex' => 'La firma debe ser una imagen PNG generada en el formulario.',
             'estudiante_id.required' => 'Debe seleccionar un estudiante.',
             'especialidad_estudiante.required' => 'Debe seleccionar la especialidad del estudiante.',
@@ -291,8 +351,6 @@ class AdmisionController extends Controller
             'direccion',
             'emergencia',
             'motivo_consulta',
-            'antecedentes',
-            'gmh',
             'gpe',
             'signos_vitales',
             'ee',
@@ -422,13 +480,15 @@ class AdmisionController extends Controller
     protected function beforeStore(array $data): array
     {
         $this->validarResponsables($data);
-        $data += Paciente::findOrFail($data['paciente_id'])->only(Paciente::CAMPOS_CONTACTO);
+        $paciente = Paciente::findOrFail($data['paciente_id']);
+        $data += $paciente->only(Paciente::CAMPOS_CONTACTO);
         $data = $this->normalizarStrings($data);
         $data['consentimiento_datos'] = request()->boolean('consentimiento_datos') ? 1 : 0;
         $data['consentimiento_fotografias'] = request()->boolean('consentimiento_fotografias');
         $data['consentimiento_investigacion'] = request()->boolean('consentimiento_investigacion') ? 1 : 0;
         $data['fecha_admision'] = $data['fecha_admision'] ?? today()->toDateString();
-        $data['odontograma_denticion'] = $data['odontograma_denticion'] ?? 'adulto';
+        $data['odontograma_denticion'] = $data['odontograma_denticion']
+            ?? (($paciente->edad !== null && $paciente->edad < 18) ? 'infantil' : 'adulto');
         $data['estado'] = 'revision';
         $data['registrado_por'] = request()->user()->id;
         unset($data['clinica_ids'], $data['actualizar_derivaciones'], $data['tratamientos_propuestos'], $data['observaciones_propuestas']);
@@ -620,6 +680,30 @@ class AdmisionController extends Controller
                 ->orderByDesc('id')
                 ->first(['id'])
             : null;
+        $estudiosRadiologicos = AccesoClinico::radiologias(Radiologia::query(), $request->user())
+            ->where('paciente_id', $paciente->id)
+            ->with([
+                'clinica:id,especialidad',
+                'archivos' => fn (HasMany $query): HasMany => $query
+                    ->orderBy('id')
+                    ->select(['id', 'radiologia_id', 'nombre_original', 'extension']),
+            ])
+            ->orderByDesc('fecha_toma')
+            ->orderByDesc('id')
+            ->get(['id', 'descripcion', 'estado', 'clinica_id', 'fecha_toma'])
+            ->map(fn (Radiologia $estudio): array => [
+                'id' => $estudio->id,
+                'descripcion' => $estudio->descripcion,
+                'estado' => $estudio->estado,
+                'clinica' => $estudio->clinica?->especialidad,
+                'fecha_toma' => $estudio->fecha_toma?->format('d/m/Y H:i'),
+                'visor_url' => route('radiologia.visor', ['radiologia' => $estudio->id, 'modo_admision' => 1]),
+                'archivos' => $estudio->archivos->map(fn (Archivo $archivo): array => [
+                    'id' => $archivo->id,
+                    'nombre' => $archivo->nombre_original,
+                    'extension' => $archivo->extension,
+                ])->values(),
+            ])->values();
 
         return response()->json([
             'id' => $paciente->id,
@@ -633,6 +717,7 @@ class AdmisionController extends Controller
             'edad' => $paciente->edad,
             ...$paciente->only(Paciente::CAMPOS_CONTACTO),
             'historia_clinica' => $historiaClinica ? ['id' => $historiaClinica->id] : null,
+            'estudios_radiologicos' => $estudiosRadiologicos,
             'admision_anterior' => $admisionAnterior ? [
                 'id' => $admisionAnterior->id,
                 'fecha_admision' => $admisionAnterior->fecha_admision?->format('Y-m-d') ?? $admisionAnterior->created_at?->format('Y-m-d'),

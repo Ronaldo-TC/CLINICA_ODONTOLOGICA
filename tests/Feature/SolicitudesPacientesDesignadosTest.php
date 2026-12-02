@@ -349,7 +349,7 @@ class SolicitudesPacientesDesignadosTest extends TestCase
     {
         $type = InsumoTratamiento::create(['nombre' => $name, 'clinica_id' => $case['clinic']->id]);
 
-        return Insumo::create(['nombre' => $name, 'clinica_id' => $case['clinic']->id, 'insumo_tratamiento_id' => $type->id, 'cantidad_numerica' => 10, 'cantidad' => 'unidades', 'stock_minimo' => 0, 'costo_unitario' => 2]);
+        return Insumo::create(['nombre' => $name, 'clinica_id' => $case['clinic']->id, 'insumo_tratamiento_id' => $type->id, 'cantidad_numerica' => 10, 'cantidad' => 'unidades', 'stock_minimo' => 0]);
     }
 
     /** @param array<string, mixed> $case @return array<string, mixed> */

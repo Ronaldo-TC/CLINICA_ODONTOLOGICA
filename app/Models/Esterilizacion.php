@@ -6,13 +6,16 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Esterilizacion extends Model
 {
+    use SoftDeletes;
+
     protected $table = 'esterilizaciones';
 
     protected $fillable = [
-        'remision_id', 'docente_id', 'autorizado', 'fecha_autorizacion', 'firma_docente', 'hora_entrega', 'hora_recojo', 'recibido_por', 'entregado_por',
+        'remision_id', 'historia_clinica_id', 'docente_id', 'autorizado', 'fecha_autorizacion', 'firma_docente', 'hora_entrega', 'hora_recojo', 'recibido_por', 'entregado_por',
         'cantidad_sobres',
         'cantidad_paquetes',
         'habilitada',
@@ -24,6 +27,7 @@ class Esterilizacion extends Model
         'clinica_id',
         'usuario_id',
         'sobres_recibidos', 'paquetes_recibidos', 'codigos_material', 'observacion_recepcion',
+        'fecha_lista_recojo', 'lista_por',
         'fecha_preparacion', 'preparado_por', 'observacion_preparacion', 'recogido_por',
         'preparaciones',
     ];
@@ -37,6 +41,7 @@ class Esterilizacion extends Model
         'fecha_recojo' => 'date',
         'fecha_preparacion' => 'datetime', 'sobres_recibidos' => 'integer',
         'paquetes_recibidos' => 'integer', 'codigos_material' => 'array',
+        'fecha_lista_recojo' => 'datetime',
         'preparaciones' => 'array',
     ];
 
@@ -49,6 +54,16 @@ class Esterilizacion extends Model
         return $this->belongsTo(Clinica::class, 'clinica_id');
     }
 
+    public function remision(): BelongsTo
+    {
+        return $this->belongsTo(Remision::class, 'remision_id');
+    }
+
+    public function historiaClinica(): BelongsTo
+    {
+        return $this->belongsTo(HistoriaClinica::class, 'historia_clinica_id');
+    }
+
     public function estudiante()
     {
         return $this->belongsTo(Usuario::class, 'estudiante_id');
@@ -57,6 +72,11 @@ class Esterilizacion extends Model
     public function usuario()
     {
         return $this->belongsTo(Usuario::class, 'usuario_id');
+    }
+
+    public function docente(): BelongsTo
+    {
+        return $this->belongsTo(Usuario::class, 'docente_id');
     }
 
     public function autorizaciones()
@@ -93,6 +113,11 @@ class Esterilizacion extends Model
         return $this->belongsTo(Usuario::class, 'preparado_por');
     }
 
+    public function listoPor(): BelongsTo
+    {
+        return $this->belongsTo(Usuario::class, 'lista_por');
+    }
+
     public function entregador(): BelongsTo
     {
         return $this->belongsTo(Usuario::class, 'entregado_por');
@@ -106,29 +131,23 @@ class Esterilizacion extends Model
     public function getEstadoProcesoAttribute(): string
     {
         if ($this->fecha_recojo) {
-            return 'Recogido';
+            return 'Entregado';
         }
         if (! $this->habilitada) {
             return 'Deshabilitado';
         }
-        if (! $this->autorizado) {
-            return 'Pendiente de firma';
-        }
         if (! $this->fecha_entrega) {
             return 'Pendiente de recepción';
         }
-        if (! $this->fecha_preparacion) {
-            return 'Pendiente de preparación';
+        if (! $this->estaListaParaRecojo()) {
+            return 'En esterilización';
         }
 
-        return match ($this->ultimoCiclo?->estado) {
-            'liberado' => 'Disponible para recojo',
-            'rechazado' => count($this->preparaciones ?? []) > $this->ultimoCiclo->version_preparacion
-                ? 'Pendiente de nuevo ciclo' : 'Bloqueado: reprocesar',
-            'revisado' => 'Pendiente de liberación',
-            'pendiente_resultados' => 'Pendiente de resultados',
-            'registrado' => 'Pendiente de revisión',
-            default => 'Pendiente de ciclo',
-        };
+        return 'Listo para recoger';
+    }
+
+    public function estaListaParaRecojo(): bool
+    {
+        return $this->fecha_lista_recojo !== null || $this->ultimoCiclo?->estado === 'liberado';
     }
 }

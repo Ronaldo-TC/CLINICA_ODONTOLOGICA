@@ -133,7 +133,7 @@ class DashboardMetrics
                 ),
                 'clinicas' => self::tarjeta(
                     'Clínicas',
-                    self::contar(DB::table('clinicas')),
+                    self::contar(DB::table('clinicas')->whereNull('deleted_at')),
                     'áreas clínicas activas',
                     'cyan',
                     'hospital',
@@ -141,7 +141,7 @@ class DashboardMetrics
                 ),
                 'pacientes_total' => self::tarjeta(
                     'Pacientes',
-                    self::contar(DB::table('pacientes')),
+                    self::contar(DB::table('pacientes')->whereNull('deleted_at')),
                     'registrados en el sistema',
                     'teal',
                     'users',
@@ -149,7 +149,7 @@ class DashboardMetrics
                 ),
                 'tratamientos_total' => self::tarjeta(
                     'Tratamientos realizados',
-                    self::contar(DB::table('tratamientos_realizados')),
+                    self::contar(DB::table('tratamientos_realizados')->whereNull('deleted_at')),
                     'registrados en el sistema',
                     'fuchsia',
                     'activity',
@@ -221,10 +221,12 @@ class DashboardMetrics
                 ),
                 'mis_tratamientos' => self::tarjeta(
                     'Mis tratamientos',
-                    self::contar(DB::table('tratamientos_realizados')->whereIn(
-                        'historia_clinica_id',
-                        DB::table('historias_clinicas')->select('id')->where('estudiante_id', $usuario->id)
-                    )),
+                    self::contar(DB::table('tratamientos_realizados')
+                        ->whereNull('deleted_at')
+                        ->whereIn(
+                            'historia_clinica_id',
+                            DB::table('historias_clinicas')->whereNull('deleted_at')->select('id')->where('estudiante_id', $usuario->id)
+                        )),
                     'realizados',
                     'fuchsia',
                     'activity',
@@ -240,7 +242,7 @@ class DashboardMetrics
                 ),
                 'mis_admisiones' => self::tarjeta(
                     'Admisiones registradas',
-                    self::contar(DB::table('admisiones')->where(fn (Builder $query): Builder => $query
+                    self::contar(DB::table('admisiones')->whereNull('deleted_at')->where(fn (Builder $query): Builder => $query
                         ->where('registrado_por', $usuario->id)
                         ->orWhere(fn (Builder $legacy): Builder => $legacy->whereNull('registrado_por')->where('estudiante_id', $usuario->id)))),
                     'por ti',
@@ -250,7 +252,7 @@ class DashboardMetrics
                 ),
                 'admisiones_hoy' => self::tarjeta(
                     'Admisiones de hoy',
-                    self::contar(DB::table('admisiones')->whereDate('created_at', today())),
+                    self::contar(DB::table('admisiones')->whereNull('deleted_at')->whereDate('created_at', today())),
                     now()->format('d/m/Y'),
                     'teal',
                     'clipboard',
@@ -304,7 +306,7 @@ class DashboardMetrics
                 ),
                 'ciclos_hoy' => self::tarjeta(
                     'Ciclos de hoy',
-                    self::contar(DB::table('esterilizaciones')->whereDate('created_at', today())),
+                    self::contar(DB::table('esterilizaciones')->whereNull('deleted_at')->whereDate('created_at', today())),
                     now()->format('d/m/Y'),
                     'teal',
                     'layers',
@@ -312,7 +314,7 @@ class DashboardMetrics
                 ),
                 'ciclos_mes' => self::tarjeta(
                     'Ciclos del mes',
-                    self::contar(DB::table('esterilizaciones')->whereYear('created_at', now()->year)->whereMonth('created_at', now()->month)),
+                    self::contar(DB::table('esterilizaciones')->whereNull('deleted_at')->whereYear('created_at', now()->year)->whereMonth('created_at', now()->month)),
                     now()->translatedFormat('F Y'),
                     'cyan',
                     'layers',
@@ -320,7 +322,7 @@ class DashboardMetrics
                 ),
                 'paquetes_entregados' => self::tarjeta(
                     'Paquetes entregados',
-                    (string) (int) DB::table('esterilizaciones')->sum('cantidad_paquetes'),
+                    (string) (int) DB::table('esterilizaciones')->whereNull('deleted_at')->sum('cantidad_paquetes'),
                     'acumulado',
                     'fuchsia',
                     'package',
@@ -328,7 +330,7 @@ class DashboardMetrics
                 ),
                 'radiologias_hoy' => self::tarjeta(
                     'Radiografías de hoy',
-                    self::contar(DB::table('radiologias')->whereDate('created_at', today())),
+                    self::contar(DB::table('radiologias')->whereNull('deleted_at')->whereDate('created_at', today())),
                     now()->format('d/m/Y'),
                     'teal',
                     'image',
@@ -336,7 +338,7 @@ class DashboardMetrics
                 ),
                 'radiografias_pendientes' => self::tarjeta(
                     'Radiografías pendientes',
-                    self::contar(DB::table('radiologias')->whereNotIn('estado', ['entregado', 'finalizado', 'realizado'])),
+                    self::contar(DB::table('radiologias')->whereNull('deleted_at')->whereNotIn('estado', ['entregado', 'finalizado', 'realizado'])),
                     'sin entregar',
                     'amber',
                     'image',
@@ -344,7 +346,7 @@ class DashboardMetrics
                 ),
                 'radiografias_mes' => self::tarjeta(
                     'Radiografías del mes',
-                    self::contar(DB::table('radiologias')->whereYear('created_at', now()->year)->whereMonth('created_at', now()->month)),
+                    self::contar(DB::table('radiologias')->whereNull('deleted_at')->whereYear('created_at', now()->year)->whereMonth('created_at', now()->month)),
                     now()->translatedFormat('F Y'),
                     'cyan',
                     'image',
@@ -352,7 +354,7 @@ class DashboardMetrics
                 ),
                 'cohorte_investigacion' => self::tarjeta(
                     'Cohorte con consentimiento',
-                    self::contar(DB::table('admisiones')->where('consentimiento_investigacion', true)),
+                    self::contar(DB::table('admisiones')->whereNull('deleted_at')->where('consentimiento_investigacion', true)),
                     'disponibles para estudio',
                     'teal',
                     'database',
@@ -428,6 +430,7 @@ class DashboardMetrics
         $inicio = now()->startOfMonth()->subMonths(11);
 
         $conteos = DB::table('admisiones')
+            ->whereNull('deleted_at')
             ->when($usuario?->hasAnyRole(['docente', 'jefe-catedra']) && ! AccesoClinico::esAdministrador($usuario),
                 fn (Builder $query) => $query->whereIn('id', AccesoClinico::admisiones(Admision::query(), $usuario)->select('id')))
             ->selectRaw("DATE_FORMAT(created_at, '%Y-%m') as mes, COUNT(*) as total")
@@ -458,6 +461,9 @@ class DashboardMetrics
         $filas = DB::table('admisiones')
             ->join('historias_clinicas', 'historias_clinicas.admision_id', '=', 'admisiones.id')
             ->join('clinicas', 'clinicas.id', '=', 'historias_clinicas.clinica_id')
+            ->whereNull('admisiones.deleted_at')
+            ->whereNull('historias_clinicas.deleted_at')
+            ->whereNull('clinicas.deleted_at')
             ->when($usuario?->hasAnyRole(['docente', 'jefe-catedra']) && ! AccesoClinico::esAdministrador($usuario),
                 fn (Builder $query) => $query->whereIn('historias_clinicas.id', AccesoClinico::historias(HistoriaClinica::query(), $usuario)->select('id')))
             ->selectRaw('clinicas.especialidad as nombre, COUNT(DISTINCT admisiones.id) as total')

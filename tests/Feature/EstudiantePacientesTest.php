@@ -9,6 +9,7 @@ use App\Models\InsumoSolicitado;
 use App\Models\InsumoTratamiento;
 use App\Models\Remision;
 use App\Services\FlujoTratamiento;
+use Database\Seeders\EsterilizacionPermissionsSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -19,6 +20,12 @@ class EstudiantePacientesTest extends TestCase
 {
     use CreatesClinicalCase, DatabaseTransactions;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(EsterilizacionPermissionsSeeder::class);
+    }
+
     public function test_student_menu_and_history_list_show_only_assigned_patients(): void
     {
         $case = $this->clinicalCase();
@@ -26,10 +33,18 @@ class EstudiantePacientesTest extends TestCase
         $other['admission']->paciente->update(['nombre' => 'Paciente ajeno']);
 
         $this->actingAs($case['student'])->get(route('estudiante.historias'))
+            ->assertViewIs('historias.index')
             ->assertViewHas('registros', fn ($records): bool => $records->getCollection()->modelKeys() === [$case['history']->id])
             ->assertSee('Mis Historias Clínicas')->assertSee('Mis Pacientes Admitidos')
             ->assertDontSee('Mis Pacientes Designados')
             ->assertSee('Pacientes derivados')->assertSee('Esterilización')->assertSee('data-estudiante-filtros', false)
+            ->assertSee('Ficha #'.$case['admission']->numero_ficha)
+            ->assertDontSee('Historia #'.$case['history']->id)
+            ->assertSee('Ver ficha')->assertSee(route('admisiones.show', [
+                'admision' => $case['admission']->id,
+                'origen' => 'historias',
+            ]), false)
+            ->assertDontSee('Nueva Historia')
             ->assertDontSee('Paciente ajeno');
     }
 
@@ -79,6 +94,39 @@ class EstudiantePacientesTest extends TestCase
             ->assertOk()->assertJsonPath('total', 1);
 
         $this->assertStringContainsString(route('estudiante.historia', $case['history']->id), $response->json('tabla'));
+        $this->assertStringContainsString(route('admisiones.show', [
+            'admision' => $case['admission']->id,
+            'origen' => 'derivados',
+        ]), $response->json('tabla'));
+        $this->assertStringContainsString('Ver ficha', $response->json('tabla'));
+        $this->assertStringContainsString('Ficha #'.$case['admission']->numero_ficha, $response->json('tabla'));
+        $this->assertStringNotContainsString('Derivación #'.$referral->id, $response->json('tabla'));
+    }
+
+    public function test_admission_card_returns_to_the_student_page_that_opened_it(): void
+    {
+        $case = $this->clinicalCase();
+
+        $this->actingAs($case['student'])->get(route('admisiones.show', [
+            'admision' => $case['admission']->id,
+            'origen' => 'historias',
+        ]))->assertOk()
+            ->assertSee('href="'.route('estudiante.historias').'"', false)
+            ->assertSee('Volver a mis historias clínicas');
+
+        $this->get(route('admisiones.show', [
+            'admision' => $case['admission']->id,
+            'origen' => 'derivados',
+        ]))->assertOk()
+            ->assertSee('href="'.route('estudiante.derivados').'"', false)
+            ->assertSee('Volver a mis pacientes derivados');
+
+        $this->get(route('admisiones.show', [
+            'admision' => $case['admission']->id,
+            'origen' => 'https://sitio-no-permitido.example',
+        ]))->assertOk()
+            ->assertSee('href="'.route('admisiones.index').'"', false)
+            ->assertDontSee('sitio-no-permitido.example');
     }
 
     public function test_admitted_patients_include_own_admissions_and_exclude_cases_only_referred_to_student(): void
@@ -172,9 +220,18 @@ class EstudiantePacientesTest extends TestCase
         $cash = $this->payment($case, ['tratamiento_realizado_id' => $id, 'recibo' => 987654, 'cancelado' => 100]);
         $cash->detalles()->create(['tratamiento_realizado_id' => $id, 'concepto' => 'Pago', 'cantidad' => 1, 'precio_unitario' => 100, 'monto' => 100, 'fecha' => today()]);
 
-        $this->postJson(route('sesiones-atencion.store', $id), ['fecha' => today()->toDateString(), 'descripcion' => 'Avance AJAX'])
+        $this->postJson(route('sesiones-atencion.store', $id), [
+            'fecha' => today()->toDateString(),
+            'diagnostico' => 'Diagnóstico AJAX',
+            'accion_clinica' => 'Acción clínica AJAX',
+        ])
             ->assertCreated()->assertJsonPath('success', true);
-        $this->assertDatabaseHas('sesiones_atencion', ['tratamiento_realizado_id' => $id, 'descripcion' => 'Avance AJAX', 'autorizado' => false]);
+        $this->assertDatabaseHas('sesiones_atencion', [
+            'tratamiento_realizado_id' => $id,
+            'diagnostico' => 'Diagnóstico AJAX',
+            'accion_clinica' => 'Acción clínica AJAX',
+            'autorizado' => false,
+        ]);
     }
 
     public function test_detail_shows_only_supplies_and_payments_from_the_current_history(): void
@@ -202,18 +259,25 @@ class EstudiantePacientesTest extends TestCase
             ->assertSee('Guardar cantidades utilizadas')->assertSee('Pago propio')->assertDontSee('Pago ajeno');
     }
 
-    public function test_student_creates_sterilization_control_for_the_assigned_patient_via_ajax(): void
+    public function test_student_creates_a_sterilization_request_for_its_clinical_history_via_ajax(): void
     {
         $case = $this->clinicalCase();
-        $referral = $this->assignedReferral($case);
 
         $this->actingAs($case['student'])->postJson(route('esterilizacion.store'), [
-            'remision_id' => $referral->id, 'estudiante_id' => $case['student']->id, 'docente_id' => $case['teacher']->id,
-            'clinica_id' => $case['clinic']->id, 'periodo_id' => $case['history']->periodo_id, 'usuario_id' => $case['student']->id,
-            'cantidad_sobres' => 2, 'cantidad_paquetes' => 1, 'habilitada' => true,
+            'historia_clinica_id' => $case['history']->id,
+            'cantidad_sobres' => 3,
+            'descripcion' => 'Instrumental de operatoria',
+            'habilitada' => true,
         ])->assertCreated()->assertJsonPath('success', true);
 
-        $this->assertDatabaseHas('esterilizaciones', ['remision_id' => $referral->id, 'estudiante_id' => $case['student']->id, 'autorizado' => false, 'cantidad_sobres' => 2]);
+        $this->assertDatabaseHas('esterilizaciones', [
+            'historia_clinica_id' => $case['history']->id,
+            'docente_id' => null,
+            'estudiante_id' => $case['student']->id,
+            'descripcion' => 'Instrumental de operatoria',
+            'cantidad_sobres' => 3,
+            'cantidad_paquetes' => 0,
+        ]);
     }
 
     public function test_ajax_filter_rejects_invalid_specialty(): void
@@ -222,47 +286,46 @@ class EstudiantePacientesTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors('clinica_id');
     }
 
-    public function test_sterilization_control_rejects_a_teacher_different_from_patient_assignment(): void
+    public function test_sterilization_request_rejects_a_history_not_assigned_to_the_student(): void
     {
         $case = $this->clinicalCase();
-        $referral = $this->assignedReferral($case);
-        $otherTeacher = $this->clinicalUser('docente');
-        $otherTeacher->especialidades()->attach($case['clinic']->id, ['habilitado' => true]);
+        $other = $this->clinicalCase();
 
         $this->actingAs($case['student'])->postJson(route('esterilizacion.store'), [
-            'remision_id' => $referral->id, 'estudiante_id' => $case['student']->id, 'docente_id' => $otherTeacher->id,
-            'clinica_id' => $case['clinic']->id, 'periodo_id' => $case['history']->periodo_id, 'usuario_id' => $case['student']->id,
-            'cantidad_sobres' => 2, 'cantidad_paquetes' => 0,
-        ])->assertUnprocessable()->assertJsonValidationErrors('docente_id')
-            ->assertJsonPath('errors.docente_id.0', 'El control debe corresponder a la asignación del paciente.');
+            'historia_clinica_id' => $other['history']->id,
+            'cantidad_sobres' => 2,
+            'descripcion' => 'Instrumental ajeno',
+        ])->assertNotFound();
 
-        $this->assertDatabaseMissing('esterilizaciones', ['remision_id' => $referral->id]);
+        $this->assertDatabaseMissing('esterilizaciones', [
+            'historia_clinica_id' => $other['history']->id,
+        ]);
     }
 
     public function test_history_detail_excludes_sterilization_controls_of_other_patients_in_the_same_specialty(): void
     {
         $case = $this->clinicalCase();
+        $other = $this->clinicalCase();
         $referral = $this->assignedReferral($case);
-        $otherReferral = $referral->replicate();
-        $otherReferral->save();
         $fields = ['estudiante_id' => $case['student']->id, 'docente_id' => $case['teacher']->id,
             'clinica_id' => $case['clinic']->id, 'periodo_id' => $case['history']->periodo_id,
             'usuario_id' => $case['student']->id, 'cantidad_sobres' => 1, 'cantidad_paquetes' => 0, 'habilitada' => true];
-        $own = Esterilizacion::create($fields + ['remision_id' => $referral->id, 'descripcion' => 'Material del paciente']);
+        $own = Esterilizacion::create($fields + ['remision_id' => $referral->id, 'historia_clinica_id' => $case['history']->id, 'descripcion' => 'Material del paciente']);
         $general = Esterilizacion::create($fields + ['descripcion' => 'Material general']);
-        Esterilizacion::create($fields + ['remision_id' => $otherReferral->id, 'descripcion' => 'Material de otro paciente']);
+        Esterilizacion::create($fields + ['historia_clinica_id' => $other['history']->id, 'descripcion' => 'Material de otro paciente']);
 
         $this->actingAs($case['student'])->get(route('estudiante.historia', $case['history']->id))
-            ->assertViewHas('esterilizaciones', fn ($records): bool => $records->modelKeys() === [$general->id, $own->id])
-            ->assertSee('Material del paciente')->assertSee('Material general')->assertDontSee('Material de otro paciente');
+            ->assertViewHas('esterilizaciones', fn ($records): bool => $records->modelKeys() === [$own->id])
+            ->assertSee('Material del paciente')->assertDontSee('Material general')->assertDontSee('Material de otro paciente');
     }
 
     public function test_student_finalizes_a_treatment_via_ajax_and_leaves_teacher_confirmation_pending(): void
     {
         $this->freezeTime();
         $case = $this->approvedProgress();
+        $case['realized']->update(['costo_cobrado' => 100]);
         $cash = $this->payment($case, ['recibo' => 765430, 'cancelado' => 100]);
-        $cash->detalles()->create(['tratamiento_realizado_id' => $case['realized']->id, 'concepto' => 'Tratamiento', 'monto' => 100]);
+        $cash->detalles()->create(['tratamiento_realizado_id' => $case['realized']->id, 'concepto' => 'Tratamiento', 'monto' => 100, 'pagado' => 100]);
 
         $this->actingAs($case['student'])->postJson(route('tratamientos-realizados.finalizar', $case['realized']->id))
             ->assertOk()->assertJsonPath('success', true);

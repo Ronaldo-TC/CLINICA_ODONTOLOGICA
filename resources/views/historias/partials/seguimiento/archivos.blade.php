@@ -9,17 +9,35 @@
     <div class="alert alert-warning">La historia est&aacute; cerrada. Los archivos permanecen disponibles para consulta.</div>
 @endif
 
+@include('historias.partials.seguimiento.atajos', ['seccionActual' => 'archivos'])
+
 @if($puedeEditarArchivos)
     <details class="seguimiento-compose">
         <summary>+ Adjuntar un nuevo archivo</summary>
-        <form action="{{ route('historias.archivos.subir', $registro->id) }}" method="POST" enctype="multipart/form-data" class="form-grid" data-seguimiento-form>
+        <form action="{{ route('historias.archivos.subir', $registro->id) }}" method="POST" enctype="multipart/form-data" class="form-grid seguimiento-upload-form" data-seguimiento-form>
             @csrf
-            <div class="form-group">
-                <label for="seguimiento-archivo-{{ $registro->id }}">Documento</label>
-                <input id="seguimiento-archivo-{{ $registro->id }}" name="archivo" type="file" class="form-control" accept=".pdf,.jpg,.jpeg,.png" required>
-                <small>PDF, JPG o PNG. M&aacute;ximo 10 MB.</small>
+            <div class="form-group form-grid-full file-upload" data-file-upload data-max-files="1" data-max-size="10485760" data-empty-label="Ning&uacute;n archivo seleccionado">
+                <label id="seguimiento-archivo-label-{{ $registro->id }}" for="seguimiento-archivo-{{ $registro->id }}">Documento cl&iacute;nico</label>
+                <input id="seguimiento-archivo-{{ $registro->id }}" name="archivo" type="file" class="file-dropzone__input" accept=".pdf,.jpg,.jpeg,.png" required data-file-input>
+                <div class="file-dropzone" data-file-dropzone role="button" tabindex="0" aria-labelledby="seguimiento-archivo-label-{{ $registro->id }} seguimiento-archivo-titulo-{{ $registro->id }}" aria-describedby="seguimiento-archivo-ayuda-{{ $registro->id }} seguimiento-archivo-estado-{{ $registro->id }}">
+                    <span class="file-dropzone__icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 16V4" />
+                            <path d="m7 9 5-5 5 5" />
+                            <path d="M20 15v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-4" />
+                        </svg>
+                    </span>
+                    <span class="file-dropzone__copy">
+                        <strong id="seguimiento-archivo-titulo-{{ $registro->id }}">Arrastra el archivo hasta aqu&iacute;</strong>
+                        <span>o haz clic para buscarlo en tu equipo</span>
+                    </span>
+                    <span class="file-dropzone__action">Seleccionar archivo</span>
+                </div>
+                <p id="seguimiento-archivo-estado-{{ $registro->id }}" class="file-dropzone__status" data-file-status role="status" aria-live="polite">Ning&uacute;n archivo seleccionado</p>
+                <ul class="file-dropzone__list" data-file-list hidden></ul>
+                <small id="seguimiento-archivo-ayuda-{{ $registro->id }}">Formatos admitidos: PDF, JPG y PNG. M&aacute;ximo 10 MB.</small>
             </div>
-            <div><button type="submit" class="btn btn-primary">Subir archivo</button></div>
+            <div class="seguimiento-upload-form__actions"><button type="submit" class="btn btn-primary">Subir archivo</button></div>
         </form>
     </details>
 @endif
@@ -66,7 +84,7 @@
                     <td>{{ $archivo->created_at?->format('d/m/Y H:i') }}</td>
                     <td>
                         <div class="seguimiento-actions">
-                            <a class="btn btn-sm btn-secondary" href="{{ route('historias.archivos.descargar', ['id' => $registro->id, 'archivo' => $archivo->id]) }}" target="_blank" rel="noopener">Ver</a>
+                            <a class="btn btn-sm btn-secondary" href="{{ route('historias.archivos.descargar', ['id' => $registro->id, 'archivo' => $archivo->id]) }}">Ver</a>
                             @if($puedeEditarArchivos)
                                 <form action="{{ route('historias.archivos.eliminar', ['id' => $registro->id, 'archivo' => $archivo->id]) }}" method="POST" data-seguimiento-form data-confirm="&iquest;Eliminar el archivo {{ $archivo->nombre_original }}?">
                                     @csrf

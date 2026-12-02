@@ -35,7 +35,7 @@
     </div>
 
     {{-- Filtros --}}
-    <div class="card-body" style="padding-bottom: 14px;">
+    <div class="card-body filter-card-body">
         <div class="form-grid">
             <div class="form-group">
                 <label>Buscar</label>
@@ -177,7 +177,7 @@
                 el.style.opacity = '0';
                 el.style.transform = 'translateY(20px) scale(0.95)';
                 setTimeout(() => el.remove(), 300);
-            }, 3200);
+            }, window.NOTIFICATION_DURATION_MS ?? 5000);
         }
 
         /* ============================================================
@@ -421,7 +421,7 @@
             if (!await window.Modal.confirm({
                 title: '¿Eliminar este usuario?',
                 record: nombre,
-                text: 'Se eliminará definitivamente la cuenta del usuario.\nEsta acción no se puede deshacer.',
+                text: 'La cuenta se quitará de las listas normales y el registro se conservará para mantener el historial.',
                 confirmText: 'Sí, eliminar',
                 variant: 'danger',
             })) return;

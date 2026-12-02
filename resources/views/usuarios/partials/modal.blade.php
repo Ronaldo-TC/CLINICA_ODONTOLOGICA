@@ -1,6 +1,12 @@
 <div class="modal-backdrop" id="modalUsuario">
     <div class="modal modal-lg" role="dialog" aria-modal="true" aria-labelledby="modalUsuarioTitulo">
-        <form id="formUsuario" novalidate>
+        <form id="formUsuario" novalidate
+            data-restauracion-verificar="{{ route('usuarios.verificar-restauracion') }}"
+            data-restauracion-ejecutar="{{ route('usuarios.restaurar') }}"
+            data-restauracion-campos="ci"
+            data-restauracion-error="ci"
+            data-restauracion-id="usuario_id"
+            data-restauracion-evento="usuario:guardado">
             @csrf
             <input type="hidden" name="_method" id="formUsuarioMethod" value="POST">
             <input type="hidden" name="usuario_id" id="formUsuarioId" value="">
@@ -35,7 +41,7 @@
                         <span class="form-error" data-error-for="nombre_usuario"></span>
                     </div>
 
-                    <div class="form-group" style="grid-column: 1 / -1;">
+                    <div class="form-group form-grid-full">
                         <label for="usu-nombre-completo">Nombre completo <span class="req">*</span></label>
                         <input type="text" id="usu-nombre-completo" name="nombre_completo"
                             class="form-control" required maxlength="200"
@@ -64,7 +70,7 @@
                                 </svg>
                             </button>
                         </div>
-                        <small style="color:var(--muted); font-size:11px;" id="hintContrasena">
+                        <small class="field-note" id="hintContrasena">
                             Obligatoria al crear.
                         </small>
                         <span class="form-error" data-error-for="contrasena"></span>
@@ -78,7 +84,7 @@
                         <span class="form-error" data-error-for="tipo"></span>
                     </div>
 
-                    <div class="form-group" style="grid-column: 1 / -1;">
+                    <div class="form-group form-grid-full">
                         <label for="usu-descripcion">Descripción</label>
                         <textarea id="usu-descripcion" name="descripcion"
                             class="form-control" maxlength="300" rows="2"
@@ -86,7 +92,7 @@
                         <span class="form-error" data-error-for="descripcion"></span>
                     </div>
 
-                    <div class="form-group" style="grid-column: 1 / -1;">
+                    <div class="form-group form-grid-full">
                         <label for="usu-info">Información adicional</label>
                         <input type="text" id="usu-info" name="info"
                             class="form-control" maxlength="300"
@@ -96,7 +102,7 @@
                 </div>
 
                 {{-- Roles --}}
-                <div class="form-group" style="margin-top: 18px;">
+                <div class="form-group mt-18">
                     <label>Roles asignados</label>
                     <div class="checkbox-grid" id="rolesGrid">
                         @foreach ($roles as $rol)
@@ -112,7 +118,7 @@
                 </div>
 
                 {{-- Switches --}}
-                <div class="form-group" style="margin-top: 18px;">
+                <div class="form-group mt-18">
                     <label>Configuración</label>
                     <div class="checkbox-grid">
                         <label class="switch-item">
@@ -136,7 +142,7 @@
                 </div>
 
                 {{-- Error general --}}
-                <div id="formUsuarioError" class="alert alert-danger" style="display:none; margin-top:18px;">
+                <div id="formUsuarioError" class="alert alert-danger is-hidden form-alert-spaced">
                     <span class="alert-icon">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
                             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -278,7 +284,7 @@
             setLoading(true);
 
             try {
-                const res = await fetch(url, {
+                let res = await fetch(url, {
                     method: 'POST',
                     headers: {
                         'X-CSRF-TOKEN': CSRF,
@@ -289,7 +295,32 @@
                     credentials: 'same-origin',
                 });
 
-                const data = await res.json();
+                let data = await res.json();
+
+                if (res.status === 409 && data.requires_restore) {
+                    const confirmar = await window.Modal.confirm({
+                        title: data.message,
+                        record: $form.ci.value,
+                        text: 'Se conservará el mismo usuario y todo su historial; los datos del formulario reemplazarán los datos anteriores.',
+                        confirmText: 'Sí, restaurar',
+                        variant: 'warning',
+                    });
+
+                    if (!confirmar) return;
+
+                    formData.set('restaurar', '1');
+                    res = await fetch(url, {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRF-TOKEN': CSRF,
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest',
+                        },
+                        body: formData,
+                        credentials: 'same-origin',
+                    });
+                    data = await res.json();
+                }
 
                 if (res.status === 422) {
                     mostrarErrores(data.errors || {});

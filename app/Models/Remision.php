@@ -6,9 +6,12 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Remision extends Model
 {
+    use SoftDeletes;
+
     protected $table = 'remisiones';
 
     protected $fillable = [
@@ -83,6 +86,11 @@ class Remision extends Model
     public function insumosSolicitados(): HasMany
     {
         return $this->hasMany(InsumoSolicitado::class, 'remision_id');
+    }
+
+    public function esterilizaciones(): HasMany
+    {
+        return $this->hasMany(Esterilizacion::class, 'remision_id');
     }
 
     public function radiologias(): HasMany

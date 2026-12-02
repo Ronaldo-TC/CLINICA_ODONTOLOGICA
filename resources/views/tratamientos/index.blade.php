@@ -35,8 +35,8 @@
         </div>
     </div>
 
-    <div class="card-body" style="padding-bottom: 14px;">
-        <p style="color:var(--muted); margin-bottom:14px;">Administración registra los tratamientos y sus costos por clínica. Insumos asigna los materiales.</p>
+    <div class="card-body filter-card-body">
+        <p class="block-note block-note--compact">Administración registra los tratamientos y sus costos por clínica. Insumos asigna los materiales.</p>
         <div class="form-grid">
             <div class="form-group">
                 <label>Buscar</label>
@@ -157,7 +157,7 @@
                 el.style.opacity = '0';
                 el.style.transform = 'translateY(20px) scale(0.95)';
                 setTimeout(() => el.remove(), 300);
-            }, 3200);
+            }, window.NOTIFICATION_DURATION_MS ?? 5000);
         }
 
         function setStatus(state, text) {
@@ -288,7 +288,7 @@
             $modalConfiguracionTitulo.textContent = nombre || 'Tratamiento';
             $modalConfiguracionContenido.innerHTML = `
                 <div class="modal-body">
-                    <p style="color:var(--muted);">Cargando tratamiento...</p>
+                    <p class="text-muted">Cargando tratamiento...</p>
                 </div>`;
             $modalConfiguracion.classList.add('open');
             $modalConfiguracion.setAttribute('aria-hidden', 'false');
@@ -344,7 +344,6 @@
                 .filter(($row) => $row.querySelector('[data-insumo-check]').checked)
                 .map(($row) => ({
                     insumo_id: Number($row.querySelector('[data-insumo-check]').value),
-                    cantidad: $row.querySelector('[data-insumo-cantidad]').value,
                 }));
 
             return { insumos };
@@ -364,12 +363,6 @@
                 $alert.style.display = 'block';
             }
         }
-
-        $modalConfiguracion?.addEventListener('change', (event) => {
-            const $check = event.target.closest('[data-insumo-check]');
-            if (!$check) return;
-            $check.closest('[data-insumo-row]').querySelector('[data-insumo-cantidad]').disabled = !$check.checked;
-        });
 
         $modalConfiguracion?.addEventListener('submit', async (event) => {
             const $form = event.target.closest('[data-tratamiento-config-form]');

@@ -24,7 +24,7 @@
                         <input type="text" id="rol-name" name="name"
                             class="form-control" required maxlength="100"
                             placeholder="Ej: odontologo">
-                        <small style="color:var(--muted); font-size:11px;">
+                        <small class="field-note">
                             Solo letras, números, guión y guión bajo.
                         </small>
                         <span class="form-error" data-error-for="name"></span>
@@ -39,7 +39,7 @@
                         </label>
                     </div>
 
-                    <div class="form-group" style="grid-column: 1 / -1;">
+                    <div class="form-group form-grid-full">
                         <label for="rol-descripcion">Descripción</label>
                         <textarea id="rol-descripcion" name="descripcion"
                             class="form-control" maxlength="255" rows="2"
@@ -49,32 +49,31 @@
                 </div>
 
                 {{-- Matriz de permisos --}}
-                <div class="form-group" style="margin-top: 20px;">
+                <div class="form-group mt-20">
                     <label>Permisos del rol</label>
 
-                    <div class="form-actions" style="margin-bottom: 10px;">
+                    <div class="form-actions role-permissions-toolbar">
                         <button type="button" class="btn btn-sm btn-secondary" id="btnMarcarTodos">
                             Marcar todos
                         </button>
                         <button type="button" class="btn btn-sm btn-secondary" id="btnDesmarcarTodos">
                             Desmarcar todos
                         </button>
-                        <span class="card-meta" style="margin-left:auto;">
+                        <span class="card-meta role-permissions-total">
                             Total: <strong>{{ $totalPermisos }}</strong> permisos
                         </span>
                     </div>
 
-                    <div class="checkbox-grid" id="permisosGrid" style="max-height: 420px;">
+                    <div class="checkbox-grid role-permissions-grid" id="permisosGrid">
                         @foreach ($permisosAgrupados as $modulo => $permisos)
-                        <div style="grid-column: 1 / -1; display:flex; align-items:center; justify-content:space-between; padding:6px 8px; border-bottom:1px solid var(--line); margin-top:6px;">
-                            <strong style="font-size:11px; text-transform:uppercase; letter-spacing:0.08em; color:var(--teal);">
+                        <div class="role-permissions-module">
+                            <strong class="role-permissions-module__name">
                                 {{ $modulo }}
                             </strong>
-                            <label style="cursor:pointer;">
+                            <label class="role-permissions-module__toggle">
                                 <input type="checkbox"
                                     class="permiso-modulo-toggle"
-                                    data-modulo="{{ $modulo }}"
-                                    style="accent-color:var(--cyan); cursor:pointer;">
+                                    data-modulo="{{ $modulo }}">
                             </label>
                         </div>
 
@@ -92,7 +91,7 @@
                 </div>
 
                 {{-- Error general --}}
-                <div id="formRolError" class="alert alert-danger" style="display:none; margin-top:18px;">
+                <div id="formRolError" class="alert alert-danger is-hidden form-alert-spaced">
                     <span class="alert-icon">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
                             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

@@ -145,6 +145,4 @@ if (previewCanvas) {
         console.error('No se pudo iniciar la vista previa del odontograma 3D.', error);
         if (status) status.textContent = 'La vista 3D no está disponible en este navegador.';
     }
-} else {
-    import('./odontograma/index.js');
 }

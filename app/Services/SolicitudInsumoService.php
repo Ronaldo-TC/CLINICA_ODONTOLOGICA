@@ -50,15 +50,17 @@ class SolicitudInsumoService
 
             $tratamiento = TratamientoRealizado::query()->with('historiaClinica')->lockForUpdate()->findOrFail($data['tratamiento_realizado_id']);
             $sesion = ! empty($data['sesion_atencion_id']) ? SesionAtencion::query()->lockForUpdate()->findOrFail($data['sesion_atencion_id']) : null;
+            if (! $tratamiento->historiaClinica?->tieneAvanceAutorizado()) {
+                $this->invalid('sesion_atencion_id', 'El docente debe aprobar al menos un avance de la historia antes de solicitar insumos.');
+            }
             if ($sesion) {
                 $this->assertClinicalLink($tratamiento, $sesion, (int) $data['clinica_id']);
                 $this->assertSessionAuthorized($sesion);
             } elseif ((int) $tratamiento->clinica_id !== (int) $data['clinica_id']) {
                 $this->invalid('clinica_id', 'Seleccione la clínica del tratamiento autorizado.');
             }
-            $this->exigirPago($tratamiento);
-            if (! in_array($tratamiento->estado, ['autorizado', 'en_proceso'], true)) {
-                $this->invalid('tratamiento_realizado_id', 'El tratamiento debe estar autorizado y en curso.');
+            if (! in_array($tratamiento->estado, ['pendiente', 'propuesta', 'autorizado', 'en_proceso'], true)) {
+                $this->invalid('tratamiento_realizado_id', 'El tratamiento debe formar parte de un plan clínico vigente.');
             }
             abort_unless($actor->hasAnyRole(['admin', 'subadmin', 'director']) || (int) $tratamiento->historiaClinica?->estudiante_id === $actor->id || $this->isSupervisor($actor, $tratamiento, $sesion), 403, 'No puedes solicitar insumos para este tratamiento.');
 
@@ -107,7 +109,7 @@ class SolicitudInsumoService
         });
 
         $supervisor = $saved->sesionAtencion?->docente_id ?? $saved->tratamientoRealizado?->historiaClinica?->docente_id;
-        NotificacionService::a($supervisor, Notificacion::TIPO_SOLICITUD_CREADA, 'Solicitud de insumos #'.$saved->id, 'Revise los materiales previstos para el tratamiento pagado.', $this->url($saved));
+        NotificacionService::a($supervisor, Notificacion::TIPO_SOLICITUD_CREADA, 'Solicitud de insumos #'.$saved->id, 'Revise los materiales previstos para el plan clínico.', $this->url($saved));
 
         return $saved;
     }
@@ -128,6 +130,17 @@ class SolicitudInsumoService
             $historia = HistoriaClinica::query()->lockForUpdate()->findOrFail($data['historia_clinica_id']);
             abort_unless((int) $historia->estudiante_id === $actor->id || $actor->hasAnyRole(['admin', 'subadmin', 'director']), 403, 'Solo puede solicitar insumos para sus pacientes designados.');
             $this->exigirHistoriaVigente($historia);
+            $avanceAutorizado = $historia->sesionesAtencion()
+                ->where('autorizado', true)
+                ->whereNotNull('autorizado_por')
+                ->whereNotNull('fecha_autorizacion')
+                ->latest('fecha')
+                ->latest('id')
+                ->lockForUpdate()
+                ->first();
+            if (! $avanceAutorizado) {
+                $this->invalid('historia_clinica_id', 'El docente debe aprobar al menos un avance de la historia antes de solicitar insumos.');
+            }
             if ((int) $historia->clinica_id !== (int) $data['clinica_id']) {
                 $this->invalid('clinica_id', 'Seleccione la clínica del paciente designado.');
             }
@@ -141,13 +154,12 @@ class SolicitudInsumoService
             }
             $catalogo = Tratamiento::query()->findOrFail($data['tratamiento_id']);
             $atencion = TratamientoRealizado::query()->where('historia_clinica_id', $historia->id)
-                ->where('tratamiento_id', $catalogo->id)->whereIn('estado', ['autorizado', 'en_proceso'])
+                ->where('tratamiento_id', $catalogo->id)->whereIn('estado', ['pendiente', 'propuesta', 'autorizado', 'en_proceso'])
                 ->when(! empty($data['pieza']), fn ($query) => $query->where('pieza_dental', (string) $data['pieza']))
                 ->orderByDesc('id')->lockForUpdate()->first();
-            if (! $atencion || ! $atencion->estaAutorizado()) {
-                $this->invalid('tratamiento_id', 'El docente debe autorizar el tratamiento del paciente antes de solicitar sus insumos.');
+            if (! $atencion) {
+                $this->invalid('tratamiento_id', 'Primero proponga el tratamiento del paciente para asociar sus insumos.');
             }
-            $this->exigirPago($atencion);
             $materiales = $catalogo->insumos()->where('clinica_id', $historia->clinica_id)->get()->keyBy('id');
             foreach ($data['detalles'] as $index => $detalle) {
                 $insumo = $materiales->get($detalle['insumo_id']);
@@ -161,7 +173,7 @@ class SolicitudInsumoService
             $detalles = $data['detalles'];
             unset($data['detalles']);
             $data = [...$data, 'usuario_id' => $historia->estudiante_id, 'remision_id' => $historia->remision_id,
-                'tratamiento_realizado_id' => $atencion->id, 'sesion_atencion_id' => null, 'insumo_tratamiento_id' => null,
+                'tratamiento_realizado_id' => $atencion->id, 'sesion_atencion_id' => $avanceAutorizado->id, 'insumo_tratamiento_id' => null,
                 'pieza' => $data['pieza'] ?? 0, 'estado' => InsumoSolicitado::ESTADO_PENDIENTE,
                 'autorizado' => false, 'docente_autoriza' => false, 'docente_id' => null, 'fecha_autorizacion' => null,
                 'aprobado_por' => null, 'fecha_aprobacion' => null, 'rechazado_por' => null, 'fecha_rechazo' => null, 'motivo_rechazo' => null];
@@ -263,12 +275,10 @@ class SolicitudInsumoService
             $solicitud = InsumoSolicitado::query()->lockForUpdate()->findOrFail($solicitud->id);
             $this->exigirSolicitudClinica($solicitud);
             $this->requireState($solicitud, [InsumoSolicitado::ESTADO_APROBADO, InsumoSolicitado::ESTADO_PARCIAL]);
-            $this->clinicalModels($solicitud);
-            if ($solicitud->sesion_atencion_id) {
-                $this->clinicalModels($solicitud);
-            } elseif ($solicitud->historia_clinica_id) {
+            $this->clinicalModels($solicitud, true);
+            if (! $solicitud->sesion_atencion_id && $solicitud->historia_clinica_id) {
                 $this->exigirHistoriaVigente($solicitud->historiaClinica);
-            } else {
+            } elseif (! $solicitud->sesion_atencion_id) {
                 $this->invalid('historia_clinica_id', 'La solicitud debe estar vinculada a un paciente designado.');
             }
             if ($solicitud->historia_clinica_id && ! $solicitud->sesion_atencion_id && ! $solicitud->aprobado_por) {
@@ -297,7 +307,7 @@ class SolicitudInsumoService
                 }
                 $insumo->decrement('cantidad_numerica', $cantidad);
                 $detalle->update(['cantidad_entregada' => round((float) $detalle->cantidad_entregada + $cantidad, 2), 'fecha' => today()]);
-                InsumoEntrega::query()->create(['insumo_solicitado_id' => $solicitud->id, 'insumo_solicitado_detalle_id' => $detalle->id, 'insumo_id' => $insumo->id, 'tratamiento_realizado_id' => $solicitud->tratamiento_realizado_id, 'sesion_atencion_id' => $solicitud->sesion_atencion_id, 'usuario_id' => $actor->id, 'cantidad' => $cantidad, 'costo_unitario' => $insumo->costo_unitario, 'fecha_entrega' => now()]);
+                InsumoEntrega::query()->create(['insumo_solicitado_id' => $solicitud->id, 'insumo_solicitado_detalle_id' => $detalle->id, 'insumo_id' => $insumo->id, 'tratamiento_realizado_id' => $solicitud->tratamiento_realizado_id, 'sesion_atencion_id' => $solicitud->sesion_atencion_id, 'usuario_id' => $actor->id, 'cantidad' => $cantidad, 'fecha_entrega' => now()]);
             }
             $completa = $detalles->every(fn (InsumoSolicitadoDetalle $detalle): bool => $detalle->entregado_completo);
             $solicitud->update(['estado' => $completa ? InsumoSolicitado::ESTADO_ENTREGADO : InsumoSolicitado::ESTADO_PARCIAL]);
@@ -326,7 +336,7 @@ class SolicitudInsumoService
             if (! $solicitud->sesion_atencion_id && ! empty($input['sesion_atencion_id'])) {
                 $solicitud->sesion_atencion_id = $input['sesion_atencion_id'];
             }
-            [$tratamiento, $sesion] = $this->clinicalModels($solicitud);
+            [$tratamiento, $sesion] = $this->clinicalModels($solicitud, true);
             if (! $sesion) {
                 $this->invalid('sesion_atencion_id', 'Seleccione el avance autorizado donde se utilizaron los materiales.');
             }
@@ -365,8 +375,14 @@ class SolicitudInsumoService
 
     private function assertClinicalLink(TratamientoRealizado $tratamiento, SesionAtencion $sesion, int $clinicaId): void
     {
-        if ((int) $sesion->tratamiento_realizado_id !== $tratamiento->id || (int) $tratamiento->clinica_id !== $clinicaId) {
-            $this->invalid('sesion_atencion_id', 'El avance debe pertenecer al tratamiento y a la clínica seleccionados.');
+        $historiaId = $sesion->historia_clinica_id ?? $sesion->tratamientoRealizado?->historia_clinica_id;
+        $tratamientoCompatible = $sesion->tratamiento_realizado_id === null
+            || (int) $sesion->tratamiento_realizado_id === $tratamiento->id;
+
+        if ((int) $historiaId !== (int) $tratamiento->historia_clinica_id
+            || ! $tratamientoCompatible
+            || (int) $tratamiento->clinica_id !== $clinicaId) {
+            $this->invalid('sesion_atencion_id', 'El avance debe pertenecer a la historia y a la clínica seleccionadas.');
         }
     }
 
@@ -378,13 +394,15 @@ class SolicitudInsumoService
     }
 
     /** @return array{TratamientoRealizado, ?SesionAtencion} */
-    private function clinicalModels(InsumoSolicitado $solicitud): array
+    private function clinicalModels(InsumoSolicitado $solicitud, bool $requierePago = false): array
     {
         if (! $solicitud->tratamiento_realizado_id) {
-            $this->invalid('tratamiento_realizado_id', 'Vincule la solicitud con el tratamiento autorizado y pagado del paciente.');
+            $this->invalid('tratamiento_realizado_id', 'Vincule la solicitud con un tratamiento del plan clínico.');
         }
         $tratamiento = TratamientoRealizado::query()->with('historiaClinica')->lockForUpdate()->findOrFail($solicitud->tratamiento_realizado_id);
-        $this->exigirPago($tratamiento);
+        if ($requierePago) {
+            $this->exigirPago($tratamiento);
+        }
         $this->exigirHistoriaVigente($tratamiento->historiaClinica);
         $sesion = $solicitud->sesion_atencion_id ? SesionAtencion::query()->lockForUpdate()->findOrFail($solicitud->sesion_atencion_id) : null;
         if ($sesion) {
@@ -400,7 +418,7 @@ class SolicitudInsumoService
     private function exigirPago(TratamientoRealizado $tratamiento): void
     {
         if (! $tratamiento->estaAutorizado() || $tratamiento->resumenPago()['estado'] !== 'pagado') {
-            $this->invalid('pago', 'El tratamiento debe estar autorizado y completamente pagado en Cajas.');
+            $this->invalid('pago', 'Caja debe registrar el pago completo del tratamiento antes de entregar sus insumos.');
         }
     }
 
@@ -442,7 +460,7 @@ class SolicitudInsumoService
             return $solicitud;
         });
         NotificacionService::aRol(['jefatura-clinicas', 'director'], 'reposicion_creada', 'Reposición #'.$solicitud->id.' solicitada',
-            'Pendiente de validación por Jefatura y posterior aprobación de Dirección.', route('insumos.reposiciones'));
+            'Pendiente de validación por Jefatura y posterior aprobación de Dirección.', $this->reposicionesUrl());
 
         return $solicitud;
     }
@@ -457,20 +475,20 @@ class SolicitudInsumoService
                 $this->requireState($solicitud, ['pendiente']);
                 $solicitud->update(['estado' => 'autorizado', 'jefatura_aprobado_por' => $actor->id, 'fecha_aprobacion_jefatura' => now()]);
                 NotificacionService::aRol('director', 'reposicion_autorizada', 'Reposición #'.$solicitud->id.' validada por Jefatura',
-                    'Revise y autorice el abastecimiento.', route('insumos.reposiciones'));
+                    'Revise y autorice el abastecimiento.', $this->reposicionesUrl());
             } elseif ($accion === 'director') {
                 abort_unless($actor->hasAnyRole(['director', 'admin']), 403);
                 $this->requireState($solicitud, ['autorizado']);
                 abort_if((int) $solicitud->jefatura_aprobado_por === $actor->id, 403, 'Las dos aprobaciones requieren responsables distintos.');
                 $solicitud->update(['estado' => 'aprobado', 'aprobado_por' => $actor->id, 'fecha_aprobacion' => now()]);
                 NotificacionService::a($solicitud->usuario_id, 'reposicion_aprobada', 'Reposición #'.$solicitud->id.' aprobada',
-                    'Registre la recepción cuando llegue el material.', route('insumos.reposiciones'));
+                    'Registre la recepción cuando llegue el material.', $this->reposicionesUrl());
             } elseif ($accion === 'rechazar') {
                 abort_unless($actor->hasAnyRole(['jefatura-clinicas', 'director', 'admin']), 403);
                 $this->requireState($solicitud, ['pendiente', 'autorizado']);
                 $data = Validator::make($input, ['motivo' => ['required', 'string', 'min:5', 'max:2000']])->validate();
                 $solicitud->update(['estado' => 'rechazado', 'rechazado_por' => $actor->id, 'fecha_rechazo' => now(), 'motivo_rechazo' => $data['motivo']]);
-                NotificacionService::a($solicitud->usuario_id, 'reposicion_rechazada', 'Reposición #'.$solicitud->id.' rechazada', $data['motivo'], route('insumos.reposiciones'));
+                NotificacionService::a($solicitud->usuario_id, 'reposicion_rechazada', 'Reposición #'.$solicitud->id.' rechazada', $data['motivo'], $this->reposicionesUrl());
             } elseif ($accion === 'recibir') {
                 abort_unless($actor->hasAnyRole(['insumos', 'director', 'admin']), 403);
                 $this->requireState($solicitud, ['aprobado', 'parcial']);
@@ -494,18 +512,23 @@ class SolicitudInsumoService
                     $insumo->increment('cantidad_numerica', $cantidad);
                     $detalle->update(['cantidad_entregada' => round((float) $detalle->cantidad_entregada + $cantidad, 2), 'fecha' => today()]);
                     $solicitud->entregas()->create(['insumo_solicitado_detalle_id' => $detalle->id, 'insumo_id' => $insumo->id,
-                        'usuario_id' => $actor->id, 'cantidad' => $cantidad, 'costo_unitario' => $insumo->costo_unitario ?? 0, 'fecha_entrega' => now()]);
+                        'usuario_id' => $actor->id, 'cantidad' => $cantidad, 'fecha_entrega' => now()]);
                 }
                 $completa = $detalles->every(fn (InsumoSolicitadoDetalle $detalle): bool => $this->cents($detalle->pendiente) === 0);
                 $solicitud->update(['estado' => $completa ? 'recibido' : 'parcial', 'recibido_por' => $actor->id, 'fecha_recepcion' => now()]);
                 NotificacionService::aRol(['jefatura-clinicas', 'director'], 'reposicion_recibida', 'Recepción registrada para reposición #'.$solicitud->id,
-                    $completa ? 'Material recibido completamente.' : 'Recepción parcial; quedan materiales pendientes.', route('insumos.reposiciones'));
+                    $completa ? 'Material recibido completamente.' : 'Recepción parcial; quedan materiales pendientes.', $this->reposicionesUrl());
             } else {
                 abort(404);
             }
 
             return $solicitud;
         });
+    }
+
+    private function reposicionesUrl(): string
+    {
+        return route('insumos.index').'#reposiciones';
     }
 
     /** @param array<int, string> $states */

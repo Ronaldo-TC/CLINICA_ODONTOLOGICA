@@ -120,7 +120,6 @@ class FlujoClinicoIntegralTest extends TestCase
             'cantidad' => 'cajas',
             'cantidad_numerica' => 3,
             'stock_minimo' => 3,
-            'costo_unitario' => 20,
         ]);
         $warehouse = $this->clinicalUser('insumos');
         $chief = $this->clinicalUser('jefatura-clinicas');
@@ -132,7 +131,6 @@ class FlujoClinicoIntegralTest extends TestCase
             'cantidad' => 'cajas',
             'cantidad_numerica' => 5,
             'stock_minimo' => 3,
-            'costo_unitario' => 20,
         ]);
         $payload = [
             'observaciones' => 'ReposiciÃ³n preventiva por alcanzar el stock mÃ­nimo.',
@@ -143,9 +141,13 @@ class FlujoClinicoIntegralTest extends TestCase
         ];
 
         $this->actingAs($warehouse)
-            ->get(route('insumos.reposiciones'))
+            ->get(route('insumos.index'))
+            ->assertSee('id="btnReposicionInsumos"', false)
+            ->assertSee('id="modalReposicionInsumos"', false)
+            ->assertSee('id="reposiciones"', false)
+            ->assertSee('data-reposicion-insumo="'.$supply->id.'"', false)
             ->assertSee('Guantes de reposiciÃ³n')
-            ->assertDontSee($inStockSupply->nombre);
+            ->assertDontSee('data-reposicion-insumo="'.$inStockSupply->id.'"', false);
 
         $this->postJson(route('insumos.reposiciones-crear'), [
             'observaciones' => 'Reposicion con stock por encima del minimo.',
@@ -166,6 +168,10 @@ class FlujoClinicoIntegralTest extends TestCase
         $response = $this->actingAs($warehouse)->postJson(route('insumos.reposiciones-crear'), $payload)->assertCreated();
         $request = InsumoSolicitado::findOrFail($response->json('id'));
         $detail = $request->detalles()->firstOrFail();
+
+        $this->get(route('insumos.index'))
+            ->assertOk()
+            ->assertDontSee('data-reposicion-insumo="'.$supply->id.'"', false);
 
         $this->actingAs($director)->postJson(route('insumos.reposiciones-revisar', $request), ['accion' => 'director'])
             ->assertUnprocessable();

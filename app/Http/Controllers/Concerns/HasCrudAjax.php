@@ -49,6 +49,75 @@ trait HasCrudAjax
         return $reporte->generar($this->buildTablaQuery($request), $this->viewPrefix, $request);
     }
 
+    public function verificarRestauracion(Request $request): JsonResponse
+    {
+        $this->authorizeRestoration();
+
+        $lookup = $this->restorationLookup($request);
+        $model = $this->modelClass::withTrashed()->where($lookup)->first();
+
+        if (! $model) {
+            return response()->json([
+                'success' => true,
+                'status' => 'available',
+                'message' => 'Los datos están disponibles.',
+            ]);
+        }
+
+        if (! $model->trashed()) {
+            return response()->json([
+                'success' => true,
+                'status' => 'active',
+                'message' => 'Ya existe un registro activo con estos datos.',
+            ]);
+        }
+
+        return response()->json([
+            'success' => true,
+            'status' => 'deleted',
+            'message' => "Este {$this->resourceName} ya existe pero está eliminado. ¿Quieres restaurarlo?",
+            'record' => $this->restorationLabel($model, $lookup),
+        ]);
+    }
+
+    public function restaurarEliminado(Request $request): JsonResponse
+    {
+        $this->authorizeRestoration();
+        $lookup = $this->restorationLookup($request);
+
+        return DB::transaction(function () use ($lookup): JsonResponse {
+            $model = $this->modelClass::withTrashed()
+                ->where($lookup)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $model) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'El registro eliminado ya no existe.',
+                ], 404);
+            }
+
+            if (! $model->trashed()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'El registro ya está activo.',
+                ], 409);
+            }
+
+            $model->restore();
+            $this->afterRestore($model);
+
+            return response()->json([
+                'success' => true,
+                'restored' => true,
+                'message' => "{$this->resourceName} restaurado correctamente.",
+                'id' => $model->getKey(),
+                'registro' => $model->fresh(),
+            ]);
+        }, 3);
+    }
+
     /* ============================================================
        ACCIONES GENÉRICAS
        ============================================================ */
@@ -61,7 +130,7 @@ trait HasCrudAjax
     {
         $this->authorizeAction('ver');
 
-        $registros = $this->buildIndexQuery($request)
+        $registros = $this->buildTablaQuery($request)
             ->paginate($this->perPage)
             ->withQueryString();
 
@@ -279,6 +348,25 @@ trait HasCrudAjax
     protected function buildTablaQuery(Request $request)
     {
         return $this->buildIndexQuery($request);
+    }
+
+    /** @return array<string, int|string> */
+    protected function restorationLookup(Request $request): array
+    {
+        abort(404);
+    }
+
+    /** @param array<string, int|string> $lookup */
+    protected function restorationLabel(Model $model, array $lookup): string
+    {
+        return (string) reset($lookup);
+    }
+
+    protected function afterRestore(Model $model): void {}
+
+    protected function authorizeRestoration(): void
+    {
+        $this->authorizeAction('crear');
     }
 
     protected function validationRules(?int $id): array

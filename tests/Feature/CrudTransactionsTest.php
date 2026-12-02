@@ -24,7 +24,7 @@ class CrudTransactionsTest extends TestCase
         ]);
         DB::purge('sqlite');
 
-        $migration = require database_path('migrations/2026_09_25_160454_create_pacientes_table.php');
+        $migration = require database_path('migrations/2026_10_26_161045_create_pacientes_table.php');
         $migration->up();
 
         Route::post('/crud-transactions/pacientes', [CrudTransactionsController::class, 'store']);

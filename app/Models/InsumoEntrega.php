@@ -4,9 +4,12 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class InsumoEntrega extends Model
 {
+    use SoftDeletes;
+
     protected $table = 'insumos_entregas';
 
     protected $fillable = ['insumo_solicitado_id', 'insumo_solicitado_detalle_id', 'insumo_id', 'tratamiento_realizado_id', 'sesion_atencion_id', 'usuario_id', 'cantidad', 'costo_unitario', 'fecha_entrega'];

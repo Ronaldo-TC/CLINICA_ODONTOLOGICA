@@ -149,16 +149,16 @@ class JefeCatedraSupervisionTest extends TestCase
         $this->assertDatabaseHas('insumos_solicitados', ['id' => $request->id, 'estado' => 'autorizado']);
     }
 
-    public function test_chief_can_sign_sterilization_requests_of_the_same_clinic(): void
+    public function test_chief_can_review_sterilization_requests_without_an_authorization_step(): void
     {
         $case = $this->clinicalCase();
         $chief = $this->chief($case);
         $record = $this->sterilizationFor($case);
 
-        $this->actingAs($chief)->get(route('esterilizacion.control', $record->id))->assertOk()->assertSee('Firmar y autorizar');
-        $this->post(route('esterilizacion.autorizar', $record->id), ['firma_docente' => self::FIRMA])->assertRedirect();
+        $this->actingAs($chief)->get(route('esterilizacion.control', $record->id))->assertOk()
+            ->assertSee('no requiere autorización docente')->assertDontSee('Firmar y autorizar');
         $this->assertDatabaseHas('esterilizaciones', [
-            'id' => $record->id, 'autorizado' => true, 'firma_docente' => self::FIRMA, 'docente_id' => $case['teacher']->id,
+            'id' => $record->id, 'autorizado' => false, 'firma_docente' => null, 'docente_id' => $case['teacher']->id,
         ]);
     }
 
@@ -262,6 +262,7 @@ class JefeCatedraSupervisionTest extends TestCase
     {
         return Esterilizacion::create([
             'estudiante_id' => $case['student']->id, 'docente_id' => $case['teacher']->id,
+            'historia_clinica_id' => $case['history']->id,
             'clinica_id' => $case['clinic']->id, 'periodo_id' => $case['history']->periodo_id,
             'usuario_id' => $case['student']->id, 'cantidad_sobres' => 1, 'cantidad_paquetes' => 0, 'habilitada' => true,
         ]);

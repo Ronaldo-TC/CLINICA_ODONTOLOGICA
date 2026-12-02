@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { crearAutocompletadoAdmision, inicializarFormularioAdmision, normalizarValor } from '../public/js/admision-autocompletado.js';
+import { crearAutocompletadoAdmision, denticionPorEdad, inicializarFormularioAdmision, normalizarValor } from '../public/js/admision-autocompletado.js';
 
 function pendiente() {
     let resolver;
@@ -20,7 +20,7 @@ function formulario({ obtenerPaciente, valoresIniciales = {}, ...opciones } = {}
     const peticiones = [];
     let limpiezas = 0;
     const autocompletado = crearAutocompletadoAdmision({
-        campos: ['telefono', 'antecedentes', 'gpe', 'pulso', 'asimetria_facial', 'odontograma_pintado', 'odontograma_denticion'],
+        campos: ['telefono', 'gpe', 'pulso', 'asimetria_facial', 'odontograma_pintado', 'odontograma_denticion'],
         ...opciones,
         obtenerPaciente: (id, options) => {
             peticiones.push({ id, ...options });
@@ -68,6 +68,7 @@ function formularioDOM({ solicitar, pacienteInicialId = '', ...configuracion } =
         'adm-paciente-buscar', 'adm-paciente-id', 'wrapPaciente', 'dropdownPaciente', 'datosPacienteResumen',
         'datosPacienteNombre', 'datosPacienteMeta', 'datosPacienteOrigen', 'datosPacienteFicha', 'datosPacienteReporte',
         'datosPacienteHistoria',
+        'admision-radiologia-lista', 'admision-radiologia-ayuda', 'admision-radiologia-visor',
         'cargaPacienteEstado', 'cargaPacienteMensaje', 'btnReintentarPaciente', 'btnGuardarAdmision', 'formAdmisionError', 'formAdmisionErrorText',
     ];
     const elementos = new Map(ids.map(id => [id, new Elemento()]));
@@ -118,7 +119,7 @@ test('la ficha conserva respuestas negativas, cero, teléfonos y el odontograma 
     await pagina.autocompletado.seleccionar(1);
 
     assert.deepEqual(Object.fromEntries(pagina.valores), {
-        telefono: '007000001', antecedentes: '<script>antecedente</script>', gpe: 'Bueno',
+        telefono: '007000001', gpe: 'Bueno',
         pulso: '0', asimetria_facial: '0', odontograma_pintado: odontograma, odontograma_denticion: 'mixto',
     });
     assert.equal(pagina.autocompletado.puedeGuardar(), true);
@@ -303,6 +304,14 @@ test('la normalización mantiene datos ausentes separados de cero y respuestas n
     assert.equal(normalizarValor(odontograma), odontograma);
 });
 
+test('la dentición se deriva automáticamente de la edad del paciente', () => {
+    assert.equal(denticionPorEdad(null), null);
+    assert.equal(denticionPorEdad(''), null);
+    assert.equal(denticionPorEdad(17), 'infantil');
+    assert.equal(denticionPorEdad(18), 'adulto');
+    assert.equal(denticionPorEdad(36), 'adulto');
+});
+
 test('el formulario inicial precarga controles, motivo anterior y odontograma sin interpretar etiquetas', async () => {
     const odontograma = { '55': { o: 'caries' }, '16': { marcas: [{ estado: 'corona', color: 'azul' }] } };
     const pagina = formularioDOM({ pacienteInicialId: '1', solicitar: async () => ({ ok: true, json: async () => ({
@@ -324,11 +333,32 @@ test('el formulario inicial precarga controles, motivo anterior y odontograma si
     assert.equal(pagina.elementos.get('datosPacienteNombre').textContent, '<img src=x onerror=alert(1)>');
     assert.match(pagina.elementos.get('datosPacienteMeta').textContent, /Edad: 0 años/);
     assert.deepEqual(pagina.odontograma.datos, odontograma);
-    assert.equal(pagina.odontograma.denticion, 'mixto');
+    assert.equal(pagina.odontograma.denticion, 'infantil');
     assert.equal(pagina.elementos.get('datosPacienteFicha').href, '/admisiones/17');
     assert.equal(pagina.elementos.get('datosPacienteHistoria').href, '/historias/33');
     assert.equal(pagina.elementos.get('btnGuardarAdmision').disabled, false);
     assert.equal(pagina.peticiones[0].opciones.credentials, 'same-origin');
+});
+
+test('el formulario permite consultar estudios realizados con imágenes aunque su estado sea realizado', async () => {
+    const pagina = formularioDOM({ pacienteInicialId: '1', solicitar: async () => ({ ok: true, json: async () => ({
+        id: 1,
+        estudios_radiologicos: [
+            { estado: 'realizado', visor_url: '/radiologias/1/visor?modo_admision=1', archivos: [{ id: 1 }] },
+            { estado: 'pagado', visor_url: '/radiologias/2/visor?modo_admision=1', archivos: [{ id: 2 }] },
+        ],
+    }) }) });
+
+    await pagina.autocompletado.seleccionar(1);
+
+    const estudios = pagina.elementos.get('admision-radiologia-lista').children;
+    const botonRealizado = estudios[0].children[1];
+    const botonPagado = estudios[1].children[1];
+    assert.equal(botonRealizado.disabled, false);
+    assert.equal(botonRealizado.textContent, 'Ver estudio radiológico');
+    assert.equal(botonPagado.disabled, true);
+    await botonRealizado.emitir('click');
+    assert.equal(pagina.elementos.get('admision-radiologia-visor').src, '/radiologias/1/visor?modo_admision=1');
 });
 
 test('cambiar de paciente reinicia la evaluación, firma, consentimientos y derivaciones de la visita', async () => {

@@ -12,28 +12,31 @@ class ClinicalTreatmentWorkflowTest extends TestCase
 {
     use CreatesClinicalCase, DatabaseTransactions;
 
-    public function test_teacher_approval_and_payment_are_required_before_registering_progress(): void
+    public function test_progress_belongs_to_the_history_and_unlocks_treatment_proposals_after_teacher_approval(): void
     {
-        $case = $this->clinicalCase();
+        $case = $this->clinicalCase(false);
         $flow = app(FlujoTratamiento::class);
-        $proposal = $flow->proponer($case['student'], ['historia_clinica_id' => $case['history']->id, 'tratamiento_id' => $case['treatment']->id, 'pieza_dental' => '16']);
+        $avance = ['fecha' => today()->toDateString(), 'diagnostico' => 'Diagnóstico clínico', 'accion_clinica' => 'Acción clínica realizada'];
+        $this->actingAs($case['student'])->postJson(route('tratamientos-realizados.store'), [
+            'historia_clinica_id' => $case['history']->id,
+            'tratamiento_id' => $case['treatment']->id,
+        ])->assertUnprocessable()->assertJsonValidationErrors('historia_clinica_id');
 
-        $this->actingAs($case['student'])->postJson(route('sesiones-atencion.store', $proposal->id), ['fecha' => today()->toDateString(), 'descripcion' => 'Avance'])->assertUnprocessable();
-        $this->assertSame(0, $proposal->sesionesAtencion()->count());
-        $this->actingAs($case['student'])->post(route('tratamientos-realizados.autorizar', $proposal->id))->assertForbidden();
-
-        $this->actingAs($case['teacher'])->post(route('tratamientos-realizados.autorizar', $proposal->id))->assertRedirect();
-        $this->actingAs($case['student'])->postJson(route('sesiones-atencion.store', $proposal->id), ['fecha' => today()->toDateString(), 'descripcion' => 'Avance'])->assertUnprocessable()->assertJsonValidationErrors('pago');
-        $this->assertSame(0, $proposal->sesionesAtencion()->count());
-
-        $cash = Caja::create(['tratamiento_id' => $case['treatment']->id, 'clinica_id' => $case['clinic']->id, 'usuario_id' => $case['teacher']->id, 'recibo' => 987654, 'cancelado' => 100, 'costo_total' => 100, 'habilitada' => true, 'monto' => 100, 'ci' => 0, 'descripcion' => '', 'tipo' => '', 'tipo_pago' => 'efectivo', 'paciente_nombre_completo' => 'Paciente', 'grado' => '']);
-        $cash->detalles()->create(['tratamiento_realizado_id' => $proposal->id, 'concepto' => 'Tratamiento', 'monto' => 100]);
-        $this->post(route('sesiones-atencion.store', $proposal->id), ['fecha' => today()->toDateString(), 'descripcion' => 'Avance'])->assertRedirect();
-
-        $session = $proposal->sesionesAtencion()->firstOrFail();
+        $this->post(route('sesiones-atencion.store', $case['history']->id), $avance)->assertRedirect();
+        $session = $case['history']->sesionesAtencion()->firstOrFail();
+        $this->assertNull($session->tratamiento_realizado_id);
         $this->assertFalse($session->autorizado);
+
         $this->actingAs($case['teacher'])->post(route('sesiones-atencion.autorizar', $session->id))->assertRedirect();
         $this->assertTrue($session->fresh()->autorizado);
+
+        $proposal = $flow->proponer($case['student'], ['historia_clinica_id' => $case['history']->id, 'tratamiento_id' => $case['treatment']->id, 'pieza_dental' => '16']);
+        $this->assertSame(0, $proposal->sesionesAtencion()->count());
+        $this->actingAs($case['student'])->post(route('tratamientos-realizados.autorizar', $proposal->id))->assertForbidden();
+        $this->actingAs($case['teacher'])->post(route('tratamientos-realizados.autorizar', $proposal->id))->assertRedirect();
+
+        $cash = Caja::create(['tratamiento_id' => $case['treatment']->id, 'clinica_id' => $case['clinic']->id, 'usuario_id' => $case['teacher']->id, 'recibo' => 987654, 'cancelado' => 100, 'costo_total' => 100, 'habilitada' => true, 'monto' => 100, 'ci' => 0, 'descripcion' => '', 'tipo' => '', 'tipo_pago' => 'efectivo', 'paciente_nombre_completo' => 'Paciente', 'grado' => '']);
+        $cash->detalles()->create(['tratamiento_realizado_id' => $proposal->id, 'concepto' => 'Tratamiento', 'monto' => 100, 'pagado' => 100]);
         $this->actingAs($case['student'])->post(route('tratamientos-realizados.finalizar', $proposal->id))->assertRedirect();
         $this->assertSame('finalizado', $proposal->fresh()->estado);
         $this->actingAs($case['teacher'])->post(route('tratamientos-realizados.culminar', $proposal->id))->assertRedirect();

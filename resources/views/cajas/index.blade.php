@@ -18,18 +18,24 @@
                 <line x1="12" y1="5" x2="12" y2="19" />
                 <line x1="5" y1="12" x2="19" y2="12" />
             </svg>
-            Nuevo recibo
+            Cobrar plan clínico
         </button>
         @endcan
     </div>
 </div>
 
+@include('cajas.partials.resumen-tratamientos', [
+    'tratamientosPagadosCaja' => $tratamientosPagadosCaja,
+    'tratamientosPendientesCaja' => $tratamientosPendientesCaja,
+    'resumenTratamientosCaja' => $resumenTratamientosCaja,
+])
+
 @if($solicitudesRadiologicas->isNotEmpty())
-<div class="card" style="margin-bottom:20px;">
+<div class="card card--spaced">
     <div class="card-header"><h2>Estudios radiológicos autorizados · pendientes de pago</h2></div>
     <div class="card-body">
-        <label for="buscar-pago-radiologico">Buscar por CI de estudiante o número de ficha</label>
-        <input id="buscar-pago-radiologico" type="search" class="form-control" placeholder="CI del estudiante/interno o ficha">
+        <label for="buscar-pago-radiologico">Buscar por paciente, CI, estudiante o ficha</label>
+        <input id="buscar-pago-radiologico" type="search" class="form-control" placeholder="Paciente, CI, estudiante o ficha">
     </div>
     <div class="table-wrap"><table>
         <thead><tr><th>Paciente / ficha</th><th>Estudiante</th><th>Clínica</th><th>Concepto exacto</th><th>Costo</th><th>Pagado</th><th>Saldo</th><th>Registrar pago</th></tr></thead>
@@ -37,18 +43,21 @@
         @foreach($solicitudesRadiologicas as $solicitud)
             @php($pagoRadiologico = $solicitud->resumenPago())
             <tr data-pago-radiologico-row>
-                <td>{{ $solicitud->paciente?->nombre_completo }}<br><small>Ficha #{{ $solicitud->historiaClinica?->admision_id }} · CI {{ $solicitud->paciente?->ci }}</small></td>
-                <td>{{ $solicitud->historiaClinica?->estudiante?->nombre_completo }}<br><small>CI {{ $solicitud->historiaClinica?->estudiante?->ci }}</small></td>
+                <td>{{ $solicitud->paciente?->nombre_completo }}<br><small>@if($solicitud->historia_clinica_id) Ficha #{{ $solicitud->historiaClinica?->admision_id }} · @else Solicitud directa de Admisión · @endif CI {{ $solicitud->paciente?->ci }}</small></td>
+                <td>@if($solicitud->historia_clinica_id){{ $solicitud->historiaClinica?->estudiante?->nombre_completo }}<br><small>CI {{ $solicitud->historiaClinica?->estudiante?->ci }}</small>@else Sin aprobación docente @endif</td>
                 <td>{{ $solicitud->clinica?->especialidad }}</td>
                 <td>{{ $solicitud->descripcion }}</td>
-                <td>{{ number_format($pagoRadiologico['autorizado'], 2) }} Bs</td>
+                <td>{{ $solicitud->costo_autorizado === null ? 'Por definir en Caja' : number_format($pagoRadiologico['autorizado'], 2).' Bs' }}</td>
                 <td>{{ number_format($pagoRadiologico['pagado'], 2) }} Bs</td>
-                <td>{{ number_format($pagoRadiologico['saldo'], 2) }} Bs</td>
+                <td>{{ $solicitud->costo_autorizado === null ? 'Por definir en Caja' : number_format($pagoRadiologico['saldo'], 2).' Bs' }}</td>
                 <td>
                     @canany(['cajas.crear', 'cajas.gestionar'])
                     <form action="{{ route('cajas.solicitudes-radiologicas.pago', $solicitud) }}" method="POST" class="actions">
                         @csrf
-                        <input aria-label="Monto a pagar" name="monto" type="number" min="0.01" max="{{ $pagoRadiologico['saldo'] }}" step="0.01" required placeholder="Monto" class="form-control">
+                        @if($solicitud->costo_autorizado === null)
+                        <input aria-label="Costo total autorizado por Caja" name="costo_autorizado" type="number" min="0.01" max="99999999.99" step="0.01" required placeholder="Definir costo" class="form-control">
+                        @endif
+                        <input aria-label="Monto a pagar" name="monto" type="number" min="0.01" max="{{ $solicitud->costo_autorizado === null ? '99999999.99' : $pagoRadiologico['saldo'] }}" step="0.01" required placeholder="Monto a pagar" class="form-control">
                         <select aria-label="Tipo de pago" name="tipo_pago" class="form-control">
                             <option value="Efectivo">Efectivo</option><option value="Transferencia">Transferencia</option><option value="Tarjeta">Tarjeta</option><option value="QR">QR</option>
                         </select>
@@ -81,7 +90,10 @@
 
 <div class="card">
     <div class="card-header">
-        <h2>Recibos y pagos</h2>
+        <div>
+            <h2>Historial de recibos</h2>
+            <p class="card-meta">Detalle de los comprobantes emitidos y sus movimientos.</p>
+        </div>
         <div class="card-header-actions">
             <span class="tabla-status" id="crud-status">
                 <span class="dot"></span>
@@ -90,7 +102,7 @@
         </div>
     </div>
 
-    <div class="card-body" style="padding-bottom: 14px;">
+    <div class="card-body filter-card-body">
         <div class="form-grid">
             <div class="form-group">
                 <label>Buscar</label>
@@ -125,6 +137,16 @@
                     <option value="1">Habilitadas</option>
                     <option value="0">Deshabilitadas</option>
                 </select>
+            </div>
+
+            <div class="form-group">
+                <label for="filtro-desde">Pago desde</label>
+                <input type="date" id="filtro-desde" value="{{ request('desde') }}" class="form-control">
+            </div>
+
+            <div class="form-group">
+                <label for="filtro-hasta">Pago hasta</label>
+                <input type="date" id="filtro-hasta" value="{{ request('hasta') }}" class="form-control">
             </div>
 
             <div class="form-group">
@@ -190,6 +212,8 @@
         const $filtroClinica = document.getElementById('filtro-clinica');
         const $filtroTipoPago = document.getElementById('filtro-tipo-pago');
         const $filtroEstado = document.getElementById('filtro-estado');
+        const $filtroDesde = document.getElementById('filtro-desde');
+        const $filtroHasta = document.getElementById('filtro-hasta');
         const $btnLimpiar = document.getElementById('btnLimpiarFiltros');
 
         let debounceTimer = null;
@@ -230,7 +254,7 @@
                 el.style.opacity = '0';
                 el.style.transform = 'translateY(20px) scale(0.95)';
                 setTimeout(() => el.remove(), 300);
-            }, 3200);
+            }, window.NOTIFICATION_DURATION_MS ?? 5000);
         }
 
         function setStatus(state, text) {
@@ -241,6 +265,56 @@
             }
             $status.classList.add('visible');
             if ($statusText) $statusText.textContent = text || 'Cargando...';
+        }
+
+        function filtrarTratamientos(input) {
+            const panel = input.closest('.cash-treatment-panel');
+            if (!panel) return;
+
+            const normalizar = (valor) => String(valor || '')
+                .toLocaleLowerCase()
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '');
+            const criterio = normalizar(input.value.trim());
+            const tarjetas = Array.from(panel.querySelectorAll('[data-caja-treatment-card]'));
+            let visibles = 0;
+
+            tarjetas.forEach((tarjeta) => {
+                const estudiante = normalizar(tarjeta.dataset.estudiante);
+                const coincide = !criterio || estudiante.includes(criterio);
+                tarjeta.hidden = !coincide;
+                if (coincide) visibles++;
+            });
+
+            const contador = panel.querySelector('[data-caja-panel-count]');
+            if (contador) contador.textContent = String(criterio ? visibles : tarjetas.length);
+
+            panel.querySelector('[data-caja-search-empty]')?.classList.toggle(
+                'is-hidden',
+                !criterio || visibles > 0 || tarjetas.length === 0
+            );
+        }
+
+        async function actualizarResumenTratamientos() {
+            const actual = document.getElementById('cajas-tratamientos-split');
+            if (!actual) return;
+
+            try {
+                const response = await fetch(window.location.href, {
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'Accept': 'text/html',
+                    },
+                    credentials: 'same-origin',
+                });
+                if (!response.ok) return;
+
+                const documentNuevo = new DOMParser().parseFromString(await response.text(), 'text/html');
+                const resumenNuevo = documentNuevo.getElementById('cajas-tratamientos-split');
+                if (resumenNuevo) actual.replaceWith(resumenNuevo);
+            } catch (error) {
+                console.error('[Cajas] No se pudo actualizar el resumen de tratamientos:', error);
+            }
         }
 
         async function cargarTabla(page = 1) {
@@ -255,6 +329,8 @@
             if ($filtroClinica?.value) params.set('clinica_id', $filtroClinica.value);
             if ($filtroTipoPago?.value) params.set('tipo_pago', $filtroTipoPago.value);
             if ($filtroEstado?.value !== '') params.set('estado', $filtroEstado.value);
+            if ($filtroDesde?.value) params.set('desde', $filtroDesde.value);
+            if ($filtroHasta?.value) params.set('hasta', $filtroHasta.value);
             if (page > 1) params.set('page', page);
 
             try {
@@ -294,12 +370,16 @@
         $filtroClinica?.addEventListener('change', () => cargarTabla(1));
         $filtroTipoPago?.addEventListener('change', () => cargarTabla(1));
         $filtroEstado?.addEventListener('change', () => cargarTabla(1));
+        $filtroDesde?.addEventListener('change', () => cargarTabla(1));
+        $filtroHasta?.addEventListener('change', () => cargarTabla(1));
 
         $btnLimpiar?.addEventListener('click', () => {
             $filtroBuscar.value = '';
             $filtroClinica.value = '';
             $filtroTipoPago.value = '';
             $filtroEstado.value = '';
+            $filtroDesde.value = '';
+            $filtroHasta.value = '';
             cargarTabla(1);
         });
 
@@ -310,6 +390,16 @@
                 const url = new URL(pagLink.href, window.location.origin);
                 const page = parseInt(url.searchParams.get('page') || '1', 10);
                 cargarTabla(page);
+                return;
+            }
+
+            const cobrarTratamiento = e.target.closest('[data-cobrar-tratamiento]');
+            if (cobrarTratamiento) {
+                CajaModal.abrirCrear({
+                    ficha: cobrarTratamiento.dataset.ficha,
+                    clinicaId: cobrarTratamiento.dataset.clinica,
+                    paciente: cobrarTratamiento.dataset.paciente,
+                });
                 return;
             }
 
@@ -333,6 +423,11 @@
                     eliminar(id, nombre);
                     break;
             }
+        });
+
+        document.addEventListener('input', (event) => {
+            const filtro = event.target.closest('[data-payment-panel-filter]');
+            if (filtro) filtrarTratamientos(filtro);
         });
 
         async function abrirEdicion(id) {
@@ -390,7 +485,8 @@
         }
 
         window.addEventListener('caja:guardada', () => {
-            cargarTabla(1);
+            void cargarTabla(1);
+            void actualizarResumenTratamientos();
         });
 
         window.CajasLista = {

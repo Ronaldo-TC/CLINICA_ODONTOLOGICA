@@ -112,53 +112,6 @@
     <span class="form-error" data-error-for="odontograma_pintado"></span>
 </section>
 
-@push('styles')
-<style>
-    .odontograma-3d-heading { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 16px; }
-    .odontograma-3d-heading p { flex: 1; margin: 0; }
-    .odontograma-3d-layout { display: grid; grid-template-columns: 310px minmax(0, 1fr); gap: 18px; }
-    .odontograma-3d-panel { max-height: 720px; overflow: auto; padding-right: 8px; }
-    .odontograma-3d-panel .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .odontograma-3d-tools { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
-    .odontograma-3d-tools button { padding: 7px 9px; border: 1px solid var(--border); border-left: 4px solid var(--tool-color); border-radius: 6px; background: var(--surface, #fff); color: var(--text); font-size: 12px; cursor: pointer; }
-    .odontograma-3d-tools button[aria-pressed="true"] { outline: 2px solid #0891b2; background: #e0f2fe; color: #0c4a6e; }
-    .odontograma-3d-caras { display: grid; grid-template-columns: repeat(3, 42px); grid-template-areas: '. v .' 'm o d' '. l .'; gap: 4px; justify-content: center; margin: 14px 0; }
-    .odontograma-3d-caras button { height: 36px; border: 2px solid #94a3b8; border-radius: 6px; cursor: pointer; font-weight: 700; }
-    @foreach(['v', 'm', 'o', 'd', 'l'] as $cara)
-        [data-3d-cara="{{ $cara }}"] { grid-area: {{ $cara }}; }
-    @endforeach
-    .odontograma-3d-caras button[aria-pressed="true"] { outline: 2px solid #0891b2; outline-offset: 2px; }
-    .odontograma-3d-viewport { min-width: 0; display: flex; flex-direction: column; }
-    .odontograma-3d-stage { position: relative; height: 680px; background: #19232f; border: 1px solid #475569; border-radius: 12px; overflow: hidden; }
-    .odontograma-3d-stage::before { content: ''; position: absolute; inset: -12px; background: url("{{ asset('models/piso-odontograma.svg') }}") center / cover; filter: blur(4px) brightness(.85); pointer-events: none; }
-    .odontograma-3d-stage.sin-suelo::before { display: none; }
-    #adm-3d-canvas { position: relative; display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
-    #adm-3d-canvas:active { cursor: grabbing; }
-    .odontograma-3d-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 12px 0; }
-    #adm-3d-resumen { margin-bottom: 16px; }
-    #adm-3d-resumen button { margin: 4px; }
-    #adm-odontograma-3d.is-fullscreen, #adm-odontograma-3d:fullscreen { position: fixed; inset: 0; z-index: 100000; width: 100%; height: 100dvh; box-sizing: border-box; display: flex; flex-direction: column; padding: 20px; background: var(--bg, #f1f5f9); overflow: auto; }
-    #adm-odontograma-3d.is-fullscreen .odontograma-3d-layout { flex: 1; min-height: 0; }
-    #adm-odontograma-3d.is-fullscreen .odontograma-3d-panel { max-height: none; }
-    #adm-odontograma-3d.is-fullscreen .odontograma-3d-stage { flex: 1; height: auto; min-height: 250px; }
-    body.odontograma-3d-fullscreen { overflow: hidden; }
-    body.odontograma-3d-fullscreen .sidebar, body.odontograma-3d-fullscreen .topbar, body.odontograma-3d-fullscreen #sidebarBackdrop { display: none !important; }
-    @media (max-width: 900px) {
-        .odontograma-3d-layout { grid-template-columns: 240px minmax(0, 1fr); }
-        .odontograma-3d-panel .form-grid { grid-template-columns: 1fr; }
-        .odontograma-3d-stage { height: 560px; }
-    }
-    @media (max-width: 640px) {
-        .odontograma-3d-heading { flex-wrap: wrap; }
-        .odontograma-3d-layout { display: flex; flex-direction: column-reverse; }
-        .odontograma-3d-stage { height: 360px; }
-        .odontograma-3d-panel .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-        #adm-odontograma-3d.is-fullscreen .odontograma-3d-viewport { min-height: 45dvh; }
-        #adm-odontograma-3d.is-fullscreen .odontograma-3d-panel { overflow: visible; }
-    }
-</style>
-@endpush
-
 @push('scripts')
     @vite('resources/js/odontograma-admision.js')
 @endpush

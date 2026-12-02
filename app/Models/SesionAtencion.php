@@ -4,15 +4,21 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class SesionAtencion extends Model
 {
+    use SoftDeletes;
+
     protected $table = 'sesiones_atencion';
 
     protected $fillable = [
+        'historia_clinica_id',
         'tratamiento_realizado_id',
         'fecha',
         'descripcion',
+        'diagnostico',
+        'accion_clinica',
         'estudiante_id',
         'docente_id',
         'observacion_docente',
@@ -30,6 +36,11 @@ class SesionAtencion extends Model
     public function tratamientoRealizado(): BelongsTo
     {
         return $this->belongsTo(TratamientoRealizado::class, 'tratamiento_realizado_id');
+    }
+
+    public function historiaClinica(): BelongsTo
+    {
+        return $this->belongsTo(HistoriaClinica::class, 'historia_clinica_id');
     }
 
     public function estudiante(): BelongsTo

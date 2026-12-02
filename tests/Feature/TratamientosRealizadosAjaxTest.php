@@ -16,14 +16,59 @@ class TratamientosRealizadosAjaxTest extends TestCase
     public function test_index_displays_a_table_with_patient_status_and_expandable_progress(): void
     {
         $case = $this->approvedProgress();
-        $case['realized']->update(['costo_cobrado' => 100]);
+        $this->paidTreatment($case);
 
         $this->actingAs($case['student'])->get(route('tratamientos-realizados.index'))->assertOk()
             ->assertSee('id="tablaAtenciones"', false)->assertSee('id="tbodyAtenciones"', false)
+            ->assertSee('1 tratamientos encontrados')->assertSee('tratamientos realizados por ti')
+            ->assertSee('<td>1</td>', false)->assertDontSee('<td>#'.$case['realized']->id.'</td>', false)
             ->assertSee('Paciente')->assertSee('Costo (Bs)')->assertSee('En proceso')
             ->assertSee('100.00')->assertSee('Ver avances')->assertSee('Registrar avance')
             ->assertSee('aria-controls="avances-'.$case['realized']->id.'"', false)
             ->assertSee('data-form-atencion', false)->assertSee('window.fetchAjax', false);
+    }
+
+    public function test_student_can_register_history_progress_before_full_payment(): void
+    {
+        $case = $this->approvedProgress();
+        $case['realized']->update(['costo_cobrado' => 100]);
+
+        $this->actingAs($case['student'])->get(route('tratamientos-realizados.index'))
+            ->assertDontSee('Para registrar un avance, el tratamiento debe estar pagado completamente.')
+            ->assertSee('action="'.route('sesiones-atencion.store', $case['history']->id).'"', false);
+    }
+
+    public function test_assigned_teacher_receives_a_review_dashboard_and_only_teacher_progress_actions(): void
+    {
+        $case = $this->approvedProgress();
+        $this->paidTreatment($case);
+        $case['session']->update(['autorizado' => false, 'autorizado_por' => null, 'fecha_autorizacion' => null]);
+
+        $this->actingAs($case['teacher'])->get(route('tratamientos-realizados.index'))
+            ->assertSee('Bandeja de revisión docente')
+            ->assertSee('data-review-count="avances">1</span>', false)
+            ->assertSee('tratamientos de tus estudiantes')
+            ->assertSee('Buscar paciente, estudiante o tratamiento')
+            ->assertSee('Autorizar avance')
+            ->assertDontSee('Registrar avance')
+            ->assertDontSee('Proponer tratamiento');
+    }
+
+    public function test_teacher_can_search_attention_records_by_student_name(): void
+    {
+        $case = $this->approvedProgress();
+
+        $this->actingAs($case['teacher'])->getJson(route('tratamientos-realizados.tabla', [
+            'buscar' => $case['student']->nombre_completo,
+            'revision' => 'todos',
+        ]))->assertOk()->assertJsonPath('total', 1);
+
+        $response = $this->getJson(route('tratamientos-realizados.tabla', [
+            'buscar' => $case['student']->ci,
+            'revision' => 'todos',
+        ]))->assertOk()->assertJsonPath('total', 1);
+
+        $this->assertStringContainsString('<td>1</td>', $response->json('filas'));
     }
 
     public function test_ajax_table_filters_by_patient_and_state_and_retains_progress(): void
@@ -52,6 +97,7 @@ class TratamientosRealizadosAjaxTest extends TestCase
         ]))->assertOk()->assertJsonPath('total', 16);
 
         $this->assertSame(1, substr_count($response->json('filas'), '<tr data-id='));
+        $this->assertStringContainsString('<td>16</td>', $response->json('filas'));
         $this->assertStringContainsString('Página 2 de 2', $response->json('paginacion'));
         $this->assertStringContainsString('estado=pendiente', $response->json('paginacion'));
         $this->assertStringContainsString(urlencode($case['admission']->paciente->ci), $response->json('paginacion'));
@@ -93,7 +139,7 @@ class TratamientosRealizadosAjaxTest extends TestCase
         $case = $this->approvedProgress();
         $case['admission']->paciente->update(['nombre' => '<script>paciente</script>']);
         $case['treatment']->update(['nombre' => '<script>tratamiento</script>']);
-        $case['session']->update(['descripcion' => '<script>avance</script>']);
+        $case['session']->update(['descripcion' => '<script>avance</script>', 'accion_clinica' => '<script>avance</script>']);
 
         $response = $this->actingAs($case['student'])->getJson(route('tratamientos-realizados.tabla'))->assertOk();
         foreach (['paciente', 'tratamiento', 'avance'] as $value) {
@@ -127,7 +173,8 @@ class TratamientosRealizadosAjaxTest extends TestCase
         $this->createTreatment($case, 'pendiente');
         $progress = $this->createTreatment($case, 'en_proceso');
         SesionAtencion::create([
-            'tratamiento_realizado_id' => $progress->id,
+            'historia_clinica_id' => $case['history']->id,
+            'tratamiento_realizado_id' => null,
             'estudiante_id' => $case['student']->id,
             'docente_id' => $case['teacher']->id,
             'fecha' => today(),
@@ -139,7 +186,7 @@ class TratamientosRealizadosAjaxTest extends TestCase
 
         $this->actingAs($chief)->get(route('tratamientos-realizados.index'))
             ->assertOk()
-            ->assertSee('Bandeja de revisión de cátedra')
+            ->assertSee('Bandeja de revisión docente')
             ->assertSee('data-review-count="propuestas">1</span>', false)
             ->assertSee('data-review-count="avances">1</span>', false)
             ->assertSee('data-review-count="culminaciones">1</span>', false)
@@ -182,7 +229,8 @@ class TratamientosRealizadosAjaxTest extends TestCase
 
         $treatment->refresh()->update(['estado' => 'en_proceso']);
         $session = SesionAtencion::create([
-            'tratamiento_realizado_id' => $treatment->id,
+            'historia_clinica_id' => $case['history']->id,
+            'tratamiento_realizado_id' => null,
             'estudiante_id' => $case['student']->id,
             'docente_id' => $case['teacher']->id,
             'fecha' => today(),
@@ -195,7 +243,7 @@ class TratamientosRealizadosAjaxTest extends TestCase
             'habilitada' => true, 'monto' => 100, 'ci' => 0, 'descripcion' => '', 'tipo' => '', 'tipo_pago' => 'efectivo',
             'paciente_nombre_completo' => 'Paciente', 'grado' => '',
         ]);
-        $cash->detalles()->create(['tratamiento_realizado_id' => $treatment->id, 'concepto' => 'Tratamiento', 'monto' => 100]);
+        $cash->detalles()->create(['tratamiento_realizado_id' => $treatment->id, 'concepto' => 'Tratamiento', 'monto' => 100, 'pagado' => 100]);
 
         $this->postJson(route('sesiones-atencion.autorizar', $session->id), [
             'observacion_docente' => 'Revisado por jefatura de cátedra',
@@ -230,6 +278,7 @@ class TratamientosRealizadosAjaxTest extends TestCase
     {
         $this->freezeTime();
         $case = $this->approvedProgress();
+        $case['realized']->update(['costo_cobrado' => 100]);
         $case['session']->update(['autorizado' => false, 'autorizado_por' => null, 'fecha_autorizacion' => null]);
         $cash = Caja::create([
             'tratamiento_id' => $case['treatment']->id, 'clinica_id' => $case['clinic']->id,
@@ -237,7 +286,7 @@ class TratamientosRealizadosAjaxTest extends TestCase
             'habilitada' => true, 'monto' => 100, 'ci' => 0, 'descripcion' => '', 'tipo' => '', 'tipo_pago' => 'efectivo',
             'paciente_nombre_completo' => 'Paciente', 'grado' => '',
         ]);
-        $cash->detalles()->create(['tratamiento_realizado_id' => $case['realized']->id, 'concepto' => 'Tratamiento', 'monto' => 100]);
+        $cash->detalles()->create(['tratamiento_realizado_id' => $case['realized']->id, 'concepto' => 'Tratamiento', 'monto' => 100, 'pagado' => 100]);
 
         $this->actingAs($case['teacher'])->postJson(route('sesiones-atencion.autorizar', $case['session']->id), [
             'observacion_docente' => 'Avance revisado',

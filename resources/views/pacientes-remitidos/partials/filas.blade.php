@@ -2,12 +2,12 @@
 <tr>
     <td><code>{{ $remision->id }}</code></td>
     <td>
-        <div style="display:flex;align-items:center;gap:10px;">
-            <div class="avatar" style="width:32px;height:32px;font-size:12px;">{{ $remision->paciente?->iniciales ?? '??' }}</div>
+        <div class="inline-cluster">
+            <div class="avatar avatar--sm">{{ $remision->paciente?->iniciales ?? '??' }}</div>
             <div>
                 <strong>{{ $remision->paciente?->nombre_completo ?? '—' }}</strong>
                 <br>
-                <small class="table-value" style="color:var(--muted);">CI: {{ $remision->paciente?->ci ?? '—' }}</small>
+                <small class="table-value text-muted">CI: {{ $remision->paciente?->ci ?? '—' }}</small>
             </div>
         </div>
     </td>
@@ -38,7 +38,7 @@
             @endif
             @if ($remision->admision_id)
             @canany(['admisiones.ver', 'admisiones.gestionar'])
-            <a class="btn btn-sm btn-secondary" href="{{ route('admisiones.show', $remision->admision_id) }}"><x-icono nombre="ficha" /> Ver ficha</a>
+            <a class="btn btn-sm btn-secondary" href="{{ route('admisiones.show', ['admision' => $remision->admision_id, 'origen' => 'pacientes-remitidos']) }}"><x-icono nombre="ficha" /> Ver ficha</a>
             @endcanany
             @endif
             @if (($remision->historias_clinicas_count ?? 0) > 0)

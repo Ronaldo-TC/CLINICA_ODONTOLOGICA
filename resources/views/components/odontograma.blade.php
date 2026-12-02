@@ -222,35 +222,6 @@
     @endif
 </div>
 
-@once
-    <style>
-        .odontograma .odontograma-controles { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
-        .odontograma-herramientas { display:grid; grid-template-columns:repeat(auto-fit,minmax(110px,1fr)); gap:3px; margin-bottom:12px; }
-        .odontograma-herramientas button { padding:6px; border:1px solid var(--line,#cbd5e1); border-radius:4px; background:var(--surface,#fff); color:var(--ink,#334155); font-size:11px; cursor:pointer; }
-        .odontograma-herramientas button[aria-pressed="true"] { background:#2563eb; color:white; }
-        .odontograma .diente-marcas { display:flex; flex-wrap:wrap; justify-content:center; font-size:10px; max-width:45px; gap:2px; }
-        .odontograma .diente-marcas span { border:1px solid currentColor; padding:1px 2px; border-radius:3px; }
-        .odontograma-controles label { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted, #64748b); }
-        .odontograma-controles select { padding: 5px 8px; border: 1px solid var(--line, #cbd5e1); border-radius: 6px; color: var(--text, #334155); background: var(--surface, #fff); }
-        .odontograma-denticion[hidden] { display: none; }
-        .odontograma-denticion + .odontograma-denticion { margin-top: 16px; }
-        .odontograma-denticion-titulo { margin: 0 0 10px; font-size: 13px; color: var(--text, #334155); }
-        .odontograma-desplazable { overflow-x: auto; padding-bottom: 6px; }
-        .odontograma .odontograma-arcada { grid-template-columns: repeat(2, minmax(0, 1fr)); min-width: 680px; gap: 18px; }
-        .odontograma .odontograma-arcada-infantil { min-width: 460px; }
-        .odontograma .odontograma-piezas { flex-wrap: nowrap; gap: 4px; justify-content: space-between; }
-        .odontograma .diente { width: 40px; flex: 0 0 40px; gap: 4px; }
-        .odontograma .diente-imagen { width: 40px; height: 70px; object-fit: contain; display: block; }
-        .odontograma .diente-ilustracion { display:block; position:relative; height:70px; }
-        .odontograma .diente svg.diente-overlay { position:absolute; inset:0; width:40px; height:70px; pointer-events:none; background:transparent; border-radius:0; }
-        .odontograma .diente svg.diente-overlay:hover { transform:none; box-shadow:none; }
-        .odontograma .diente svg { width: 40px; height: 40px; }
-        .odontograma .diente [data-cara]:focus-visible { outline: none; stroke: var(--teal-dark, #0f766e); stroke-width: 2; }
-        .odontograma .diente-numero { font-size: 11px; }
-        .odontograma .diente.es-ausente .diente-imagen { opacity: 0.3; }
-    </style>
-@endonce
-
 @unless($esPdf)
     @include('components.partials.odontograma-js')
 @endunless

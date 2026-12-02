@@ -19,7 +19,7 @@
             <div class="modal-body">
                 <div class="form-grid">
                     {{-- Admisión (autocomplete) --}}
-                    <div class="form-group" style="grid-column: 1 / -1;">
+                    <div class="form-group form-grid-full">
                         <label for="rem-admision-buscar">Admisión / Paciente <span class="req">*</span></label>
                         <div class="autocomplete-wrap" id="wrapAdmision">
                             <input type="hidden" name="admision_id" id="rem-admision-id">
@@ -52,7 +52,7 @@
                     </div>
 
                     {{-- Habilitado --}}
-                    <div class="form-group" style="grid-column: 1 / -1;">
+                    <div class="form-group form-grid-full">
                         <label>Activación</label>
                         <label class="switch-item">
                             <input type="checkbox" name="habilitado" id="rem-habilitado" value="1" checked>
@@ -62,7 +62,7 @@
                     </div>
                 </div>
 
-                <div id="formRemisionError" class="alert alert-danger" style="display:none; margin-top:18px;">
+                <div id="formRemisionError" class="alert alert-danger is-hidden form-alert-spaced">
                     <span class="alert-icon">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
                             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

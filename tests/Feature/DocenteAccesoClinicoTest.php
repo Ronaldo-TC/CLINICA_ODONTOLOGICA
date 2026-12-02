@@ -50,6 +50,7 @@ class DocenteAccesoClinicoTest extends TestCase
         $supply = Insumo::create(['nombre' => 'Material prueba', 'clinica_id' => $own['clinic']->id, 'insumo_tratamiento_id' => $type->id, 'cantidad_numerica' => 10]);
         foreach ([$own, $other] as $case) {
             Esterilizacion::create(['estudiante_id' => $case['student']->id, 'docente_id' => $case['teacher']->id,
+                'historia_clinica_id' => $case['history']->id,
                 'clinica_id' => $case['clinic']->id, 'periodo_id' => $case['history']->periodo_id, 'usuario_id' => $case['student']->id,
                 'cantidad_sobres' => 1, 'cantidad_paquetes' => 0, 'habilitada' => true]);
             InsumoTratamientoUsado::create(['insumo_id' => $supply->id, 'tratamiento_realizado_id' => $case['realized']->id,
@@ -80,7 +81,11 @@ class DocenteAccesoClinicoTest extends TestCase
         $other = $this->otherCaseInSameClinic($own);
 
         $this->actingAs($own['teacher'])->get(route('historias.index'))->assertOk()
-            ->assertViewHas('registros', fn ($records): bool => $records->getCollection()->modelKeys() === [$own['history']->id]);
+            ->assertViewIs('historias.index')
+            ->assertViewHas('registros', fn ($records): bool => $records->getCollection()->modelKeys() === [$own['history']->id])
+            ->assertSee('Historias de mis estudiantes')
+            ->assertSee($own['student']->nombre_completo)
+            ->assertDontSee($other['student']->nombre_completo);
         $this->get(route('historias.show', $own['history']->id))->assertOk();
         $this->get(route('historias.show', $other['history']->id))->assertNotFound();
         $this->getJson(route('historias.datos', $other['history']->id))->assertNotFound();

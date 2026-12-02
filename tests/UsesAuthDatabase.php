@@ -43,6 +43,7 @@ trait UsesAuthDatabase
             $table->timestamp('ultimo_login')->nullable();
             $table->timestamp('ultimo_logout')->nullable();
             $table->timestamps();
+            $table->softDeletes();
         });
 
         Schema::create('sesiones', function (Blueprint $table): void {
@@ -90,7 +91,7 @@ trait UsesAuthDatabase
         Schema::create('bitacoras', function (Blueprint $table): void {
             $table->id();
             $table->foreignId('usuario_id')->nullable()->constrained('usuarios')->nullOnDelete();
-            $table->string('ip', 20);
+            $table->string('ip', 45);
             $table->timestamp('fecha');
             $table->string('tipo', 20);
             $table->text('datos');

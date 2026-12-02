@@ -9,12 +9,19 @@ $ficha = $admision ?? null;
 $pacienteSeleccionado = $ficha?->paciente ?? $pacienteInicial ?? null;
 $pacienteSeleccionadoId = old('paciente_id', $ficha?->paciente_id ?? $pacienteSeleccionado?->id);
 $seleccionadas = old('clinica_ids', $ficha?->remisiones->where('habilitado', true)->pluck('clinica_id')->all() ?? []);
+$clinicaSeleccionada = collect($seleccionadas)->map(fn ($id) => (int) $id)->first();
 $vistaOdontogramaInicial = ($odontograma3d ?? false) ? '3d' : '2d';
+$edadPacienteInicial = $pacienteSeleccionado?->edad;
+$denticionInicial = old('odontograma_denticion', $ficha?->odontograma_denticion ?? (
+    $edadPacienteInicial !== null
+        ? ($edadPacienteInicial < 18 ? 'infantil' : 'adulto')
+        : 'adulto'
+));
 @endphp
 <div class="dashboard-toolbar">
     <a href="{{ route('admisiones.index') }}" class="btn btn-secondary">Volver a Admisiones</a>
     @isset($admision)
-    <a href="{{ route('admisiones.ficha-pdf', ['admision' => $admision->id, 'formato' => 'pdf']) }}" class="btn btn-secondary">PDF de la ficha</a>
+    <a href="{{ route('admisiones.ficha-pdf', $admision->id) }}" class="btn btn-secondary">PDF de la ficha</a>
     @endisset
 </div>
 <form id="formAdmision" method="POST" action="{{ isset($admision) ? route('admisiones.update', $admision->id) : route('admisiones.store') }}">
@@ -24,51 +31,37 @@ $vistaOdontogramaInicial = ($odontograma3d ?? false) ? '3d' : '2d';
     <input type="hidden" name="odontograma_pintado_anterior" value="{{ $ficha?->odontograma_pintado }}">
     <div class="card">
         <div class="card-header">
-            <h2>{{ isset($admision) ? 'Ficha de admisión #'.$admision->id : 'Nueva admisión' }}</h2>
+            <h2>{{ isset($admision) ? 'Ficha de admisión #'.$admision->numero_ficha : 'Nueva admisión' }}</h2>
         </div>
         <div class="card-body form-grid">
-            <div class="form-group" style="grid-column:1/-1">
+            <div class="form-group form-grid-full">
                 <label for="adm-paciente-buscar">Paciente <span class="req">*</span></label>
                 <div class="autocomplete-wrap {{ $pacienteSeleccionadoId ? 'has-value' : '' }}" id="wrapPaciente">
                     <input type="hidden" name="paciente_id" id="adm-paciente-id" value="{{ $pacienteSeleccionadoId }}">
                     <input type="text" id="adm-paciente-buscar" class="form-control autocomplete-input" value="{{ $pacienteSeleccionado?->nombre_completo }}" placeholder="Buscar por nombre o CI..." autocomplete="off" required @readonly(isset($admision))>
-                    <button type="button" class="autocomplete-clear" aria-label="Limpiar paciente" @if(isset($admision)) disabled hidden style="display:none;" @endif>×</button>
+                    <button type="button" class="autocomplete-clear is-hidden" aria-label="Limpiar paciente" @if(isset($admision)) disabled hidden @endif>×</button>
                     <div class="autocomplete-dropdown" id="dropdownPaciente"></div>
                 </div>
-                <div id="datosPacienteResumen" class="alert alert-info" style="display:none; margin-top:10px;">
+                <div id="datosPacienteResumen" class="alert alert-info is-hidden mt-10">
                     <strong id="datosPacienteNombre">Paciente</strong>
-                    <div id="datosPacienteMeta" style="margin-top:6px; color:var(--muted); font-size:13px;"></div>
-                    <p id="datosPacienteOrigen" style="margin-top:10px; margin-bottom:0;"></p>
+                    <div id="datosPacienteMeta" class="patient-meta"></div>
+                    <p id="datosPacienteOrigen" class="patient-origin"></p>
                     @canany(['admisiones.ver', 'admisiones.gestionar'])
-                    <a id="datosPacienteFicha" class="btn btn-sm btn-secondary" href="#" style="display:none; margin-top:10px;">Ver última ficha</a>
-                    <a id="datosPacienteReporte" class="btn btn-sm btn-secondary" href="#" style="display:none; margin-top:10px;" target="_blank" rel="noopener">Ver seguimiento del paciente</a>
+                    <a id="datosPacienteFicha" class="btn btn-sm btn-secondary is-hidden mt-10" href="#">Ver última ficha</a>
+                    <a id="datosPacienteReporte" class="btn btn-sm btn-secondary is-hidden mt-10" href="#">Ver seguimiento del paciente</a>
                     @endcanany
                     @canany(['historias.ver', 'historias.gestionar'])
-                    <a id="datosPacienteHistoria" class="btn btn-sm btn-secondary" href="#" style="display:none; margin-top:10px;">Ver historia clínica</a>
+                    <a id="datosPacienteHistoria" class="btn btn-sm btn-secondary is-hidden mt-10" href="#">Ver historia clínica</a>
                     @endcanany
                 </div>
-                <div id="cargaPacienteEstado" role="status" aria-live="polite" style="display:none; margin-top:10px;">
+                <div class="is-hidden mt-10" id="cargaPacienteEstado" role="status" aria-live="polite">
                     <span id="cargaPacienteMensaje"></span>
                     <button type="button" id="btnReintentarPaciente" class="btn btn-sm btn-secondary" hidden>Reintentar carga</button>
                 </div>
                 <span class="form-error" data-error-for="paciente_id"></span>
             </div>
-            <div class="form-group">
-                <label for="adm-motivo">Motivo de consulta</label>
-                <select id="adm-motivo" name="motivo_consulta_id" class="form-control">
-                    <option value="">Sin motivo</option>
-                    @php($motivoSeleccionado = old('motivo_consulta_id', $ficha?->motivo_consulta_id))
-                    @if(filled($motivoSeleccionado) && ! $motivos->contains('id', $motivoSeleccionado))
-                    <option value="{{ $motivoSeleccionado }}" selected>Motivo registrado en la ficha</option>
-                    @endif
-                    @foreach($motivos as $motivo)
-                    <option value="{{ $motivo->id }}" @selected((string) old('motivo_consulta_id', $ficha?->motivo_consulta_id) === (string) $motivo->id)>{{ $motivo->nombre }}</option>
-                    @endforeach
-                </select>
-                <span class="form-error" data-error-for="motivo_consulta_id"></span>
-            </div>
             @isset($admision)
-            @foreach(['telefono' => ['Teléfono', 30], 'estado_civil' => ['Estado civil', 200], 'escuela' => ['Escuela', 200], 'ocupacion' => ['Ocupación', 200], 'direccion' => ['Dirección', 200], 'emergencia' => ['Contacto de emergencia', 200], 'telefono_emergencia' => ['Teléfono de emergencia', 30]] as $campo => [$etiqueta, $limite])
+            @foreach(['telefono' => ['Teléfono', 30], 'estado_civil' => ['Estado civil', 200], 'ocupacion' => ['Ocupación', 200], 'direccion' => ['Dirección', 200], 'emergencia' => ['Contacto de emergencia', 200]] as $campo => [$etiqueta, $limite])
             <div class="form-group">
                 <label for="adm-{{ $campo }}">{{ $etiqueta }}</label>
                 <input type="{{ str_starts_with($campo, 'telefono') ? 'tel' : 'text' }}" name="{{ $campo }}" id="adm-{{ $campo }}" maxlength="{{ $limite }}" class="form-control" value="{{ old($campo, $ficha?->$campo) }}">
@@ -80,10 +73,10 @@ $vistaOdontogramaInicial = ($odontograma3d ?? false) ? '3d' : '2d';
     </div>
     <div class="card">
         <div class="card-header">
-            <h2>Motivo y antecedentes</h2>
+            <h2>Motivo e historia de la enfermedad actual</h2>
         </div>
         <div class="card-body">
-            @foreach(['motivo_consulta' => 'Motivo de consulta', 'historia_enfermedad_actual' => 'Historia de la enfermedad actual', 'antecedentes' => 'Antecedentes patológicos personales', 'gmh' => 'Historia médica general'] as $campo => $etiqueta)
+            @foreach(['motivo_consulta' => 'Motivo de consulta', 'historia_enfermedad_actual' => 'Historia de la enfermedad actual'] as $campo => $etiqueta)
             <div class="form-group">
                 <label for="adm-{{ $campo }}">{{ $etiqueta }}</label>
                 <textarea id="adm-{{ $campo }}" name="{{ $campo }}" class="form-control" rows="3" maxlength="10000">{{ old($campo, $ficha?->$campo) }}</textarea>
@@ -107,16 +100,16 @@ $vistaOdontogramaInicial = ($odontograma3d ?? false) ? '3d' : '2d';
                 </select>
                 <span class="form-error" data-error-for="gpe"></span>
             </div>
-            @foreach(['peso_kg' => ['Peso (kg)', '0.01', 9999.99], 'talla_mts' => ['Talla (m)', '0.01', 9.99], 'temperatura_c' => ['Temperatura (°C)', '0.1', 100], 'pulso' => ['Pulso (por minuto)', '1', 1000], 'frecuencia_respiratoria' => ['Frecuencia respiratoria · F.R. (ciclos/min)', '1', 1000]] as $campo => [$etiqueta, $paso, $maximo])
-            <div class="form-group">
-                <label for="adm-{{ $campo }}">{{ $etiqueta }}</label>
-                <input type="number" id="adm-{{ $campo }}" name="{{ $campo }}" class="form-control" min="0" max="{{ $maximo }}" step="{{ $paso }}" value="{{ old($campo, $ficha?->$campo) }}">
+            @foreach(['peso_kg' => ['Peso (kg) <span class="req">*</span>', '0.01', 9999.99], 'talla_mts' => ['Talla (m) <span class="req">*</span>', '0.01', 9.99], 'temperatura_c' => ['Temperatura (°C) <span class="req">*</span>', '0.1', 100], 'pulso' => ['Pulso (por minuto) <span class="req">*</span>', '1', 1000], 'frecuencia_respiratoria' => ['Frecuencia respiratoria · F.R. (ciclos/min) <span class="req">*</span>', '1', 1000]] as $campo => [$etiqueta, $paso, $maximo])
+            <div class="form-group" >
+                <label for="adm-{{ $campo }}">{!! $etiqueta !!}</label>
+                <input  type="number" id="adm-{{ $campo }}" name="{{ $campo }}" class="form-control" min="0" max="{{ $maximo }}" step="{{ $paso }}" value="{{ old($campo, $ficha?->$campo) }}" required>
                 <span class="form-error" data-error-for="{{ $campo }}"></span>
             </div>
             @endforeach
             <div class="form-group">
-                <label for="adm-presion_arterial">Presión arterial · P.A. (mmHg)</label>
-                <input type="text" id="adm-presion_arterial" name="presion_arterial" class="form-control" maxlength="20" placeholder="Ej.: 120/80" value="{{ old('presion_arterial', $ficha?->presion_arterial) }}">
+                <label for="adm-presion_arterial">Presión arterial · P.A. (mmHg) <span class="req">*</span></label>
+                <input type="text" id="adm-presion_arterial" name="presion_arterial" class="form-control" maxlength="20" placeholder="Ej.: 120/80" value="{{ old('presion_arterial', $ficha?->presion_arterial) }}" required>
                 <span class="form-error" data-error-for="presion_arterial"></span>
             </div>
             <div class="form-group">
@@ -209,18 +202,36 @@ $vistaOdontogramaInicial = ($odontograma3d ?? false) ? '3d' : '2d';
                     <span aria-hidden="true">3D</span>
                     Vista 3D
                 </button>
+                <button type="button" id="adm-odontograma-tab-radiologia" class="admision-view-tab"
+                    role="tab" aria-controls="adm-odontograma-vista-radiologia"
+                    aria-selected="false" tabindex="-1" data-admision-odontograma-vista="radiologia">
+                    <span aria-hidden="true">RX</span>
+                    Radiología
+                </button>
             </div>
-            <p class="admision-view-help">Puede alternar entre ambas vistas; las marcas realizadas se conservan en el mismo odontograma.</p>
+            <p class="admision-view-help">Puede alternar entre las tres vistas; las marcas de las piezas se conservan en el mismo odontograma.</p>
 
             <div id="adm-odontograma-vista-2d" class="admision-view-panel" role="tabpanel"
                 aria-labelledby="adm-odontograma-tab-2d" @if($vistaOdontogramaInicial !== '2d') hidden @endif>
-                <x-odontograma nombre="odontograma_pintado" id="adm-odontograma" :valor="old('odontograma_pintado', $ficha?->odontograma_pintado)" :denticion="old('odontograma_denticion', $ficha?->odontograma_denticion ?? 'adulto')" />
+                <x-odontograma nombre="odontograma_pintado" id="adm-odontograma" :valor="old('odontograma_pintado', $ficha?->odontograma_pintado)" :denticion="$denticionInicial" />
             </div>
             <div id="adm-odontograma-vista-3d" class="admision-view-panel" role="tabpanel"
                 aria-labelledby="adm-odontograma-tab-3d" @if($vistaOdontogramaInicial !== '3d') hidden @endif>
                 @include('admisiones.partials.odontograma-3d')
             </div>
-            <div class="form-group" style="margin-top:18px;">
+            <div id="adm-odontograma-vista-radiologia" class="admision-view-panel" role="tabpanel"
+                aria-labelledby="adm-odontograma-tab-radiologia" hidden>
+                <div class="admision-radiologia-layout">
+                    <section class="admision-radiologia-estudios" aria-labelledby="admision-radiologia-titulo">
+                        <h3 id="admision-radiologia-titulo">Estudios radiológicos del paciente</h3>
+                        <p id="admision-radiologia-ayuda">Seleccione un paciente para consultar sus radiografías.</p>
+                        <div id="admision-radiologia-lista" aria-live="polite"></div>
+                    </section>
+                    <iframe id="admision-radiologia-visor" title="Visor del estudio radiológico"
+                        src="about:blank" loading="lazy" hidden></iframe>
+                </div>
+            </div>
+            <div class="form-group mt-18">
                 <label for="adm-odontograma-observaciones">Observaciones del odontograma</label>
                 <textarea id="adm-odontograma-observaciones" name="odontograma" class="form-control" rows="2" maxlength="10000">{{ old('odontograma', $ficha?->odontograma) }}</textarea>
                 <span class="form-error" data-error-for="odontograma"></span>
@@ -238,16 +249,16 @@ $vistaOdontogramaInicial = ($odontograma3d ?? false) ? '3d' : '2d';
                 <span class="form-error" data-error-for="pieza_dental"></span>
             </div>
             <div class="form-group">
-                <label for="adm-diagnostico">Diagnóstico(s) presuntivo(s)</label>
-                <textarea id="adm-diagnostico" name="diagnostico" rows="3" maxlength="10000" class="form-control">{{ old('diagnostico', $ficha?->diagnostico) }}</textarea>
+                <label for="adm-diagnostico">Diagnóstico(s) presuntivo(s) <span class="req">*</span></label>
+                <textarea id="adm-diagnostico" name="diagnostico" rows="3" maxlength="10000" class="form-control" required>{{ old('diagnostico', $ficha?->diagnostico) }}</textarea>
                 <span class="form-error" data-error-for="diagnostico"></span>
             </div>
             <fieldset class="form-group">
-                <legend>Área(s) derivada(s) · Clínicas</legend>
+                <legend>Área derivada · Clínica <span class="req">*</span></legend>
                 <div class="checkbox-grid">
                     @foreach($clinicas as $clinica)
                     <div class="form-group">
-                        <label class="checkbox-item"><input type="checkbox" name="clinica_ids[]" value="{{ $clinica->id }}" @checked(in_array($clinica->id, $seleccionadas))> <span>{{ $clinica->especialidad }}</span></label>
+                        <label class="checkbox-item"><input type="radio" name="clinica_ids[]" value="{{ $clinica->id }}" @checked((int) $clinica->id === $clinicaSeleccionada)> <span>{{ $clinica->especialidad }}</span></label>
                         <label for="propuesta-{{ $clinica->id }}">Tratamiento sugerido (opcional)</label>
                         <select id="propuesta-{{ $clinica->id }}" name="tratamientos_propuestos[{{ $clinica->id }}]" class="form-control">
                             <option value="">Sin propuesta inicial</option>
@@ -278,93 +289,21 @@ $vistaOdontogramaInicial = ($odontograma3d ?? false) ? '3d' : '2d';
             <p>Declaro que he contestado las preguntas con honestidad y en base a mi conocimiento. Acepto ser derivado(a) a la especialidad que corresponde.</p>
             <div class="checkbox-grid">
                 @foreach(['consentimiento_datos' => 'Consiento el tratamiento de mis datos para la atención clínica', 'consentimiento_fotografias' => 'Autorizo el uso de fotografías con fines didácticos', 'consentimiento_investigacion' => 'Autorizo el uso de datos con fines de investigación'] as $campo => $etiqueta)
-                <label class="checkbox-item"><input type="checkbox" name="{{ $campo }}" value="1" @checked(old($campo, $ficha?->$campo))> <span>{{ $etiqueta }}</span></label>
+                <label class="checkbox-item"><input type="checkbox" name="{{ $campo }}" value="1" @checked(old($campo, $ficha?->$campo)) @if($campo === 'consentimiento_datos') required @endif> <span>{{ $etiqueta }} @if($campo === 'consentimiento_datos')<span class="req">*</span>@endif</span></label>
                 @endforeach
             </div>
-            <label>Firma del paciente o responsable</label>
-            <x-firma-digital nombre="firma" id="adm-firma" :valor="old('firma', $ficha?->firma_imagen)" />
+            <label>Firma del paciente o responsable <span class="req">*</span></label>
+            <x-firma-digital nombre="firma" id="adm-firma" :valor="old('firma', $ficha?->firma_imagen)" required />
             <span class="form-error" data-error-for="firma"></span>
         </div>
     </div>
-    <div id="formAdmisionError" class="alert alert-danger" role="alert" style="display:none"><span id="formAdmisionErrorText"></span></div>
+    <div id="formAdmisionError" class="alert alert-danger is-hidden" role="alert"><span id="formAdmisionErrorText"></span></div>
     <div class="form-actions">
         <a href="{{ route('admisiones.index') }}" class="btn btn-secondary">Cancelar</a>
         <button type="submit" class="btn btn-primary" id="btnGuardarAdmision" disabled>{{ isset($admision) ? 'Actualizar admisión' : 'Registrar admisión' }}</button>
     </div>
 </form>
 @endsection
-
-@push('styles')
-<style>
-    .admision-view-switcher {
-        display: inline-grid;
-        grid-template-columns: repeat(2, minmax(120px, 1fr));
-        gap: 4px;
-        padding: 4px;
-        border: 1px solid var(--line);
-        border-radius: 12px;
-        background: var(--surface-soft);
-    }
-
-    .admision-view-tab {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 8px;
-        min-height: 42px;
-        padding: 8px 14px;
-        border: 0;
-        border-radius: 9px;
-        background: transparent;
-        color: var(--muted);
-        font: inherit;
-        font-size: 13px;
-        font-weight: 700;
-        cursor: pointer;
-        transition: background var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast);
-    }
-
-    .admision-view-tab span {
-        display: grid;
-        min-width: 30px;
-        height: 26px;
-        place-items: center;
-        border-radius: 7px;
-        background: color-mix(in srgb, currentColor 10%, transparent);
-        font-size: 11px;
-        font-weight: 800;
-    }
-
-    .admision-view-tab[aria-selected="true"] {
-        background: var(--surface);
-        color: var(--teal-dark);
-        box-shadow: 0 2px 8px color-mix(in srgb, var(--ink) 10%, transparent);
-    }
-
-    .admision-view-tab:focus-visible {
-        outline: none;
-        box-shadow: var(--focus-ring);
-    }
-
-    .admision-view-help {
-        margin: 10px 0 18px;
-        color: var(--muted);
-        font-size: 12px;
-    }
-
-    .admision-view-panel[hidden] {
-        display: none;
-    }
-
-    @media (max-width: 520px) {
-        .admision-view-switcher {
-            display: grid;
-            width: 100%;
-            grid-template-columns: 1fr 1fr;
-        }
-    }
-</style>
-@endpush
 
 @push('scripts')
 <script type="module">
@@ -380,7 +319,7 @@ $vistaOdontogramaInicial = ($odontograma3d ?? false) ? '3d' : '2d';
             boton.tabIndex = activo ? 0 : -1;
         });
 
-        ['2d', '3d'].forEach((tipo) => {
+        ['2d', '3d', 'radiologia'].forEach((tipo) => {
             const panel = document.getElementById(`adm-odontograma-vista-${tipo}`);
             if (panel) panel.hidden = tipo !== vista;
         });
@@ -394,7 +333,12 @@ $vistaOdontogramaInicial = ($odontograma3d ?? false) ? '3d' : '2d';
         boton.addEventListener('keydown', (evento) => {
             if (!['ArrowLeft', 'ArrowRight'].includes(evento.key)) return;
             evento.preventDefault();
-            cambiarVistaOdontograma(boton.dataset.admisionOdontogramaVista === '2d' ? '3d' : '2d', true);
+            const vistas = ['2d', '3d', 'radiologia'];
+            const indice = vistas.indexOf(boton.dataset.admisionOdontogramaVista);
+            const siguiente = evento.key === 'ArrowRight'
+                ? (indice + 1) % vistas.length
+                : (indice - 1 + vistas.length) % vistas.length;
+            cambiarVistaOdontograma(vistas[siguiente], true);
         });
     });
 

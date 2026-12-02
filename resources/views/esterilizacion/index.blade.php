@@ -11,22 +11,12 @@
     </div>
     <div class="toolbar-actions">
         <x-boton-reporte ruta="esterilizacion.reporte" />
-        @canany(['esterilizaciones.crear', 'esterilizaciones.gestionar'])
-        <button type="button" class="btn btn-primary" id="btnNuevaEsterilizacion">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                stroke-linecap="round" stroke-linejoin="round">
-                <line x1="12" y1="5" x2="12" y2="19" />
-                <line x1="5" y1="12" x2="19" y2="12" />
-            </svg>
-            Nuevo Registro
-        </button>
-        @endcanany
     </div>
 </div>
 
 <div class="card">
     <div class="card-header">
-        <h2>Control de Esterilización</h2>
+        <h2>{{ $estudianteActual ? 'Mis solicitudes de esterilización' : 'Solicitudes de esterilización' }}</h2>
         <div class="card-header-actions">
             <span class="tabla-status" id="crud-status">
                 <span class="dot"></span>
@@ -35,12 +25,12 @@
         </div>
     </div>
 
-    <div class="card-body" style="padding-bottom: 14px;">
+    <div class="card-body filter-card-body">
         <div class="form-grid">
             <div class="form-group">
                 <label>Buscar</label>
                 <input type="text" id="filtro-buscar" class="form-control"
-                    placeholder="Info o descripción..." autocomplete="off">
+                    placeholder="CI, nombre o descripción..." autocomplete="off">
             </div>
 
             <div class="form-group">
@@ -54,12 +44,25 @@
             </div>
 
             <div class="form-group">
-                <label>Habilitación</label>
+                <label>Estado del proceso</label>
                 <select id="filtro-estado" class="form-control">
                     <option value="">Todos</option>
-                    <option value="1">Habilitadas</option>
-                    <option value="0">Deshabilitadas</option>
+                    <option value="pendiente_recepcion">Pendiente de recepción</option>
+                    <option value="en_proceso">En proceso</option>
+                    <option value="listo_recojo">Listo para recoger</option>
+                    <option value="entregado">Entregado</option>
+                    <option value="deshabilitado">Deshabilitado</option>
                 </select>
+            </div>
+
+            <div class="form-group">
+                <label for="filtro-desde">Registrado desde</label>
+                <input type="date" id="filtro-desde" value="{{ request('desde') }}" class="form-control">
+            </div>
+
+            <div class="form-group">
+                <label for="filtro-hasta">Registrado hasta</label>
+                <input type="date" id="filtro-hasta" value="{{ request('hasta') }}" class="form-control">
             </div>
 
             <div class="form-group">
@@ -76,11 +79,10 @@
             <thead>
                 <tr>
                     <th>#</th>
+                    <th>Paciente</th>
                     <th>Clínica</th>
                     <th>Estudiante</th>
-                    <th>Responsable</th>
                     <th>Sobres</th>
-                    <th>Paquetes</th>
                     <th>Fechas</th>
                     <th>Estado</th>
                     <th>Acciones</th>
@@ -123,6 +125,8 @@
         const $filtroBuscar = document.getElementById('filtro-buscar');
         const $filtroClinica = document.getElementById('filtro-clinica');
         const $filtroEstado = document.getElementById('filtro-estado');
+        const $filtroDesde = document.getElementById('filtro-desde');
+        const $filtroHasta = document.getElementById('filtro-hasta');
         const $btnLimpiar = document.getElementById('btnLimpiarFiltros');
 
         let debounceTimer = null;
@@ -163,7 +167,7 @@
                 el.style.opacity = '0';
                 el.style.transform = 'translateY(20px) scale(0.95)';
                 setTimeout(() => el.remove(), 300);
-            }, 3200);
+            }, window.NOTIFICATION_DURATION_MS ?? 5000);
         }
 
         function setStatus(state, text) {
@@ -187,6 +191,8 @@
             if ($filtroBuscar?.value.trim()) params.set('buscar', $filtroBuscar.value.trim());
             if ($filtroClinica?.value) params.set('clinica_id', $filtroClinica.value);
             if ($filtroEstado?.value !== '') params.set('estado', $filtroEstado.value);
+            if ($filtroDesde?.value) params.set('desde', $filtroDesde.value);
+            if ($filtroHasta?.value) params.set('hasta', $filtroHasta.value);
             if (page > 1) params.set('page', page);
 
             try {
@@ -225,11 +231,15 @@
         });
         $filtroClinica?.addEventListener('change', () => cargarTabla(1));
         $filtroEstado?.addEventListener('change', () => cargarTabla(1));
+        $filtroDesde?.addEventListener('change', () => cargarTabla(1));
+        $filtroHasta?.addEventListener('change', () => cargarTabla(1));
 
         $btnLimpiar?.addEventListener('click', () => {
             $filtroBuscar.value = '';
             $filtroClinica.value = '';
             $filtroEstado.value = '';
+            $filtroDesde.value = '';
+            $filtroHasta.value = '';
             cargarTabla(1);
         });
 

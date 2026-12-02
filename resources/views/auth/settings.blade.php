@@ -15,7 +15,7 @@
     </div>
     <div class="card-body">
         @if (session('status'))
-        <div class="alert alert-success" role="status">{{ session('status') }}</div>
+        <div class="alert alert-success alert-auto-close" role="status">{{ session('status') }}</div>
         @endif
 
         <form method="POST" action="{{ route('auth.settings.password') }}">

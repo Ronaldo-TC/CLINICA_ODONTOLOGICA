@@ -17,7 +17,7 @@
         body { margin:0; background:#e9efec; color:var(--ink); font:11.5px/1.35 Arial, sans-serif; }
         .report-actions { max-width:{{ ($horizontal ?? false) ? '1120' : '880' }}px; margin:20px auto; display:flex; gap:10px; align-items:center; padding:0 12px; flex-wrap:wrap; }
         .report-actions a, .report-actions button { border:1px solid var(--line); border-radius:6px; background:white; color:var(--ink); padding:10px 16px; text-decoration:none; font:600 13px Arial,sans-serif; cursor:pointer; }
-        .report-actions button { background:var(--teal); color:white; border-color:var(--teal); }
+        .report-actions .primary { background:var(--teal); color:white; border-color:var(--teal); }
         .report-actions span { color:var(--muted); }
         .report-paper { max-width:{{ ($horizontal ?? false) ? '1120' : '880' }}px; margin:0 auto 24px; padding:24px; background:white; box-shadow:0 8px 32px #183b3810; }
         .report-header { display:flex; justify-content:space-between; gap:14px; padding-bottom:10px; border-bottom:2px solid var(--teal); }
@@ -25,7 +25,6 @@
         .brand-mark { display:inline-flex; width:52px; height:52px; align-items:center; justify-content:center; overflow:hidden; padding:2px; border-radius:8px; background:#fff; }
         .brand-mark img { display:block; width:100%; height:100%; object-fit:contain; }
         .brand p, .report-header p { margin:2px 0; }
-        .eyebrow { text-transform:uppercase; font-size:10px; letter-spacing:1.2px; color:var(--muted); }
         .report-reference { text-align:right; font-size:11px; color:var(--muted); }
         h1 { font-size:19px; margin:14px 0 5px; line-height:1.2; }
         h2 { font-size:13px; margin:14px 0 8px; padding-bottom:4px; border-bottom:1px solid var(--line); }
@@ -66,14 +65,13 @@
         .diente.es-ausente .diente-ausente { display:block; }
         .odontograma-hint { display:none; }
         @media(max-width:720px) { .report-paper { padding:20px; } .report-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .report-header { flex-wrap:wrap; } .report-reference { text-align:left; } }
-        @page { size:{{ ($tamanoPapel ?? 'a4') === 'oficio' ? (($horizontal ?? false) ? '330mm 216mm' : '216mm 330mm') : 'A4 '.(($horizontal ?? false) ? 'landscape' : 'portrait') }}; margin:7mm 7mm 10mm; }
+        @page { size:{{ ($tamanoPapel ?? 'a4') === 'oficio' ? (($horizontal ?? false) ? '330mm 216mm' : '216mm 330mm') : 'A4 '.(($horizontal ?? false) ? 'landscape' : 'portrait') }}; margin:{{ $esPdf ? '7mm 7mm 10mm' : '0' }}; }
         @media print {
-            body { background:white; font-size:10.5px; line-height:1.25; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+            body { padding:{{ $esPdf ? '0' : '7mm 7mm 10mm' }}; background:white; font-size:10.5px; line-height:1.25; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
             .report-actions, .odontograma-controles { display:none !important; }
             .report-paper { width:100%; margin:0; padding:0; max-width:none; box-shadow:none; }
             .report-header { gap:10px; padding-bottom:6px; }
             .brand-mark { padding:6px; }
-            .eyebrow { font-size:9px; letter-spacing:.6px; }
             .report-reference { font-size:9px; }
             h1 { font-size:17px; margin:8px 0 4px; }
             h2 { font-size:12px; margin:9px 0 5px; padding-bottom:3px; }
@@ -124,7 +122,7 @@
         .brand-mark, .brand > div { display:inline-block; vertical-align:middle; }
         .brand-mark { width:46px; height:46px; margin-right:8px; padding:2px; background:#fff; }
         .report-reference { display:table-cell; width:30%; color:#5c706c; text-align:right; vertical-align:middle; }
-        .eyebrow, .muted, .report-field dt, .report-metric span { color:#5c706c; }
+        .muted, .report-field dt, .report-metric span { color:#5c706c; }
         h1 { margin:8px 0 4px; font-size:17px; }
         h2 { margin:9px 0 5px; padding-bottom:3px; border-bottom:1px solid #d7e3df; font-size:12px; }
         h3 { margin:6px 0 3px; font-size:10.5px; }
@@ -150,6 +148,32 @@
         .odontograma .diente svg { width:28px; height:28px; }
         .odontograma .diente svg.diente-overlay { width:28px; height:50px; }
         @endif
+
+        /* Odontograma compartido para reportes autónomos */
+.odontograma .odontograma-controles { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
+        .odontograma-herramientas { display:grid; grid-template-columns:repeat(auto-fit,minmax(110px,1fr)); gap:3px; margin-bottom:12px; }
+        .odontograma-herramientas button { padding:6px; border:1px solid var(--line,#cbd5e1); border-radius:4px; background:var(--surface,#fff); color:var(--ink,#334155); font-size:11px; cursor:pointer; }
+        .odontograma-herramientas button[aria-pressed="true"] { background:#2563eb; color:white; }
+        .odontograma .diente-marcas { display:flex; flex-wrap:wrap; justify-content:center; font-size:10px; max-width:45px; gap:2px; }
+        .odontograma .diente-marcas span { border:1px solid currentColor; padding:1px 2px; border-radius:3px; }
+        .odontograma-controles label { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted, #64748b); }
+        .odontograma-controles select { padding: 5px 8px; border: 1px solid var(--line, #cbd5e1); border-radius: 6px; color: var(--text, #334155); background: var(--surface, #fff); }
+        .odontograma-denticion[hidden] { display: none; }
+        .odontograma-denticion + .odontograma-denticion { margin-top: 16px; }
+        .odontograma-denticion-titulo { margin: 0 0 10px; font-size: 13px; color: var(--text, #334155); }
+        .odontograma-desplazable { overflow-x: auto; padding-bottom: 6px; }
+        .odontograma .odontograma-arcada { grid-template-columns: repeat(2, minmax(0, 1fr)); min-width: 680px; gap: 18px; }
+        .odontograma .odontograma-arcada-infantil { min-width: 460px; }
+        .odontograma .odontograma-piezas { flex-wrap: nowrap; gap: 4px; justify-content: space-between; }
+        .odontograma .diente { width: 40px; flex: 0 0 40px; gap: 4px; }
+        .odontograma .diente-imagen { width: 40px; height: 70px; object-fit: contain; display: block; }
+        .odontograma .diente-ilustracion { display:block; position:relative; height:70px; }
+        .odontograma .diente svg.diente-overlay { position:absolute; inset:0; width:40px; height:70px; pointer-events:none; background:transparent; border-radius:0; }
+        .odontograma .diente svg.diente-overlay:hover { transform:none; box-shadow:none; }
+        .odontograma .diente svg { width: 40px; height: 40px; }
+        .odontograma .diente [data-cara]:focus-visible { outline: none; stroke: var(--teal-dark, #0f766e); stroke-width: 2; }
+        .odontograma .diente-numero { font-size: 11px; }
+        .odontograma .diente.es-ausente .diente-imagen { opacity: 0.3; }
     </style>
     @stack('styles')
 </head>
@@ -158,26 +182,27 @@
     <nav class="report-actions" aria-label="Acciones del reporte">
         <a href="{{ $volver }}">Volver al módulo</a>
         <a href="{{ $descargarPdf }}">Descargar PDF</a>
-        <button type="button" id="imprimir-reporte">Imprimir / Guardar PDF</button>
+        <button class="primary" type="button" onclick="window.print()">Imprimir</button>
     </nav>
     @endunless
     <main class="report-paper">
+        @unless(($soloFicha ?? false) || ($usarDisenoFicha ?? false))
         <header class="report-header">
             <div class="brand">
                 <div class="brand-mark"><img src="{{ $logoClinica }}" alt=""></div>
-                <div><p class="eyebrow">Universidad Pública de El Alto</p><strong>Clínica Odontológica</strong><p class="muted">Atención y seguimiento clínico</p></div>
+                <div><strong>Clínica Odontológica</strong><p class="muted">Atención y seguimiento clínico</p></div>
             </div>
             <div class="report-reference"><strong>{{ $codigo }}</strong><p>Emitido: {{ $emitidoEn->format('d/m/Y H:i') }}</p><p>Por: {{ $emitidoPor }}</p></div>
         </header>
         <h1>{{ $titulo }}</h1>
+        @endunless
         @yield('reporte')
-        @unless($esPdf)<footer class="report-footer"><span>Clínica Odontológica UPEA · {{ $codigo }}</span><span>Documento de uso interno · Información confidencial</span></footer>@endunless
+        @unless($esPdf || ($usarDisenoFicha ?? false))<footer class="report-footer"><span>Clínica Odontológica UPEA · {{ $codigo }}</span><span>Documento de uso interno · Información confidencial</span></footer>@endunless
     </main>
     @unless($esPdf)
     @stack('scripts')
     @endunless
     <script>
-        document.getElementById('imprimir-reporte')?.addEventListener('click', () => window.print());
         const prepararPdf = async () => {
             await document.fonts.ready;
             await Promise.all(Array.from(document.images, imagen => imagen.complete ? Promise.resolve() : new Promise(resolve => {

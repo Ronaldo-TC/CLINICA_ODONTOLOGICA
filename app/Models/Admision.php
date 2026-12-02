@@ -2,11 +2,15 @@
 
 namespace App\Models;
 
+use App\Services\Correlativo;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Admision extends Model
 {
+    use SoftDeletes;
+
     protected $table = 'admisiones';
 
     protected $fillable = [
@@ -18,7 +22,6 @@ class Admision extends Model
         'direccion',
         'emergencia',
         'telefono',
-        'telefono_emergencia',
         'historia_enfermedad_actual',
         'peso_kg',
         'talla_mts',
@@ -67,7 +70,12 @@ class Admision extends Model
         'especialidad_responsable',
     ];
 
+    protected $hidden = [
+        'telefono_emergencia',
+    ];
+
     protected $casts = [
+        'numero_ficha' => 'integer',
         'telefono' => 'string',
         'asimetria_facial' => 'boolean',
         'cambio_color' => 'boolean',
@@ -80,6 +88,20 @@ class Admision extends Model
         'fecha_admision' => 'date',
         'fecha_autorizacion' => 'datetime',
     ];
+
+    protected static function booted(): void
+    {
+        static::creating(function (Admision $admision): void {
+            if ($admision->numero_ficha !== null && ! static::withTrashed()
+                ->where('numero_ficha', $admision->numero_ficha)
+                ->exists()) {
+                return;
+            }
+
+            $ultimoNumero = (int) static::withTrashed()->max('numero_ficha');
+            $admision->numero_ficha = app(Correlativo::class)->siguiente('admision', $ultimoNumero);
+        });
+    }
 
     /* ============================================================
        RELACIONES

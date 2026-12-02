@@ -4,9 +4,17 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Radiologia extends Model
 {
+    use SoftDeletes;
+
+    public const REALIZADA = 'realizado';
+
+    public const COMPLETADA = 'completado';
+
     protected $table = 'radiologias';
 
     protected $fillable = [
@@ -31,32 +39,32 @@ class Radiologia extends Model
        RELACIONES
        ============================================================ */
 
-    public function usuario()
+    public function usuario(): BelongsTo
     {
         return $this->belongsTo(Usuario::class, 'usuario_id');
     }
 
-    public function caja()
+    public function caja(): BelongsTo
     {
         return $this->belongsTo(Caja::class, 'caja_id');
     }
 
-    public function clinica()
+    public function clinica(): BelongsTo
     {
         return $this->belongsTo(Clinica::class, 'clinica_id');
     }
 
-    public function paciente()
+    public function paciente(): BelongsTo
     {
         return $this->belongsTo(Paciente::class, 'paciente_id');
     }
 
-    public function remision()
+    public function remision(): BelongsTo
     {
         return $this->belongsTo(Remision::class, 'remision_id');
     }
 
-    public function archivos()
+    public function archivos(): HasMany
     {
         return $this->hasMany(Archivo::class, 'radiologia_id');
     }

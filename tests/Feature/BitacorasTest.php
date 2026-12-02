@@ -54,7 +54,7 @@ class BitacorasTest extends TestCase
         $this->assertDatabaseHas('usuarios', ['id' => $usuario->id, 'habilitado' => true]);
         $this->deleteJson(route('usuarios.eliminar-definitivamente', $usuario))->assertOk();
         $this->assertSame('eliminar', Bitacora::latest('id')->first()->tipo);
-        $this->assertModelMissing($usuario);
+        $this->assertSoftDeleted('usuarios', ['id' => $usuario->id]);
         $this->assertDatabaseCount('bitacoras', 3);
     }
 
@@ -208,7 +208,7 @@ class BitacorasTest extends TestCase
         $this->actingAs($editor)->get(route('bitacoras.show', $evento))->assertOk()
             ->assertSee('Autor histórico')->assertSee('autor_historico')->assertSee('Edición de inventario')->assertSee('#15');
 
-        $this->assertDatabaseHas('bitacoras', ['id' => $evento->id, 'usuario_id' => null]);
+        $this->assertDatabaseHas('bitacoras', ['id' => $evento->id, 'usuario_id' => $autor->id]);
     }
 
     public function test_detalle_escapa_datos_antiguos_y_reconoce_el_resultado_ok(): void

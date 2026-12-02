@@ -25,18 +25,24 @@
 </div>
 
 @if($solicitudesPagadas->isNotEmpty())
-<div class="card" style="margin-bottom:20px;">
+<div class="card card--spaced">
     <div class="card-header"><h2>Solicitudes autorizadas y pagadas · pendientes de realización</h2></div>
     <div class="table-wrap"><table>
         <thead><tr><th>Paciente / ficha</th><th>Estudiante</th><th>Clínica</th><th>Estudio solicitado</th><th>Pago</th><th>Acción</th></tr></thead>
         <tbody>
         @foreach($solicitudesPagadas as $solicitud)
+            @php($fechaPago = $solicitud->recibos->first()?->created_at)
             <tr>
-                <td>{{ $solicitud->paciente?->nombre_completo }}<br><small>Ficha #{{ $solicitud->historiaClinica?->admision_id }}</small></td>
+                <td>{{ $solicitud->paciente?->nombre_completo }}<br><small>Ficha RX N.º {{ $solicitud->numero_estudio_diario ?? '—' }}</small></td>
                 <td>{{ $solicitud->historiaClinica?->estudiante?->nombre_completo }}</td>
                 <td>{{ $solicitud->clinica?->especialidad }}</td>
                 <td>{{ $solicitud->descripcion }}</td>
-                <td>Pagado · Bs {{ number_format($solicitud->resumenPago()['pagado'], 2) }}</td>
+                <td>
+                    Pagado · Bs {{ number_format($solicitud->resumenPago()['pagado'], 2) }}
+                    @if($fechaPago)
+                        <br><small>Fecha de pago: {{ $fechaPago->format('d/m/Y H:i') }}</small>
+                    @endif
+                </td>
                 <td>
                     @can('radiologias.gestionar')
                     <form action="{{ route('radiologia.solicitudes.realizar', $solicitud) }}" method="POST">
@@ -63,7 +69,7 @@
         </div>
     </div>
 
-    <div class="card-body" style="padding-bottom: 14px;">
+    <div class="card-body filter-card-body">
         <div class="form-grid">
             <div class="form-group">
                 <label>Buscar</label>
@@ -93,12 +99,12 @@
 
             <div class="form-group">
                 <label>Desde</label>
-                <input type="date" id="filtro-desde" class="form-control">
+                <input type="date" id="filtro-desde" value="{{ request('desde') }}" class="form-control">
             </div>
 
             <div class="form-group">
                 <label>Hasta</label>
-                <input type="date" id="filtro-hasta" class="form-control">
+                <input type="date" id="filtro-hasta" value="{{ request('hasta') }}" class="form-control">
             </div>
 
             <div class="form-group">
@@ -203,7 +209,7 @@
                 el.style.opacity = '0';
                 el.style.transform = 'translateY(20px) scale(0.95)';
                 setTimeout(() => el.remove(), 300);
-            }, 3200);
+            }, window.NOTIFICATION_DURATION_MS ?? 5000);
         }
 
         function setStatus(state, text) {

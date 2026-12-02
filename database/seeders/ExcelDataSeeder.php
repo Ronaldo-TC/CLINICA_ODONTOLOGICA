@@ -26,33 +26,53 @@ class ExcelDataSeeder extends Seeder
 
     public function run(): void
     {
-        $clinicas = $this->readCsv('clinica.csv');
+        $catalogo = $this->importarCatalogosClinicos();
         $usuarios = $this->prepareUsuarios($this->readCsv('usuarios.csv', ';'));
         $especialidades = $this->readCsv('especialidades.csv');
-        $tiposInsumo = $this->readCsv('insumo-tratamiento.csv');
-        $insumos = $this->readCsv('insumos.csv');
-        $tratamientos = $this->readCsv('tratamientos.csv');
-
-        $clinicaIds = $this->importClinicas($clinicas);
         [$usuarioIds, $usuarioTipos] = $this->importUsuarios($usuarios);
 
         $this->syncRoles($usuarioIds, $usuarioTipos);
-        $this->importEspecialidades($especialidades, $usuarioIds, $clinicaIds);
-
-        $tipoInsumoIds = $this->importTiposInsumo($tiposInsumo, $clinicaIds);
-
-        $this->importInsumos($insumos, $clinicaIds, $tipoInsumoIds);
-        $this->importTratamientos($tratamientos, $clinicaIds);
+        $this->importEspecialidades($especialidades, $usuarioIds, $catalogo['clinica_ids']);
 
         $this->command?->info(sprintf(
-            'CSV importado: %d clinicas, %d usuarios, %d asignaciones, %d tipos de insumo, %d insumos y %d tratamientos.',
-            count($clinicas),
+            'CSV importado: %d clinicas, %d usuarios, %d asignaciones, %d tipos de insumo, %d insumos, %d tratamientos y %d relaciones tratamiento-insumo.',
+            $catalogo['clinicas'],
             count($usuarios),
             count($especialidades),
-            count($tiposInsumo),
-            count($insumos),
-            count($tratamientos),
+            $catalogo['tipos_insumo'],
+            $catalogo['insumos'],
+            $catalogo['tratamientos'],
+            $catalogo['relaciones'],
         ));
+    }
+
+    /**
+     * @return array{clinica_ids: array<int, int>, clinicas: int, tipos_insumo: int, insumos: int, tratamientos: int, relaciones: int, depurados: int}
+     */
+    public function importarCatalogosClinicos(): array
+    {
+        $clinicas = $this->readCsv('clinica.csv');
+        $tiposInsumo = $this->readCsv('insumo-tratamiento.csv');
+        $insumos = $this->readCsv('insumos.csv');
+        $tratamientos = $this->readCsv('tratamientos.csv');
+        $tratamientosInsumos = $this->readCsv('tratamiento-insumo.csv');
+
+        $clinicaIds = $this->importClinicas($clinicas);
+        $tipoInsumoIds = $this->importTiposInsumo($tiposInsumo, $clinicaIds);
+        $tratamientoIds = $this->importTratamientos($tratamientos, $clinicaIds);
+        $insumoIds = $this->importInsumos($insumos, $clinicaIds, $tipoInsumoIds);
+        $this->importTratamientosInsumos($tratamientosInsumos, $tratamientoIds, $insumoIds);
+        $depurados = $this->eliminarCatalogoLegacyRedundante();
+
+        return [
+            'clinica_ids' => $clinicaIds,
+            'clinicas' => count($clinicas),
+            'tipos_insumo' => count($tiposInsumo),
+            'insumos' => count($insumos),
+            'tratamientos' => count($tratamientos),
+            'relaciones' => count($tratamientosInsumos),
+            'depurados' => $depurados,
+        ];
     }
 
     /**
@@ -69,6 +89,7 @@ class ExcelDataSeeder extends Seeder
                 'modulo' => trim($row['modulo']),
                 'especialidad' => trim($row['especialidad']),
                 'curso' => $this->integer($row, 'curso'),
+                'deleted_at' => null,
                 'updated_at' => $this->dateTime($row['updated_at']) ?? now(),
             ];
 
@@ -245,6 +266,7 @@ class ExcelDataSeeder extends Seeder
                 'nombre' => trim($row['nombre']),
                 'descripcion' => trim($row['descripcion']),
                 'clinica_id' => $clinicaId,
+                'deleted_at' => null,
                 'updated_at' => $this->dateTime($row['updated_at']) ?? now(),
             ];
             $existingId = DB::table('insumos_tratamiento')
@@ -272,15 +294,25 @@ class ExcelDataSeeder extends Seeder
      * @param  array<int, int>  $clinicaIds
      * @param  array<int, int>  $tipoInsumoIds
      */
-    private function importInsumos(array $rows, array $clinicaIds, array $tipoInsumoIds): void
+    private function importInsumos(array $rows, array $clinicaIds, array $tipoInsumoIds): array
     {
+        $ids = [];
+
         foreach ($rows as $row) {
             $legacyId = $this->integer($row, 'id');
             $clinicaId = $this->mappedId($clinicaIds, $this->integer($row, 'clinica_id'), 'clinica');
+            $tipoInsumoId = $this->mappedId($tipoInsumoIds, $this->integer($row, 'insumo_tratamiento_id'), 'tipo de insumo');
+
+            if ((int) DB::table('insumos_tratamiento')->where('id', $tipoInsumoId)->value('clinica_id') !== $clinicaId) {
+                throw new RuntimeException("El tipo de insumo [{$legacyId}] no pertenece a la clinica indicada.");
+            }
+
             $values = [
                 'nombre' => trim($row['nombre']),
-                'insumo_tratamiento_id' => $this->mappedId($tipoInsumoIds, $legacyId, 'tipo de insumo'),
+                'insumo_tratamiento_id' => $tipoInsumoId,
                 'clinica_id' => $clinicaId,
+                'cantidad' => trim($row['cantidad']),
+                'deleted_at' => null,
                 'updated_at' => $this->dateTime($row['updated_at']) ?? now(),
             ];
             $existingId = DB::table('insumos')
@@ -290,27 +322,31 @@ class ExcelDataSeeder extends Seeder
 
             if ($existingId !== null) {
                 DB::table('insumos')->where('id', $existingId)->update($values);
+                $ids[$legacyId] = (int) $existingId;
 
                 continue;
             }
 
-            DB::table('insumos')->insert($values + [
-                'cantidad_numerica' => 0,
-                'cantidad' => '',
-                'stock_minimo' => 0,
-                'costo_unitario' => 0,
+            $ids[$legacyId] = (int) DB::table('insumos')->insertGetId($values + [
+                'cantidad_numerica' => (float) $row['cantidad_numerica'],
+                'stock_minimo' => (float) $row['stock_minimo'],
                 'created_at' => $values['updated_at'],
             ]);
         }
+
+        return $ids;
     }
 
     /**
      * @param  list<array<string, string>>  $rows
      * @param  array<int, int>  $clinicaIds
      */
-    private function importTratamientos(array $rows, array $clinicaIds): void
+    private function importTratamientos(array $rows, array $clinicaIds): array
     {
+        $ids = [];
+
         foreach ($rows as $row) {
+            $legacyId = $this->integer($row, 'id');
             $clinicaId = $this->mappedId($clinicaIds, $this->integer($row, 'clinica_id'), 'clinica');
             $values = [
                 'nombre' => trim($row['nombre']),
@@ -318,6 +354,7 @@ class ExcelDataSeeder extends Seeder
                 'descripcion' => trim($row['descripcion']),
                 'precio_asignado' => true,
                 'clinica_id' => $clinicaId,
+                'deleted_at' => null,
                 'updated_at' => $this->dateTime($row['updated_at']) ?? now(),
             ];
             $existingId = DB::table('tratamientos')
@@ -327,14 +364,124 @@ class ExcelDataSeeder extends Seeder
 
             if ($existingId !== null) {
                 DB::table('tratamientos')->where('id', $existingId)->update($values);
+                $ids[$legacyId] = (int) $existingId;
 
                 continue;
             }
 
-            DB::table('tratamientos')->insert($values + [
+            $ids[$legacyId] = (int) DB::table('tratamientos')->insertGetId($values + [
                 'created_at' => $values['updated_at'],
             ]);
         }
+
+        return $ids;
+    }
+
+    /**
+     * @param  list<array<string, string>>  $rows
+     * @param  array<int, int>  $tratamientoIds
+     * @param  array<int, int>  $insumoIds
+     */
+    private function importTratamientosInsumos(array $rows, array $tratamientoIds, array $insumoIds): void
+    {
+        $now = now();
+
+        foreach ($rows as $row) {
+            $tratamientoId = $this->mappedId($tratamientoIds, $this->integer($row, 'tratamiento_id'), 'tratamiento');
+            $insumoId = $this->mappedId($insumoIds, $this->integer($row, 'insumo_id'), 'insumo');
+            $tratamientoClinicaId = (int) DB::table('tratamientos')->where('id', $tratamientoId)->value('clinica_id');
+            $insumoClinicaId = (int) DB::table('insumos')->where('id', $insumoId)->value('clinica_id');
+
+            if ($tratamientoClinicaId !== $insumoClinicaId) {
+                throw new RuntimeException("El tratamiento [{$tratamientoId}] y el insumo [{$insumoId}] pertenecen a clinicas diferentes.");
+            }
+
+            $cantidad = $this->nullable($row['cantidad']);
+            $values = [
+                'cantidad' => $cantidad === null ? null : (float) $cantidad,
+                'updated_at' => $now,
+            ];
+            $existing = DB::table('insumo_tratamiento')
+                ->where('tratamiento_id', $tratamientoId)
+                ->where('insumo_id', $insumoId);
+
+            if ($existing->exists()) {
+                if ($values['cantidad'] === null) {
+                    unset($values['cantidad']);
+                }
+                $existing->update($values);
+
+                continue;
+            }
+
+            DB::table('insumo_tratamiento')->insert($values + [
+                'tratamiento_id' => $tratamientoId,
+                'insumo_id' => $insumoId,
+                'created_at' => $now,
+            ]);
+        }
+    }
+
+    private function eliminarCatalogoLegacyRedundante(): int
+    {
+        $candidatos = DB::table('insumos as insumo')
+            ->join('insumos_tratamiento as tipo', 'tipo.id', '=', 'insumo.insumo_tratamiento_id')
+            ->whereColumn('insumo.nombre', 'tipo.nombre')
+            ->where('insumo.cantidad', '')
+            ->where('insumo.cantidad_numerica', 0)
+            ->where('insumo.stock_minimo', 0)
+            ->where('tipo.descripcion', '')
+            ->whereNull('insumo.deleted_at')
+            ->whereNull('tipo.deleted_at')
+            ->whereNotExists(fn ($query) => $query->selectRaw('1')
+                ->from('insumo_tratamiento as relacion')
+                ->whereColumn('relacion.insumo_id', 'insumo.id'))
+            ->whereNotExists(fn ($query) => $query->selectRaw('1')
+                ->from('insumos_solicitados_detalle as detalle')
+                ->whereColumn('detalle.insumo_id', 'insumo.id'))
+            ->get(['insumo.id', 'tipo.id as tipo_id']);
+
+        $now = now();
+        if ($candidatos->isNotEmpty()) {
+            DB::table('insumos')->whereIn('id', $candidatos->pluck('id'))->update([
+                'deleted_at' => $now,
+                'updated_at' => $now,
+            ]);
+        }
+        $depurados = $candidatos->count();
+
+        foreach ($candidatos->pluck('tipo_id')->unique() as $tipoId) {
+            $tieneInsumosActivos = DB::table('insumos')
+                ->where('insumo_tratamiento_id', $tipoId)
+                ->whereNull('deleted_at')
+                ->exists();
+            $tieneSolicitudes = DB::table('insumos_solicitados')
+                ->where('insumo_tratamiento_id', $tipoId)
+                ->exists();
+
+            if (! $tieneInsumosActivos && ! $tieneSolicitudes) {
+                $depurados += DB::table('insumos_tratamiento')->where('id', $tipoId)->update([
+                    'deleted_at' => $now,
+                    'updated_at' => $now,
+                ]);
+            }
+        }
+
+        $depurados += DB::table('insumos_tratamiento as tipo')
+            ->where('tipo.descripcion', '')
+            ->whereNull('tipo.deleted_at')
+            ->whereNotExists(fn ($query) => $query->selectRaw('1')
+                ->from('insumos')
+                ->whereColumn('insumos.insumo_tratamiento_id', 'tipo.id'))
+            ->whereNotExists(fn ($query) => $query->selectRaw('1')
+                ->from('insumos_solicitados')
+                ->whereColumn('insumos_solicitados.insumo_tratamiento_id', 'tipo.id'))
+            ->update([
+                'deleted_at' => $now,
+                'updated_at' => $now,
+            ]);
+
+        return $depurados;
     }
 
     /**

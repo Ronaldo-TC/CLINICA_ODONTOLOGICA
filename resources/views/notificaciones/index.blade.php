@@ -39,11 +39,11 @@
         <table>
             <thead>
                 <tr>
-                    <th style="width:120px;">Fecha</th>
-                    <th style="width:130px;">Tipo</th>
+                    <th class="table-heading--date">Fecha</th>
+                    <th class="table-heading--type">Tipo</th>
                     <th>Título</th>
                     <th>Detalle</th>
-                    <th style="width:150px;">Acciones</th>
+                    <th class="table-heading--row-actions">Acciones</th>
                 </tr>
             </thead>
             <tbody id="tbodyNotificaciones">
@@ -52,7 +52,7 @@
                     <td>
                         <small>{{ $n->created_at?->format('d/m/Y H:i') }}</small>
                         <br>
-                        <small style="color: var(--muted);">{{ $n->tiempo_relativo }}</small>
+                        <small class="text-muted">{{ $n->tiempo_relativo }}</small>
                     </td>
                     <td>
                         <span class="badge badge-{{ $n->tono === 'danger' ? 'danger' : ($n->tono === 'warning' ? 'warning' : ($n->tono === 'success' ? 'success' : 'info')) }}">

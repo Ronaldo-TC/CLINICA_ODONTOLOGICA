@@ -62,7 +62,6 @@ class FlujoSolicitudTest extends TestCase
             'cantidad_numerica' => 10,
             'cantidad' => 'unidades',
             'stock_minimo' => 2,
-            'costo_unitario' => 5,
             'insumo_tratamiento_id' => $tipo->id,
             'clinica_id' => $clinica->id,
         ]);
@@ -150,6 +149,16 @@ class FlujoSolicitudTest extends TestCase
             $insumo->id,
             $datos->json('detalles.0.insumo_id')
         );
+        $datos->assertJsonPath('detalles.0.cantidad_solicitada', 4)
+            ->assertJsonPath('detalles.0.cantidad_entregada', 4)
+            ->assertJsonPath('detalles.0.cantidad_utilizada', 0)
+            ->assertJsonPath('detalles.0.cantidad_pendiente', 0)
+            ->assertJsonPath('detalles.0.stock_actual', 6);
+
+        $this->actingAs($admin)
+            ->getJson(route('solicitudes-insumos.tabla', ['buscar' => $case['admission']->paciente->ci]))
+            ->assertOk()
+            ->assertJsonPath('total', 1);
     }
 
     public function test_no_se_puede_entregar_una_solicitud_pendiente(): void
@@ -170,7 +179,6 @@ class FlujoSolicitudTest extends TestCase
             'cantidad_numerica' => 5,
             'cantidad' => 'unidades',
             'stock_minimo' => 1,
-            'costo_unitario' => 1,
             'insumo_tratamiento_id' => $tipo->id,
             'clinica_id' => $clinica->id,
         ]);
@@ -222,7 +230,6 @@ class FlujoSolicitudTest extends TestCase
             'cantidad_numerica' => 5,
             'cantidad' => 'unidades',
             'stock_minimo' => 1,
-            'costo_unitario' => 1,
             'insumo_tratamiento_id' => $tipo->id,
             'clinica_id' => $clinica->id,
         ]);
@@ -257,12 +264,17 @@ class FlujoSolicitudTest extends TestCase
         $respuesta->assertOk();
         $respuesta->assertSee('id="modalSolicitud"', false);
         $respuesta->assertSee('id="modalEntregar"', false);
+        $respuesta->assertSee('id="modalDetalleSolicitud"', false);
+        $respuesta->assertSee('id="detalleSolicitudInsumos"', false);
         $respuesta->assertSee('window.SolicitudModal', false);
         $respuesta->assertSee('id="tbodySolicitudes"', false);
         $respuesta->assertSee('id="filtro-buscar"', false);
+        $respuesta->assertSee('Solicitante y paciente');
+        $respuesta->assertSee('Responsables');
         // La API del modal realmente debe existir para que el botón funcione
         $respuesta->assertSee('abrirCrear()', false);
         $respuesta->assertSee('abrirEdicion(data)', false);
+        $respuesta->assertSee('abrirDetalle(id)', false);
     }
 
     public function test_el_menu_lateral_incluye_solicitudes_de_insumos(): void
@@ -300,7 +312,6 @@ class FlujoSolicitudTest extends TestCase
             'cantidad_numerica' => 100,
             'cantidad' => 'cajas',
             'stock_minimo' => 5,
-            'costo_unitario' => 30,
             'insumo_tratamiento_id' => $tipo->id,
             'clinica_id' => $clinica->id,
         ]);

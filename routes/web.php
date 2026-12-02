@@ -42,6 +42,9 @@ Route::middleware(['auth.session'])->group(function () {
     Route::get('/mis-inscripciones', [EspecialidadController::class, 'misInscripciones'])
         ->middleware('auth.session')
         ->name('especialidades.mis-inscripciones');
+    Route::delete('/mis-inscripciones/{clinica}', [EspecialidadController::class, 'darDeBaja'])
+        ->whereNumber('clinica')
+        ->name('especialidades.mis-inscripciones.destroy');
 
     Route::prefix('especialidades')->name('especialidades.')->controller(EspecialidadController::class)->group(function () {
 
@@ -120,7 +123,13 @@ Route::middleware(['auth.session'])->group(function () {
             Route::get('/{paciente}', 'show')->name('show');
         });
 
+        Route::post('/{paciente}/solicitudes-radiologicas', [SolicitudRadiologicaController::class, 'storeDesdePacientes'])
+            ->middleware('permission:admisiones.crear|admisiones.gestionar')
+            ->name('solicitudes-radiologicas.store');
+
         Route::middleware('permission:pacientes.crear|pacientes.gestionar')->group(function () {
+            Route::post('/verificar-restauracion', 'verificarRestauracion')->name('verificar-restauracion');
+            Route::post('/restaurar', 'restaurarEliminado')->name('restaurar');
             Route::post('/', 'store')->name('store');
         });
 
@@ -205,6 +214,7 @@ Route::middleware(['auth.session'])->group(function () {
 
             Route::get('/{historia}/datos', 'datos')->name('datos');
             Route::get('/{historia}/seguimiento/{seccion}', 'seguimiento')->name('seguimiento');
+            Route::get('/{historia}/plan-clinico-pendiente', 'detallePlanClinico')->name('plan-clinico-pendiente');
 
             /* ---- Archivos adjuntos ---- */
             Route::get('/{id}/archivos', 'archivos')->name('archivos');
@@ -230,14 +240,14 @@ Route::middleware(['auth.session'])->group(function () {
     });
 
     Route::post('/historias/{historia}/solicitudes-radiologicas', [SolicitudRadiologicaController::class, 'store'])
-        ->middleware('permission:radiologias.crear|radiologias.gestionar')
         ->name('historias.solicitudes-radiologicas.store');
     Route::post('/solicitudes-radiologicas/{solicitud}/revisar', [SolicitudRadiologicaController::class, 'revisar'])
-        ->middleware('permission:radiologias.revisar|radiologias.gestionar')
         ->name('solicitudes-radiologicas.revisar');
     Route::post('/solicitudes-radiologicas/{solicitud}/reenviar', [SolicitudRadiologicaController::class, 'reenviar'])
-        ->middleware('permission:radiologias.crear|radiologias.gestionar')
         ->name('solicitudes-radiologicas.reenviar');
+    Route::post('/historias/{historia}/aprobar-plan-clinico', [HistoriaController::class, 'aprobarPlanClinico'])
+        ->middleware('permission:atenciones.autorizar|atenciones.gestionar')
+        ->name('historias.aprobar-plan-clinico');
     Route::post('/cajas/solicitudes-radiologicas/{solicitud}/pago', [SolicitudRadiologicaController::class, 'pagar'])
         ->middleware('permission:cajas.crear|cajas.gestionar')
         ->name('cajas.solicitudes-radiologicas.pago');
@@ -260,7 +270,7 @@ Route::middleware(['auth.session'])->group(function () {
         Route::post('/{tratamiento}/culminar', 'culminar')->middleware('permission:atenciones.autorizar|atenciones.gestionar')->name('culminar');
     });
 
-    Route::post('/tratamientos-realizados/{tratamiento}/sesiones', [TratamientoController::class, 'registrarSesion'])->middleware('permission:historias.editar|historias.gestionar')->name('sesiones-atencion.store');
+    Route::post('/historias/{historia}/sesiones', [TratamientoController::class, 'registrarSesion'])->middleware('permission:historias.editar|historias.gestionar')->name('sesiones-atencion.store');
     Route::post('/sesiones-atencion/{sesion}/autorizar', [TratamientoController::class, 'autorizarSesion'])->middleware('permission:historias.autorizar|historias.gestionar')->name('sesiones-atencion.autorizar');
 
     Route::prefix('tratamientos')->name('tratamientos.')->controller(TratamientoController::class)->group(function () {
@@ -274,6 +284,8 @@ Route::middleware(['auth.session'])->group(function () {
         });
 
         Route::middleware('permission:tratamientos.crear|tratamientos.gestionar')->group(function () {
+            Route::post('/verificar-restauracion', 'verificarRestauracion')->name('verificar-restauracion');
+            Route::post('/restaurar', 'restaurarEliminado')->name('restaurar');
             Route::post('/', 'store')->name('store');
         });
 
@@ -369,6 +381,8 @@ Route::middleware(['auth.session'])->group(function () {
         });
 
         Route::middleware('permission:insumos.crear|insumos.gestionar')->group(function () {
+            Route::post('/verificar-restauracion', 'verificarRestauracion')->name('verificar-restauracion');
+            Route::post('/restaurar', 'restaurarEliminado')->name('restaurar');
             Route::post('/', 'store')->name('store');
         });
 
@@ -434,6 +448,8 @@ Route::middleware(['auth.session'])->group(function () {
         Route::get('/{esterilizacion}/control', 'control')->middleware('permission:esterilizaciones.ver|esterilizaciones.gestionar')->name('control');
         Route::post('/{esterilizacion}/autorizar', 'autorizar')->middleware('permission:esterilizaciones.autorizar|esterilizaciones.gestionar')->name('autorizar');
         Route::post('/{esterilizacion}/movimiento', 'movimiento')->middleware('permission:esterilizaciones.gestionar')->name('movimiento');
+        Route::post('/{esterilizacion}/lista-recojo', 'marcarLista')->middleware('permission:esterilizaciones.gestionar')->name('lista-recojo');
+        Route::post('/{esterilizacion}/confirmar-recojo', 'confirmarRecojo')->middleware('permission:esterilizaciones.ver|esterilizaciones.gestionar')->name('confirmar-recojo');
         Route::post('/{esterilizacion}/preparar', 'preparar')->middleware('permission:esterilizaciones.gestionar')->name('preparar');
         Route::post('/{esterilizacion}/ciclos', 'registrarCiclo')->middleware('permission:esterilizaciones.gestionar')->name('ciclos.store');
         Route::post('/{esterilizacion}/ciclos/{ciclo}/revision', 'revisarCiclo')->middleware('permission:esterilizaciones.gestionar')->name('ciclos.revisar');
@@ -467,8 +483,8 @@ Route::middleware(['auth.session'])->group(function () {
        RADIOLOGÍA
        ============================================================ */
     Route::prefix('radiologia')->name('radiologia.')->controller(RadiologiaController::class)->group(function () {
-        Route::get('/{radiologia}/visor', 'visor')->middleware('permission:radiologias.ver|radiologias.gestionar')->name('visor');
-        Route::get('/{radiologia}/archivos/{archivo}', 'archivo')->middleware('permission:radiologias.ver|radiologias.gestionar')->name('archivos.ver');
+        Route::get('/{radiologia}/visor', 'visor')->middleware('permission:radiologias.ver|radiologias.gestionar|admisiones.ver|admisiones.gestionar')->name('visor');
+        Route::get('/{radiologia}/archivos/{archivo}', 'archivo')->middleware('permission:radiologias.ver|radiologias.gestionar|admisiones.ver|admisiones.gestionar')->name('archivos.ver');
         Route::post('/{radiologia}/archivos', 'guardarArchivos')->middleware('permission:radiologias.editar|radiologias.gestionar')->name('archivos.store');
 
         Route::middleware('permission:radiologias.ver|radiologias.gestionar')->group(function () {
@@ -517,6 +533,7 @@ Route::middleware(['auth.session'])->group(function () {
 
         Route::middleware('permission:cajas.crear|cajas.gestionar')->group(function () {
             Route::post('/', 'store')->name('store');
+            Route::post('/carrito', 'storeCarrito')->name('carrito.store');
         });
 
         Route::middleware('permission:cajas.editar|cajas.gestionar')->group(function () {
@@ -603,6 +620,8 @@ Route::middleware(['auth.session'])->group(function () {
         });
 
         Route::middleware('permission:usuarios.crear|usuarios.gestionar')->group(function () {
+            Route::post('/verificar-restauracion', 'verificarRestauracion')->name('verificar-restauracion');
+            Route::post('/restaurar', 'restaurarEliminado')->name('restaurar');
             Route::post('/', 'store')->name('store');
         });
 
@@ -657,6 +676,8 @@ Route::middleware(['auth.session'])->group(function () {
         });
 
         Route::middleware('permission:clinicas.crear|clinicas.gestionar')->group(function () {
+            Route::post('/verificar-restauracion', 'verificarRestauracion')->name('verificar-restauracion');
+            Route::post('/restaurar', 'restaurarEliminado')->name('restaurar');
             Route::post('/', 'store')->name('store');
         });
 

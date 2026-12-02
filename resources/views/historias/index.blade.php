@@ -1,105 +1,144 @@
 @extends('layouts.app')
 
-@section('title', 'Historias Clínicas')
+@section('title', $esPortalEstudiante ? 'Mis Historias Clínicas' : ($esDocente ? 'Historias de mis estudiantes' : 'Historias Clínicas'))
+
+@php
+    $esPortalEstudiante = auth()->user()->hasAnyRole(['estudiante', 'interno']);
+    $puedeAdministrarHistorias = !$esPortalEstudiante
+        && auth()->user()->canAny(['historias.editar', 'historias.eliminar']);
+@endphp
 
 @section('content')
-
-<div class="dashboard-toolbar">
-    <div class="toolbar-info">
-        <span class="toolbar-dot live"></span>
-        <span id="crud-total-label">{{ $registros->total() }} historias registradas</span>
-    </div>
-    <div class="toolbar-actions">
-        <x-boton-reporte ruta="historias.reporte" />
-        @can('historias.crear')
-        <button type="button" class="btn btn-primary" id="btnNuevaHistoria">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                stroke-linecap="round" stroke-linejoin="round">
-                <line x1="12" y1="5" x2="12" y2="19" />
-                <line x1="5" y1="12" x2="19" y2="12" />
-            </svg>
-            Nueva Historia
-        </button>
-        @endcan
-    </div>
-</div>
-
-<div class="card">
-    <div class="card-header">
-        <h2>Historias Clínicas</h2>
-        <div class="card-header-actions">
-            <span class="tabla-status" id="crud-status">
-                <span class="dot"></span>
-                <span id="crud-status-text">Cargando...</span>
-            </span>
+<div class="student-patients-page">
+    <section class="student-patients-hero">
+        <div class="student-patients-hero__main">
+            <span class="student-patients-hero__icon" aria-hidden="true"><x-icono nombre="historia" /></span>
+            <div>
+                <h1>{{ $esPortalEstudiante ? 'Mis Historias Clínicas' : ($esDocente ? 'Historias de mis estudiantes' : 'Historias Clínicas') }}</h1>
+                <p>
+                    @if($esPortalEstudiante)
+                        Consulta tus historias asignadas y gestiona la atención clínica de cada paciente.
+                    @elseif($esDocente)
+                        Revisa y acompaña las historias clínicas de los estudiantes que tienes asignados.
+                    @else
+                        Consulta cada expediente y accede a las herramientas de seguimiento habilitadas para tu rol.
+                    @endif
+                </p>
+            </div>
         </div>
-    </div>
+        <div class="student-patients-hero__aside">
+            <div class="student-patients-total" aria-label="Total de historias clínicas">
+                <strong id="crud-total-label">{{ $registros->total() }}</strong>
+                <span>{{ $esPortalEstudiante ? 'historias asignadas' : ($esDocente ? 'historias supervisadas' : 'historias registradas') }}</span>
+            </div>
+            @if($esPortalEstudiante)
+                <a class="btn btn-secondary" href="{{ route('estudiante.derivados') }}">
+                    <x-icono nombre="asignar" /> Pacientes derivados
+                </a>
+            @else
+                <x-boton-reporte ruta="historias.reporte" />
+                @can('historias.crear')
+                    <button type="button" class="btn btn-primary" id="btnNuevaHistoria">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                            stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="12" y1="5" x2="12" y2="19" />
+                            <line x1="5" y1="12" x2="19" y2="12" />
+                        </svg>
+                        Nueva Historia
+                    </button>
+                @endcan
+            @endif
+        </div>
+    </section>
 
-    {{-- Filtros --}}
-    <div class="card-body" style="padding-bottom: 14px;">
-        <div class="form-grid">
-            <div class="form-group">
-                <label>Buscar</label>
+    <div class="student-patient-filters student-patient-filters--management" @if($esPortalEstudiante) data-estudiante-filtros @endif>
+        <div class="form-group">
+            <label for="filtro-buscar">Buscar</label>
+            <div class="student-patient-search">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <circle cx="11" cy="11" r="8" />
+                    <path d="m21 21-4.35-4.35" />
+                </svg>
                 <input type="text" id="filtro-buscar" class="form-control"
-                    placeholder="Paciente, CI o archivo..."
-                    autocomplete="off">
+                    value="{{ request('buscar') }}" placeholder="Paciente, CI o archivo..." autocomplete="off">
             </div>
+        </div>
 
-            <div class="form-group">
-                <label>Clínica</label>
-                <select id="filtro-clinica" class="form-control">
-                    <option value="">Todas las clínicas</option>
-                    @foreach ($clinicas as $c)
-                    <option value="{{ $c->id }}">{{ $c->especialidad }}</option>
-                    @endforeach
-                </select>
-            </div>
+        <div class="form-group">
+            <label for="filtro-clinica">Clínica</label>
+            <select id="filtro-clinica" class="form-control">
+                <option value="">Todas las clínicas</option>
+                @foreach ($clinicas as $c)
+                    <option value="{{ $c->id }}" @selected(request('clinica_id') == $c->id)>{{ $c->especialidad }}</option>
+                @endforeach
+            </select>
+        </div>
 
-            <div class="form-group">
-                <label>&nbsp;</label>
-                <button type="button" class="btn btn-secondary" id="btnLimpiarFiltros">
-                    Limpiar
-                </button>
-            </div>
+        <div class="form-group">
+            <label for="filtro-desde">Abierta desde</label>
+            <input type="date" id="filtro-desde" value="{{ request('desde') }}" class="form-control">
+        </div>
+
+        <div class="form-group">
+            <label for="filtro-hasta">Abierta hasta</label>
+            <input type="date" id="filtro-hasta" value="{{ request('hasta') }}" class="form-control">
+        </div>
+
+        <div class="form-group student-patient-filters__actions">
+            <label>&nbsp;</label>
+            <button type="button" class="btn btn-secondary" id="btnLimpiarFiltros">Limpiar</button>
         </div>
     </div>
 
-    {{-- Tabla --}}
-    <div class="table-wrap">
-        <table>
-            <thead>
-                <tr>
-                    <th>#</th>
-                    <th>Paciente</th>
-                    <th>Clínica</th>
-                    <th>Estudiante</th>
-                    <th>Docente</th>
-                    <th>Tratamientos</th>
-                    <th>Cajas</th>
-                    <th>Insumos</th>
-                    <th>Esterilizaciones</th>
-                    <th>Estado</th>
-                    <th>Acciones</th>
-                </tr>
-            </thead>
-            <tbody id="tbodyHistorias">
-                @include('historias.partials.filas')
-            </tbody>
-        </table>
+    <div class="student-patient-filter-status">
+        <span class="tabla-status" id="crud-status">
+            <span class="dot"></span>
+            <span id="crud-status-text">Cargando...</span>
+        </span>
     </div>
 
-    <div id="paginacionWrap">{{ $registros->links() }}</div>
+    <div data-estudiante-tabla>
+        @fragment('tabla-estudiante')
+        <div class="student-patient-table{{ $puedeAdministrarHistorias ? ' student-patient-table--management' : '' }}">
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Paciente y ficha</th>
+                            <th>{{ $esPortalEstudiante ? 'Atención clínica' : 'Asignación clínica' }}</th>
+                            <th>Estado y actividad</th>
+                            <th>Seguimiento</th>
+                            @if($puedeAdministrarHistorias)
+                                <th>Administración</th>
+                            @endif
+                        </tr>
+                    </thead>
+                    <tbody id="tbodyHistorias">
+                        @include('historias.partials.filas')
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="student-patient-pagination" id="paginacionWrap">{{ $registros->links() }}</div>
+        @endfragment
+    </div>
 </div>
 
-@include('historias.partials.modal')
+{{-- Modales --}}
+@unless($esPortalEstudiante)
+    @include('historias.partials.modal')
+@endunless
+@if($esDocente)
+    @include('historias.partials.modal-aprobar-plan-clinico')
+@endif
 @include('historias.partials.modal-seguimiento')
+
 @if(auth()->user()->hasAnyRole(['estudiante', 'interno']))
     @canany(['solicitudes-insumos.crear', 'solicitudes-insumos.gestionar', 'insumos.gestionar'])
         @include('solicitudes-insumos.partials.modal-designado')
     @endcanany
 @endif
-
-
 @endsection
 
 @push('scripts')
@@ -122,9 +161,12 @@
         const $status = document.getElementById('crud-status');
         const $statusText = document.getElementById('crud-status-text');
         const $totalLabel = document.getElementById('crud-total-label');
+        const columnasTabla = @json($puedeAdministrarHistorias ? 5 : 4);
 
         const $filtroBuscar = document.getElementById('filtro-buscar');
         const $filtroClinica = document.getElementById('filtro-clinica');
+        const $filtroDesde = document.getElementById('filtro-desde');
+        const $filtroHasta = document.getElementById('filtro-hasta');
         const $btnLimpiar = document.getElementById('btnLimpiarFiltros');
 
         let debounceTimer = null;
@@ -165,7 +207,7 @@
                 el.style.opacity = '0';
                 el.style.transform = 'translateY(20px) scale(0.95)';
                 setTimeout(() => el.remove(), 300);
-            }, 3200);
+            }, window.NOTIFICATION_DURATION_MS ?? 5000);
         }
 
         function setStatus(state, text) {
@@ -188,6 +230,8 @@
             const params = new URLSearchParams();
             if ($filtroBuscar?.value.trim()) params.set('buscar', $filtroBuscar.value.trim());
             if ($filtroClinica?.value) params.set('clinica_id', $filtroClinica.value);
+            if ($filtroDesde?.value) params.set('desde', $filtroDesde.value);
+            if ($filtroHasta?.value) params.set('hasta', $filtroHasta.value);
             if (page > 1) params.set('page', page);
 
             try {
@@ -204,13 +248,13 @@
 
                 $tbody.innerHTML = data.filas || '';
                 $pagWrap.innerHTML = data.paginacion || '';
-                $totalLabel.textContent = `${data.total} historias registradas`;
+                $totalLabel.textContent = data.total;
 
                 setStatus('idle');
             } catch (err) {
                 console.error('[Historias] Error:', err);
                 $tbody.innerHTML = `
-                <tr><td colspan="11">
+                <tr><td colspan="${columnasTabla}">
                     <div class="empty-state"><p>Error al cargar historias.</p></div>
                 </td></tr>`;
                 setStatus('error', 'Error al cargar');
@@ -225,10 +269,14 @@
             debounceTimer = setTimeout(() => cargarTabla(1), 300);
         });
         $filtroClinica?.addEventListener('change', () => cargarTabla(1));
+        $filtroDesde?.addEventListener('change', () => cargarTabla(1));
+        $filtroHasta?.addEventListener('change', () => cargarTabla(1));
 
         $btnLimpiar?.addEventListener('click', () => {
             $filtroBuscar.value = '';
             $filtroClinica.value = '';
+            $filtroDesde.value = '';
+            $filtroHasta.value = '';
             cargarTabla(1);
         });
 
@@ -263,7 +311,6 @@
                     break;
             }
         });
-
 
         async function abrirEdicion(id) {
             setStatus('loading', 'Cargando datos...');

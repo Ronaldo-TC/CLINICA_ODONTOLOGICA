@@ -7,49 +7,74 @@
     const id = document.getElementById('formInsumoId');
     const method = document.getElementById('formMethod');
     const clinica = document.getElementById('clinica_id');
-    const tratamiento = document.getElementById('insumo-tratamiento');
+    const tratamientos = document.getElementById('insumo-tratamiento-list');
     const actuales = document.getElementById('insumo-tratamientos-actuales');
     const guardar = document.getElementById('btnGuardarInsumo');
     const guardarTexto = document.getElementById('btnGuardarInsumoText');
     const errorBox = document.getElementById('formInsumoError');
     const errorTexto = document.getElementById('formInsumoErrorText');
     let asignados = [];
-    let clinicaOriginal = null;
     let requestSequence = 0;
     let cargando = false;
     let guardando = false;
 
+    function tratamientosSeleccionados() {
+        return [...tratamientos.querySelectorAll('input[name="tratamiento_ids[]"]:checked')];
+    }
+
+    function actualizarConteoTratamientos() {
+        const total = tratamientosSeleccionados().length;
+        actuales.textContent = `${total} ${total === 1 ? 'seleccionado' : 'seleccionados'}`;
+    }
+
+    function deshabilitarTratamientos(deshabilitado) {
+        tratamientos.classList.toggle('is-disabled', deshabilitado);
+        tratamientos.setAttribute('aria-disabled', String(deshabilitado));
+        tratamientos.querySelectorAll('input').forEach(input => {input.disabled = deshabilitado;});
+    }
+
+    function mostrarEstadoTratamientos(mensaje) {
+        const estado = document.createElement('p');
+        estado.className = 'insumo-treatment-empty';
+        estado.textContent = mensaje;
+        tratamientos.replaceChildren(estado);
+        actualizarConteoTratamientos();
+    }
+
     function actualizarGuardar() {
-        guardar.disabled = guardando || cargando || (tratamiento.required && (!clinica.value || tratamiento.disabled));
+        guardar.disabled = guardando || cargando || !clinica.value || tratamientosSeleccionados().length === 0;
         guardarTexto.textContent = guardando ? 'Guardando...' : (id.value ? 'Actualizar Insumo' : 'Registrar Insumo');
     }
 
     function clearErrors() {
         form.querySelectorAll('[data-error-for]').forEach(element => {element.textContent = '';});
-        form.querySelectorAll('.form-control').forEach(element => element.classList.remove('is-invalid'));
+        form.querySelectorAll('.form-control, .insumo-treatment-list').forEach(element => {
+            element.classList.remove('is-invalid');
+            element.removeAttribute('aria-invalid');
+        });
         errorBox.style.display = 'none';
     }
 
     function mostrarErrores(errors, message = 'Corrige los errores marcados en rojo.') {
         Object.entries(errors).forEach(([field, messages]) => {
-            const element = form.querySelector(`[data-error-for="${field}"]`);
+            const baseField = field.replace(/\.\d+$/, '');
+            const element = form.querySelector(`[data-error-for="${baseField}"]`);
             if (element) element.textContent = Array.isArray(messages) ? messages[0] : messages;
-            form.querySelector(`[name="${field}"]`)?.classList.add('is-invalid');
+            const control = form.querySelector(`[name="${baseField}"], [name="${baseField}[]"]`)
+                ?? (baseField === 'tratamiento_ids' ? tratamientos : null);
+            control?.classList.add('is-invalid');
+            control?.setAttribute('aria-invalid', 'true');
         });
         errorTexto.textContent = message;
         errorBox.style.display = 'flex';
     }
 
-    async function cargarTratamientos(selected = '') {
+    async function cargarTratamientos(selected = []) {
         const sequence = ++requestSequence;
         const clinicaId = clinica.value;
-        const compartido = String(clinicaOriginal) === clinicaId && asignados.length > 1;
-        tratamiento.required = !compartido;
-        actuales.textContent = compartido
-            ? 'Asignado a: ' + asignados.map(item => item.nombre).join(', ') + '. Seleccionar otro tratamiento agrega la relación y conserva las actuales.'
-            : '';
-        tratamiento.replaceChildren(new Option(clinicaId ? 'Cargando tratamientos...' : 'Primero seleccione una clínica', ''));
-        tratamiento.disabled = true;
+        const seleccionados = new Set(selected.map(value => String(value)));
+        mostrarEstadoTratamientos(clinicaId ? 'Cargando tratamientos...' : 'Primero seleccione una clínica.');
+        deshabilitarTratamientos(true);
         cargando = Boolean(clinicaId);
         actualizarGuardar();
         if (!clinicaId) return;
@@ -60,17 +85,32 @@
             const result = await response.json();
             if (sequence !== requestSequence) return;
             if (!response.ok) throw new Error(result.message || 'No se pudieron cargar los tratamientos.');
-            tratamiento.replaceChildren(new Option(compartido ? 'Mantener tratamientos actuales' : 'Seleccione un tratamiento', ''));
-            result.forEach(item => tratamiento.add(new Option(item.nombre, item.id)));
-            if (!result.length && !compartido) {
-                tratamiento.replaceChildren(new Option('Esta clínica no tiene tratamientos registrados', ''));
-            } else {
-                tratamiento.disabled = false;
-                if (selected) tratamiento.value = String(selected);
+            if (!result.length) {
+                mostrarEstadoTratamientos('Esta clínica no tiene tratamientos registrados.');
+
+                return;
             }
+
+            const opciones = result.map(item => {
+                const opcion = document.createElement('label');
+                opcion.className = 'insumo-treatment-option';
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.name = 'tratamiento_ids[]';
+                checkbox.value = item.id;
+                checkbox.checked = seleccionados.has(String(item.id));
+                const nombre = document.createElement('span');
+                nombre.textContent = item.nombre;
+                opcion.append(checkbox, nombre);
+
+                return opcion;
+            });
+            tratamientos.replaceChildren(...opciones);
+            deshabilitarTratamientos(false);
+            actualizarConteoTratamientos();
         } catch (failure) {
             if (sequence !== requestSequence) return;
-            tratamiento.replaceChildren(new Option('No se pudieron cargar los tratamientos', ''));
+            mostrarEstadoTratamientos('No se pudieron cargar los tratamientos.');
             mostrarErrores({}, failure.message);
         } finally {
             if (sequence === requestSequence) {
@@ -99,14 +139,11 @@
         id.value = '';
         method.value = 'POST';
         asignados = [];
-        clinicaOriginal = null;
         cargando = false;
         guardando = false;
         clinica.disabled = false;
-        tratamiento.required = true;
-        tratamiento.disabled = true;
-        tratamiento.replaceChildren(new Option('Primero seleccione una clínica', ''));
-        actuales.textContent = '';
+        mostrarEstadoTratamientos('Primero seleccione una clínica.');
+        deshabilitarTratamientos(true);
         clearErrors();
         actualizarGuardar();
     }
@@ -119,6 +156,11 @@
     clinica.addEventListener('change', () => {
         clearErrors();
         return cargarTratamientos();
+    });
+    tratamientos.addEventListener('change', () => {
+        clearErrors();
+        actualizarConteoTratamientos();
+        actualizarGuardar();
     });
     modal.addEventListener('click', event => {
         if (event.target === modal || event.target.closest('[data-modal-close]')) closeModal();
@@ -138,7 +180,7 @@
         const url = isEdit ? form.dataset.update.replace('__INSUMO__', encodeURIComponent(id.value)) : form.dataset.store;
         guardando = true;
         clinica.disabled = true;
-        tratamiento.disabled = true;
+        deshabilitarTratamientos(true);
         actualizarGuardar();
         try {
             const response = await fetch(url, {
@@ -162,7 +204,7 @@
             if (sequence === requestSequence) {
                 guardando = false;
                 clinica.disabled = false;
-                tratamiento.disabled = false;
+                deshabilitarTratamientos(false);
                 actualizarGuardar();
             }
         }
@@ -175,14 +217,13 @@
             titulo.textContent = 'Editar Insumo';
             method.value = 'PUT';
             id.value = registro.id;
-            for (const field of ['nombre', 'cantidad_numerica', 'cantidad', 'stock_minimo', 'costo_unitario']) {
+            for (const field of ['nombre', 'cantidad_numerica', 'cantidad', 'stock_minimo']) {
                 form.elements.namedItem(field).value = registro[field] ?? '';
             }
             asignados = data.tratamientosAsignados ?? registro.tratamientos ?? [];
-            clinicaOriginal = registro.clinica_id;
             clinica.value = String(registro.clinica_id ?? '');
             openModal();
-            await cargarTratamientos(asignados.length === 1 ? asignados[0].id : '');
+            await cargarTratamientos(asignados.map(item => item.id));
         },
     };
 })();

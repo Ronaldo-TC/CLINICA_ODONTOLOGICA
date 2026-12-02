@@ -25,7 +25,7 @@ trait CreatesClinicalCase
     }
 
     /** @return array{student: Usuario, teacher: Usuario, clinic: Clinica, admission: Admision, history: HistoriaClinica, treatment: Tratamiento} */
-    private function clinicalCase(): array
+    private function clinicalCase(bool $withApprovedProgress = true): array
     {
         $student = $this->clinicalUser('estudiante');
         $teacher = $this->clinicalUser('docente');
@@ -43,17 +43,41 @@ trait CreatesClinicalCase
             'precio_asignado' => true,
         ]);
 
-        return compact('student', 'teacher', 'clinic', 'admission', 'history', 'treatment');
+        $case = compact('student', 'teacher', 'clinic', 'admission', 'history', 'treatment');
+
+        if ($withApprovedProgress) {
+            $this->createHistoryProgress($case);
+        }
+
+        return $case;
     }
 
     /** @return array<string, mixed> */
     private function approvedProgress(): array
     {
-        $case = $this->clinicalCase();
+        $case = $this->clinicalCase(false);
         $case['realized'] = TratamientoRealizado::create(['historia_clinica_id' => $case['history']->id, 'tratamiento_id' => $case['treatment']->id, 'clinica_id' => $case['clinic']->id, 'estado' => 'en_proceso', 'autorizado_por' => $case['teacher']->id, 'fecha_autorizacion' => now(), 'pieza_dental' => '16']);
-        $case['session'] = SesionAtencion::create(['tratamiento_realizado_id' => $case['realized']->id, 'estudiante_id' => $case['student']->id, 'docente_id' => $case['teacher']->id, 'fecha' => today(), 'descripcion' => 'Avance', 'autorizado' => true, 'autorizado_por' => $case['teacher']->id, 'fecha_autorizacion' => now()]);
+        $case['session'] = $this->createHistoryProgress($case);
 
         return $case;
+    }
+
+    /** @param array<string, mixed> $case */
+    private function createHistoryProgress(array $case, bool $authorized = true): SesionAtencion
+    {
+        return SesionAtencion::create([
+            'historia_clinica_id' => $case['history']->id,
+            'tratamiento_realizado_id' => null,
+            'estudiante_id' => $case['student']->id,
+            'docente_id' => $case['teacher']->id,
+            'fecha' => today(),
+            'descripcion' => 'Avance de la historia',
+            'diagnostico' => 'Diagnóstico clínico',
+            'accion_clinica' => 'Acción clínica realizada',
+            'autorizado' => $authorized,
+            'autorizado_por' => $authorized ? $case['teacher']->id : null,
+            'fecha_autorizacion' => $authorized ? now() : null,
+        ]);
     }
 
     /** @param array<string, mixed> $case */

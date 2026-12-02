@@ -5,9 +5,12 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class TratamientoRealizado extends Model
 {
+    use SoftDeletes;
+
     protected $table = 'tratamientos_realizados';
 
     protected $fillable = [
@@ -45,20 +48,19 @@ class TratamientoRealizado extends Model
     /** @return array{estado: string, costo: float, pagado: float, saldo: float} */
     public function resumenPago(): array
     {
-        $this->loadMissing(['tratamiento', 'cajas.detalles', 'cajaDetalles.caja.detalles']);
-        $recibos = $this->cajas
-            ->concat($this->cajaDetalles->pluck('caja')->filter())
-            ->unique('id')
-            ->filter(function (Caja $recibo): bool {
-                return $recibo->habilitada && (int) $recibo->recibo > 0
-                    && ((int) $recibo->tratamiento_realizado_id === $this->id
-                        || ($recibo->tratamiento_realizado_id === null
-                            && $recibo->detalles->pluck('tratamiento_realizado_id')->unique()->all() === [$this->id]));
-            });
+        $this->loadMissing('tratamiento');
         $costo = (int) round((float) ($this->costo_cobrado ?? $this->tratamiento?->costo) * 100);
-        $pagado = (int) $recibos->sum(fn (Caja $recibo): int => (int) round((float) $recibo->cancelado * 100));
+        $pagoDirecto = array_key_exists('pago_directo_acumulado', $this->attributes)
+            ? (float) $this->attributes['pago_directo_acumulado']
+            : (float) $this->cajas()->where('habilitada', true)->sum('cancelado');
+        $pagoConsolidado = array_key_exists('pago_consolidado_acumulado', $this->attributes)
+            ? (float) $this->attributes['pago_consolidado_acumulado']
+            : (float) $this->cajaDetalles()
+                ->whereHas('caja', fn ($query) => $query->where('habilitada', true))
+                ->sum('pagado');
+        $pagado = (int) round(($pagoDirecto + $pagoConsolidado) * 100);
 
-        return ['estado' => $recibos->isNotEmpty() && $pagado >= $costo ? 'pagado' : ($pagado > 0 ? 'parcial' : 'sin_pago'),
+        return ['estado' => $pagado >= $costo && $costo > 0 ? 'pagado' : ($pagado > 0 ? 'parcial' : 'sin_pago'),
             'costo' => $costo / 100, 'pagado' => $pagado / 100, 'saldo' => max(0, $costo - $pagado) / 100];
     }
 

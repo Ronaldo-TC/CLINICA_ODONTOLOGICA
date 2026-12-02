@@ -132,7 +132,7 @@ class AccesoClinico
 
     public static function solicitudesRadiologicas(Builder $query, Usuario $usuario): Builder
     {
-        if (! self::esAdministrador($usuario)) {
+        if (! self::esAdministrador($usuario) && ! $usuario->hasAnyRole(['radiologia', 'cajas'])) {
             $query->whereIn('historia_clinica_id', self::historias(HistoriaClinica::query(), $usuario)->select('id'));
         }
 

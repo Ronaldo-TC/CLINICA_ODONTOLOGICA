@@ -11,6 +11,13 @@
     </div>
     <div class="toolbar-actions">
         <x-boton-reporte ruta="insumos.reporte" />
+        @if(auth()->user()->hasAnyRole(['insumos', 'admin']))
+        <button type="button" class="btn btn-secondary" id="btnReposicionInsumos"
+            @disabled($insumosReposicion->isEmpty())
+            title="{{ $insumosReposicion->isEmpty() ? 'No hay insumos pendientes de reposición' : 'Crear solicitud de reposición' }}">
+            Reposición de insumos
+        </button>
+        @endif
         @can('insumos.ver')
         <a href="{{ route('solicitudes-insumos.index') }}" class="btn btn-secondary">
             📋 Ver Solicitudes
@@ -44,16 +51,6 @@
         </div>
     </div>
     <div class="stat-card">
-        <div class="stat-icon fuchsia"><svg viewBox="0 0 24 24">
-                <circle cx="12" cy="12" r="10" />
-                <path d="M12 8v8m-4-4h8" />
-            </svg></div>
-        <div class="stat-info">
-            <div class="stat-value">{{ number_format($stats['valor'], 2) }}</div>
-            <div class="stat-label">Valor Total (Bs)</div>
-        </div>
-    </div>
-    <div class="stat-card">
         <div class="stat-icon teal"><svg viewBox="0 0 24 24">
                 <circle cx="12" cy="12" r="10" />
                 <line x1="15" y1="9" x2="9" y2="15" />
@@ -72,7 +69,7 @@
         <span class="tabla-status" id="crud-status"><span class="dot"></span><span id="crud-status-text">Cargando...</span></span>
     </div>
 
-    <div class="card-body" style="padding-bottom: 14px;">
+    <div class="card-body filter-card-body">
         <div class="form-grid">
             <div class="form-group">
                 <label>Buscar</label>
@@ -89,7 +86,7 @@
             </div>
             <div class="form-group">
                 <label>Filtros</label>
-                <label class="switch-item" style="height:42px;">
+                <label class="switch-item switch-item--control-height">
                     <input type="checkbox" id="filtro-stock-bajo">
                     <span class="switch-track"><span class="switch-thumb"></span></span>
                     <span class="switch-label">Solo stock bajo</span>
@@ -107,11 +104,9 @@
             <thead>
                 <tr>
                     <th>Nombre</th>
-                    <th>Tratamiento</th>
+                    <th>Tratamientos</th>
                     <th>Clínica</th>
-                    <th>Stock</th>
-                    <th>Costo</th>
-                    <th>Valor</th>
+                    <th>Stock general</th>
                     <th>Estado</th>
                     <th>Acciones</th>
                 </tr>
@@ -125,7 +120,42 @@
     <div id="paginacionWrap">{{ $registros->links() }}</div>
 </div>
 
+@isset($reposiciones)
+<div class="card" id="reposiciones">
+    <div class="card-header">
+        <div>
+            <h2>Reposiciones de insumos</h2>
+            <p class="reposicion-subtitulo">Seguimiento de solicitudes, aprobaciones y recepción de materiales.</p>
+        </div>
+        <span id="reposicion-total" class="badge badge-info">{{ $reposiciones->total() }} solicitudes</span>
+    </div>
+    <div class="card-body reposicion-filtros">
+        <div class="form-group">
+            <label for="reposicion-estado">Filtrar por estado</label>
+            <select id="reposicion-estado" class="form-control">
+                <option value="">Todos los estados</option>
+                @foreach(['pendiente' => 'Pendiente de Jefatura', 'autorizado' => 'Pendiente de Dirección', 'aprobado' => 'Pendiente de recepción', 'parcial' => 'Recepción parcial', 'recibido' => 'Recibida', 'rechazado' => 'Rechazada'] as $estado => $texto)
+                <option value="{{ $estado }}">{{ $texto }}</option>
+                @endforeach
+            </select>
+        </div>
+    </div>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr><th>Solicitud</th><th>Materiales</th><th>Estado</th><th>Aprobaciones</th><th>Acciones</th></tr>
+            </thead>
+            <tbody id="reposicion-filas">@include('insumos.partials.reposiciones', ['registros' => $reposiciones])</tbody>
+        </table>
+    </div>
+    <div id="reposicion-paginacion">{{ $reposiciones->links() }}</div>
+</div>
+@endisset
+
 @include('insumos.partials.modal')
+@isset($reposiciones)
+@include('insumos.partials.modal-reposicion', ['insumos' => $insumosReposicion])
+@endisset
 
 @endsection
 
@@ -193,7 +223,7 @@
                 el.style.opacity = '0';
                 el.style.transform = 'translateY(20px) scale(0.95)';
                 setTimeout(() => el.remove(), 300);
-            }, 3200);
+            }, window.NOTIFICATION_DURATION_MS ?? 5000);
         }
 
         function setStatus(state, text) {

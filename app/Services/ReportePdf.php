@@ -13,11 +13,17 @@ class ReportePdf
     /** @param array<string, mixed> $datos */
     public function responder(string $vista, array $datos, Request $request, string $nombre): Response
     {
-        $request->validate(['formato' => ['nullable', Rule::in(['html', 'pdf'])]]);
+        $request->validate([
+            'formato' => ['nullable', Rule::in(['html', 'pdf'])],
+        ]);
         $esPdf = $request->input('formato') === 'pdf';
         $datos['esPdf'] = $esPdf;
+        $parametrosReporte = array_merge(
+            $request->route()->parameters(),
+            $request->except(['formato', 'visualizar']),
+        );
         $datos['descargarPdf'] = route($request->route()->getName(), array_merge(
-            $request->route()->parameters(), $request->query(), ['formato' => 'pdf']
+            $parametrosReporte, ['formato' => 'pdf']
         ));
         $cabeceras = ['Cache-Control' => 'private, no-store', 'Pragma' => 'no-cache', 'X-Content-Type-Options' => 'nosniff'];
         if (! $esPdf) {
@@ -32,7 +38,16 @@ class ReportePdf
             ->withBrowsershot(function (Browsershot $browser): void {
                 $browser->timeout(60)
                     ->setNodeModulePath(base_path('node_modules'))
-                    ->blockUrls(['http://', 'https://']);
+                    ->blockUrls(['http://', 'https://'])
+                    ->noSandbox();
+
+                // FIX crashpad_handler: directorio escribible para Chrome
+                $crashpadDir = $this->crashpadDir();
+                $browser->setEnvironmentOptions([
+                    'XDG_CONFIG_HOME' => $crashpadDir,
+                    'XDG_CACHE_HOME' => $crashpadDir,
+                    'HOME' => $crashpadDir,
+                ]);
 
                 if ($chromePath = $this->chromePath()) {
                     $browser->setChromePath($chromePath);
@@ -49,7 +64,31 @@ class ReportePdf
             $pdf->landscape();
         }
 
-        return $pdf->name($nombre)->download()->headers($cabeceras)->toResponse($request);
+        $pdf = $pdf->name($nombre)->download();
+
+        return $pdf->headers($cabeceras)->toResponse($request);
+    }
+
+    /**
+     * Directorio escribible para que Chrome/Crashpad guarde su base de datos.
+     * Sin esto, Chrome falla con "chrome_crashpad_handler: --database is required"
+     * cuando corre bajo www-data en un servidor sin $HOME válido.
+     */
+    private function crashpadDir(): string
+    {
+        // 1) Preferido: storage/app/chromium (escribible por www-data en producción)
+        $dir = storage_path('app/chromium');
+
+        if (! is_dir($dir) && ! @mkdir($dir, 0775, true) && ! is_dir($dir)) {
+            // 2) Fallback: /tmp/.chromium
+            $dir = rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR.'.chromium';
+            if (! is_dir($dir) && ! @mkdir($dir, 0775, true) && ! is_dir($dir)) {
+                // 3) Último recurso: /tmp directo
+                $dir = sys_get_temp_dir();
+            }
+        }
+
+        return $dir;
     }
 
     private function chromePath(): ?string

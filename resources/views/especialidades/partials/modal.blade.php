@@ -20,13 +20,12 @@
                 {{-- ============================================================
                      USUARIO — Autocomplete por CI / nombre / usuario
                      ============================================================ --}}
-                <div class="form-group"
-                    style="margin-bottom:16px; position:relative;"
+                <div class="form-group form-group--relative specialty-autocomplete"
                     id="usuarioAutocompleteWrap">
 
                     <label for="e_usuario_buscar">
                         Usuario <span class="req">*</span>
-                        <small style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--muted);">
+                        <small class="form-hint form-hint--inline">
                             (busca por CI, nombre o usuario)
                         </small>
                     </label>
@@ -43,22 +42,15 @@
                     <input type="hidden" name="usuario_id" id="e_usuario_id">
 
                     {{-- Spinner de carga --}}
-                    <div id="e_usuario_spinner"
-                        style="display:none; position:absolute; right:14px; top:42px;
-                                width:16px; height:16px;
-                                border:2px solid rgba(6,182,212,.2);
-                                border-top-color:#06b6d4;
-                                border-radius:50%;
-                                animation:e_uc_spin .8s linear infinite;">
+                    <div id="e_usuario_spinner" class="specialty-autocomplete__spinner is-hidden">
                     </div>
 
                     {{-- Botón limpiar --}}
                     <button type="button"
                         id="e_usuario_clear"
+                        class="specialty-autocomplete__clear is-hidden"
                         aria-label="Limpiar usuario"
-                        style="display:none; position:absolute; right:12px; top:40px;
-                                   width:24px; height:24px; border:0; background:transparent;
-                                   color:#60736f; cursor:pointer; border-radius:6px; padding:0;">
+                    >
                         <svg viewBox="0 0 24 24" width="14" height="14" fill="none"
                             stroke="currentColor" stroke-width="2" stroke-linecap="round">
                             <line x1="18" y1="6" x2="6" y2="18" />
@@ -67,22 +59,11 @@
                     </button>
 
                     {{-- Dropdown de resultados --}}
-                    <div id="e_usuario_dropdown"
-                        style="display:none; position:absolute; top:100%; left:0; right:0;
-                                margin-top:4px; max-height:320px; overflow-y:auto; z-index:50;
-                                background:#fff; border:1px solid var(--line);
-                                border-radius:12px;
-                                box-shadow:0 12px 32px rgba(24,37,45,.14);
-                                padding:6px;">
+                    <div id="e_usuario_dropdown" class="specialty-autocomplete__dropdown is-hidden">
                     </div>
 
                     {{-- Vista previa del usuario seleccionado --}}
-                    <div id="e_usuario_seleccionado"
-                        style="display:none; margin-top:8px; padding:10px 14px;
-                                background:var(--surface-soft);
-                                border:1px solid var(--line);
-                                border-radius:10px;
-                                font-size:13px;">
+                    <div id="e_usuario_seleccionado" class="specialty-autocomplete__selection is-hidden">
                     </div>
 
                     <span class="form-error" data-error="usuario_id"></span>
@@ -91,10 +72,10 @@
                 {{-- ============================================================
                      CLÍNICAS
                      ============================================================ --}}
-                <div class="form-group" style="margin-bottom:16px;">
+                <div class="form-group specialty-clinics">
                     <label>
                         Clínicas <span class="req">*</span>
-                        <small style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--muted);">
+                        <small class="form-hint form-hint--inline">
                             (puedes seleccionar varias)
                         </small>
                     </label>
@@ -105,9 +86,8 @@
                     @endphp
 
                     @foreach ($porModulo as $modulo => $items)
-                    <div style="margin-bottom:12px;">
-                        <div style="font-size:11px; font-weight:700; text-transform:uppercase;
-                                        color:var(--muted); letter-spacing:.08em; margin-bottom:6px;">
+                    <div class="specialty-clinics__group">
+                        <div class="specialty-clinics__title">
                             {{ $modulo ?: 'Sin módulo' }}
                         </div>
 
@@ -120,7 +100,7 @@
                                 <span>
                                     {{ $c->especialidad }}
                                     @if ($c->curso > 0)
-                                    <small style="color:var(--muted);">({{ $c->curso }}°)</small>
+                                    <small class="text-muted">({{ $c->curso }}°)</small>
                                     @endif
                                 </span>
                             </label>
@@ -146,7 +126,7 @@
                             min="-1"
                             max="100"
                             required>
-                        <small style="font-size:11px;color:var(--muted);">
+                        <small class="field-note">
                             -1 = sin rotación, 0+ = número de rotación
                         </small>
                         <span class="form-error" data-error="rotacion"></span>
@@ -165,7 +145,7 @@
                 {{-- ============================================================
                      RESPONSABLE DE ADMISIÓN
                      ============================================================ --}}
-                <div class="switch-item" style="margin-top:16px;">
+                <div class="switch-item mt-16">
                     <input type="checkbox" name="responsable_admision" id="e_responsable" value="1">
                     <span class="switch-track"><span class="switch-thumb"></span></span>
                     <span class="switch-label">Es responsable de admisión</span>
@@ -248,35 +228,27 @@
 
             if (results.length === 0) {
                 dropdown.innerHTML = `
-                <div style="padding:20px; text-align:center; color:var(--muted); font-size:13px;">
+                <div class="autocomplete-message autocomplete-message--empty">
                     Sin resultados para esa búsqueda.
                 </div>`;
                 return;
             }
 
             dropdown.innerHTML = results.map((u, i) => `
-            <div class="autocomplete-item"
+            <div class="autocomplete-item specialty-user-result"
                  data-index="${i}"
                  data-id="${escapeHtml(u.id)}"
                  data-nombre="${escapeHtml(u.nombre_completo)}"
                  data-ci="${escapeHtml(u.ci || '')}"
-                 data-roles="${escapeHtml(u.roles || '')}"
-                 style="display:flex; align-items:center; gap:12px;
-                        padding:10px 12px; cursor:pointer; border-radius:8px;
-                        transition:background .12s ease;">
-                <div style="width:36px; height:36px; border-radius:50%;
-                            background:linear-gradient(135deg,#06b6d4,#d946ef);
-                            display:grid; place-items:center; color:#fff;
-                            font:700 13px -apple-system,sans-serif; flex-shrink:0;">
+                 data-roles="${escapeHtml(u.roles || '')}">
+                <div class="specialty-user-result__avatar">
                     ${escapeHtml(u.initials || '?')}
                 </div>
-                <div style="display:flex; flex-direction:column; min-width:0; flex:1;">
-                    <span style="font-weight:600; color:var(--ink);
-                                 white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                <div class="specialty-user-result__content">
+                    <span class="specialty-user-result__name">
                         ${escapeHtml(u.nombre_completo)}
                     </span>
-                    <span style="font-size:11.5px; color:var(--muted); margin-top:2px;
-                                 white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                    <span class="specialty-user-result__meta">
                         CI: ${escapeHtml(u.ci || '—')} · ${escapeHtml(u.roles || '')}
                     </span>
                 </div>
@@ -316,7 +288,7 @@
 
             spinner && (spinner.style.display = 'block');
             dropdown.style.display = 'block';
-            dropdown.innerHTML = '<div style="padding:16px;text-align:center;color:var(--muted);font-size:13px;">Buscando...</div>';
+            dropdown.innerHTML = '<div class="autocomplete-message">Buscando...</div>';
 
             try {
                 const res = await fetch(
@@ -338,7 +310,7 @@
 
             } catch (err) {
                 dropdown.innerHTML = `
-                <div style="padding:16px;text-align:center;color:#dc2626;font-size:13px;">
+                <div class="autocomplete-message autocomplete-message--error">
                     ${escapeHtml(err.message)}
                 </div>`;
             } finally {
@@ -364,7 +336,7 @@
 
             if (preview) {
                 preview.innerHTML = `
-                <div style="display:flex; align-items:center; gap:10px;">
+                <div class="specialty-user-selection">
                     <svg viewBox="0 0 24 24" width="16" height="16" fill="none"
                          stroke="#16a34a" stroke-width="2.2"
                          stroke-linecap="round" stroke-linejoin="round">
@@ -473,11 +445,3 @@
         }, true); // ← captura: se ejecuta antes del listener del index
     })();
 </script>
-
-<style>
-    @keyframes e_uc_spin {
-        to {
-            transform: rotate(360deg);
-        }
-    }
-</style>

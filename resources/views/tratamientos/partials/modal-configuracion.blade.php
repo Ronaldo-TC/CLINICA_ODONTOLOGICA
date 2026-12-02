@@ -1,5 +1,5 @@
 <div class="modal-backdrop" id="modalConfiguracionTratamiento" aria-hidden="true">
-    <div class="modal modal-lg" role="dialog" aria-modal="true" aria-labelledby="modalConfiguracionTratamientoTitulo">
+    <div class="modal modal-lg treatment-config-modal" role="dialog" aria-modal="true" aria-labelledby="modalConfiguracionTratamientoTitulo">
         <div class="modal-header">
             <h3 id="modalConfiguracionTratamientoTitulo">Tratamiento</h3>
             <button type="button" class="modal-close" data-tratamiento-config-close aria-label="Cerrar">
@@ -10,9 +10,9 @@
                 </svg>
             </button>
         </div>
-        <div id="modalConfiguracionTratamientoContenido">
+        <div id="modalConfiguracionTratamientoContenido" class="treatment-config-modal__content">
             <div class="modal-body">
-                <p style="color:var(--muted);">Cargando tratamiento...</p>
+                <p class="text-muted">Cargando tratamiento...</p>
             </div>
         </div>
     </div>

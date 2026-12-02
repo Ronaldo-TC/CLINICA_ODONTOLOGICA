@@ -15,7 +15,7 @@
 @include('solicitudes-insumos.partials.revision', ['solicitud' => $registro])
 @canany(['solicitudes-insumos.consumir','solicitudes-insumos.gestionar','insumos.gestionar'])
 @if($registro->sesion_atencion_id && in_array($registro->estado, ['parcial','entregado']))
-<form id="consumo-insumos" style="margin-top:20px">@csrf<h3>Registrar cantidades utilizadas</h3>
+<form id="consumo-insumos" class="mt-20">@csrf<h3>Registrar cantidades utilizadas</h3>
 @foreach($registro->detalles as $detalle)
 <div class="form-group"><label for="uso-{{ $detalle->id }}">{{ $detalle->insumo?->nombre }} (disponible: {{ $detalle->disponible_uso }})</label><input type="number" id="uso-{{ $detalle->id }}" data-detalle="{{ $detalle->id }}" min="0" max="{{ $detalle->disponible_uso }}" step="0.01" value="0" class="form-control"></div>
 @endforeach

@@ -2,10 +2,28 @@
 @section('title', 'Atención y avances')
 
 @section('content')
+<section class="attention-hero">
+    <div class="attention-hero__main">
+        <span class="attention-hero__icon" aria-hidden="true"><x-icono nombre="avance" /></span>
+        <div>
+            <h1>{{ $esEstudiante ? 'Mis atenciones y avances' : 'Atención y avances' }}</h1>
+            <p>
+                {{ $esEstudiante
+                    ? 'Registra la atención realizada, consulta las observaciones del docente y solicita el cierre cuando todos tus avances estén autorizados.'
+                    : 'Revisa propuestas, valida avances clínicos y confirma la culminación de los tratamientos que tienes asignados.' }}
+            </p>
+        </div>
+    </div>
+    <div class="attention-hero__aside">
+        <strong>{{ $registros->total() }}</strong>
+        <span>{{ $esEstudiante ? 'tratamientos realizados por ti' : ($esDocente ? 'tratamientos de tus estudiantes' : 'tratamientos encontrados') }}</span>
+    </div>
+</section>
+
 <div class="dashboard-toolbar">
     <div class="toolbar-info">
         <span class="toolbar-dot live"></span>
-        <span id="crud-total-label">{{ $registros->total() }} tratamientos registrados</span>
+        <span id="crud-total-label">{{ $registros->total() }} tratamientos encontrados</span>
     </div>
     <div class="toolbar-actions"><x-boton-reporte ruta="tratamientos-realizados.reporte" /></div>
 </div>
@@ -19,9 +37,8 @@
 <section class="revision-catedra" aria-labelledby="revision-catedra-titulo">
     <div class="revision-catedra-intro">
         <div>
-            <span class="revision-eyebrow">Coordinación clínica</span>
-            <h2 id="revision-catedra-titulo">Bandeja de revisión de cátedra</h2>
-            <p>Supervise las propuestas, los avances y los cierres de los estudiantes y docentes de sus clínicas asignadas.</p>
+            <h2 id="revision-catedra-titulo">{{ $esDocente ? 'Bandeja de revisión docente' : 'Bandeja de revisión clínica' }}</h2>
+            <p>Priorice propuestas, avances y cierres pendientes de los estudiantes bajo su supervisión.</p>
         </div>
         <a class="btn btn-secondary" href="{{ route('tratamientos-realizados.index', ['revision' => 'todos']) }}">Ver todos los tratamientos</a>
     </div>
@@ -45,6 +62,7 @@
 </section>
 @endif
 
+@if($esEstudiante)
 @canany(['atenciones.crear', 'atenciones.gestionar'])
 <details class="card propuesta-tratamiento">
     <summary class="card-header"><h2>Proponer tratamiento</h2><span class="badge badge-info">Nueva propuesta</span></summary>
@@ -77,17 +95,18 @@
     </div>
 </details>
 @endcanany
+@endif
 
 <div class="card" id="listadoAtenciones">
     <div class="card-header">
-        <h2>{{ $resumenRevision ? 'Seguimiento de la clínica' : 'Tratamientos realizados' }}</h2>
+        <h2>{{ $puedeRevisar ? 'Tratamientos por supervisar' : 'Seguimiento de tratamientos' }}</h2>
         <span class="tabla-status" id="crud-status" role="status" aria-live="polite"><span class="dot"></span><span id="crud-status-text"></span></span>
     </div>
     <div class="card-body">
         <form method="GET" action="{{ route('tratamientos-realizados.index') }}" class="form-grid" id="filtrosAtenciones">
             <div class="form-group">
-                <label for="filtro-buscar">Buscar paciente o tratamiento</label>
-                <input id="filtro-buscar" name="buscar" value="{{ request('buscar') }}" class="form-control" placeholder="Nombre, CI, tratamiento o pieza dental..." maxlength="200">
+                <label for="filtro-buscar">{{ $esDocente || $puedeRevisar ? 'Buscar paciente, estudiante o tratamiento' : 'Buscar paciente o tratamiento' }}</label>
+                <input id="filtro-buscar" name="buscar" value="{{ request('buscar') }}" class="form-control" placeholder="Nombre, CI, estudiante, tratamiento o pieza..." maxlength="200">
             </div>
             <div class="form-group">
                 <label for="filtro-estado">Estado</label>
@@ -110,6 +129,14 @@
                 </select>
             </div>
             @endif
+            <div class="form-group">
+                <label for="filtro-desde">Inicio desde</label>
+                <input type="date" id="filtro-desde" name="desde" value="{{ request('desde') }}" class="form-control">
+            </div>
+            <div class="form-group">
+                <label for="filtro-hasta">Inicio hasta</label>
+                <input type="date" id="filtro-hasta" name="hasta" value="{{ request('hasta') }}" class="form-control">
+            </div>
             <div class="form-group"><label>Filtros</label><div class="actions"><button class="btn btn-secondary" type="submit">Buscar</button><button class="btn btn-secondary" type="button" id="btnLimpiarFiltros">Limpiar</button></div></div>
         </form>
     </div>
@@ -122,37 +149,6 @@
     <div id="paginacionWrap">{{ $registros->links() }}</div>
 </div>
 @endsection
-
-@push('styles')
-<style>
-    .propuesta-tratamiento { margin-bottom: 20px; }
-    .propuesta-tratamiento > summary { cursor: pointer; }
-    .revision-catedra { display: grid; gap: 18px; margin-bottom: 22px; }
-    .revision-catedra-intro { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 22px 24px; border: 1px solid var(--line); border-radius: 18px; background: linear-gradient(120deg, var(--surface), var(--surface-soft)); }
-    .revision-catedra-intro h2 { margin: 5px 0; color: var(--ink); font-size: 1.2rem; }
-    .revision-catedra-intro p { max-width: 680px; color: var(--muted); line-height: 1.5; }
-    .revision-eyebrow { color: var(--teal); font-size: .75rem; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; }
-    .revision-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-    .revision-card { display: flex; align-items: center; gap: 14px; min-width: 0; padding: 17px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--ink); text-decoration: none; transition: transform var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast); }
-    .revision-card:hover { transform: translateY(-2px); border-color: var(--teal); box-shadow: var(--glass-shadow); }
-    .revision-card:focus-visible { outline: 3px solid var(--info); outline-offset: 2px; }
-    .revision-card-icon { display: grid; width: 42px; height: 42px; flex: 0 0 42px; place-items: center; border-radius: 13px; background: var(--surface-soft); color: var(--teal); font-size: .76rem; font-weight: 800; }
-    .revision-card-copy { display: grid; min-width: 0; gap: 4px; }
-    .revision-card-copy strong { font-size: .9rem; }
-    .revision-card-copy small { color: var(--muted); line-height: 1.4; }
-    .revision-card-count { display: grid; min-width: 36px; height: 36px; margin-left: auto; padding: 0 8px; place-items: center; border-radius: 12px; background: var(--surface-soft); color: var(--ink); font-size: 1rem; font-weight: 800; }
-    .revision-card-propuesta .revision-card-count { background: var(--warning-bg); color: var(--warning); }
-    .revision-card-avance .revision-card-count { background: var(--info-bg); color: var(--info); }
-    .revision-card-cierre .revision-card-count { background: var(--success-bg); color: var(--success); }
-    .realizado-detalle[hidden] { display: none; }
-    .realizado-detalle > td { background: var(--surface-soft); white-space: normal; }
-    .realizado-avance { padding: 14px 0; border-top: 1px solid var(--line); }
-    .realizado-avance p { white-space: pre-wrap; overflow-wrap: anywhere; }
-    #tbodyAtenciones .actions form { margin: 0; }
-    @media (max-width: 900px) { .revision-cards { grid-template-columns: 1fr; } }
-    @media (max-width: 640px) { .revision-catedra-intro { align-items: flex-start; flex-direction: column; padding: 18px; } }
-</style>
-@endpush
 
 @push('scripts')
 <script>
@@ -203,7 +199,8 @@
             if (!ok) throw new Error(data?.message || 'No se pudo cargar el listado.');
             tbody.innerHTML = data.filas;
             paginacion.innerHTML = data.paginacion;
-            document.getElementById('crud-total-label').textContent = data.total + ' tratamientos registrados';
+            document.getElementById('crud-total-label').textContent = data.total + ' tratamientos encontrados';
+            document.querySelector('.attention-hero__aside strong')?.replaceChildren(document.createTextNode(String(data.total)));
             if (data.resumenRevision) {
                 document.querySelectorAll('[data-review-count]').forEach(contador => {
                     contador.textContent = data.resumenRevision[contador.dataset.reviewCount] ?? 0;
@@ -225,10 +222,14 @@
     filtros.addEventListener('submit', evento => { evento.preventDefault(); cargarTabla(1); });
     document.getElementById('filtro-buscar').addEventListener('input', window.debounce(() => cargarTabla(1), 300));
     document.getElementById('filtro-estado').addEventListener('change', () => cargarTabla(1));
+    document.getElementById('filtro-desde').addEventListener('change', () => cargarTabla(1));
+    document.getElementById('filtro-hasta').addEventListener('change', () => cargarTabla(1));
     revisionFiltro?.addEventListener('change', () => cargarTabla(1));
     document.getElementById('btnLimpiarFiltros').addEventListener('click', () => {
         document.getElementById('filtro-buscar').value = '';
         document.getElementById('filtro-estado').value = '';
+        document.getElementById('filtro-desde').value = '';
+        document.getElementById('filtro-hasta').value = '';
         if (revisionFiltro) revisionFiltro.value = 'pendientes';
         cargarTabla(1);
     });
@@ -251,6 +252,7 @@
         const form = evento.target.closest('[data-form-atencion]');
         if (!form) return;
         evento.preventDefault();
+        if (form.dataset.confirm && !window.confirm(form.dataset.confirm)) return;
         if (form.dataset.enviando === 'true') return;
         form.dataset.enviando = 'true';
         const boton = evento.submitter || form.querySelector('button[type="submit"], button:not([type])');

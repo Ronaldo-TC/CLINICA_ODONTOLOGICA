@@ -6,14 +6,13 @@ use App\Models\Admision;
 use App\Models\Archivo;
 use App\Models\HistoriaClinica;
 use App\Models\Paciente;
-use App\Models\Periodo;
 use App\Models\Usuario;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Filesystem\FilesystemAdapter;
 use Tests\TestCase;
 
 /**
@@ -63,35 +62,31 @@ class HistoriaArchivosTest extends TestCase
     private function historiaDePrueba(): HistoriaClinica
     {
         [$estudianteId, $clinicaEst] = $this->parEspecialidad('estudiante');
-        [$docenteId, $clinicaDoc]    = $this->parEspecialidad('docente');
+        [$docenteId, $clinicaDoc] = $this->parEspecialidad('docente');
 
         $paciente = Paciente::create([
-            'ci'     => '9100001',
+            'ci' => '9100001',
             'nombre' => 'Paciente',
             'apellido_paterno' => 'Archivos',
         ]);
 
-        $periodo = Periodo::query()->orderBy('id')->firstOrFail();
-
         $admision = Admision::create([
-            'paciente_id'              => $paciente->id,
-            'periodo_id'               => $periodo->id,
-            'estudiante_id'            => $estudianteId,
-            'especialidad_estudiante'  => $clinicaEst,
-            'responsable_id'           => $docenteId,
+            'paciente_id' => $paciente->id,
+            'estudiante_id' => $estudianteId,
+            'especialidad_estudiante' => $clinicaEst,
+            'responsable_id' => $docenteId,
             'especialidad_responsable' => $clinicaDoc,
         ]);
 
         return HistoriaClinica::create([
-            'admision_id'             => $admision->id,
-            'paciente_id'             => $paciente->id,
-            'clinica_id'              => $clinicaEst,
-            'periodo_id'              => $periodo->id,
-            'estado'                  => 'en_proceso',
-            'estudiante_id'           => $estudianteId,
+            'admision_id' => $admision->id,
+            'paciente_id' => $paciente->id,
+            'clinica_id' => $clinicaEst,
+            'estado' => 'en_proceso',
+            'estudiante_id' => $estudianteId,
             'especialidad_estudiante' => $clinicaEst,
-            'docente_id'              => $docenteId,
-            'especialidad_docente'    => $clinicaDoc,
+            'docente_id' => $docenteId,
+            'especialidad_docente' => $clinicaDoc,
         ]);
     }
 
@@ -237,7 +232,8 @@ class HistoriaArchivosTest extends TestCase
             ->assertJsonPath('success', true);
 
         $this->assertSame(0, Archivo::where('historia_clinica_id', $historia->id)->count());
-        Storage::disk('local')->assertMissing($archivo->ruta);
+        $this->assertSoftDeleted('archivos', ['id' => $archivo->id]);
+        Storage::disk('local')->assertExists($archivo->ruta);
     }
 
     public function test_large_pdf_is_stored_privately_and_only_its_name_is_saved_in_the_database(): void

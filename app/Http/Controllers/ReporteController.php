@@ -369,7 +369,9 @@ class ReporteController extends Controller
         $f = $this->filtros($request);
 
         $query = $this->consultaReporte($request, 'historias_clinicas as h')
-            ->leftJoin('clinicas as c', 'c.id', '=', 'h.clinica_id')
+            ->leftJoin('clinicas as c', function ($join): void {
+                $join->on('c.id', '=', 'h.clinica_id')->whereNull('c.deleted_at');
+            })
             ->selectRaw("COALESCE(NULLIF(c.especialidad, ''), NULLIF(c.modulo, ''), 'Sin clínica') AS etiqueta, COUNT(DISTINCT h.admision_id) AS total")
             ->groupBy('h.clinica_id', 'c.especialidad', 'c.modulo')
             ->orderByDesc('total');
@@ -411,6 +413,7 @@ class ReporteController extends Controller
                 $sub->selectRaw('1')
                     ->from('historias_clinicas as hc')
                     ->whereColumn('hc.paciente_id', 'pa.id')
+                    ->whereNull('hc.deleted_at')
                     ->where('hc.clinica_id', $clinicaId);
             });
         }
@@ -446,6 +449,7 @@ class ReporteController extends Controller
                 $sub->selectRaw('1')
                     ->from('historias_clinicas as hc')
                     ->whereColumn('hc.paciente_id', 'pa.id')
+                    ->whereNull('hc.deleted_at')
                     ->where('hc.clinica_id', $clinicaId);
             });
         }
@@ -467,7 +471,9 @@ class ReporteController extends Controller
         $f = $this->filtros($request);
 
         $query = $this->consultaReporte($request, 'admisiones as a')
-            ->leftJoin('motivos_consulta as m', 'm.id', '=', 'a.motivo_consulta_id')
+            ->leftJoin('motivos_consulta as m', function ($join): void {
+                $join->on('m.id', '=', 'a.motivo_consulta_id')->whereNull('m.deleted_at');
+            })
             ->selectRaw("COALESCE(NULLIF(m.nombre, ''), MAX(NULLIF(a.motivo_consulta, '')), 'Sin especificar') AS etiqueta, COUNT(*) AS total")
             ->groupBy('a.motivo_consulta_id', 'm.nombre')
             ->orderByDesc('total')
@@ -488,7 +494,9 @@ class ReporteController extends Controller
         $f = $this->filtros($request);
 
         $query = $this->consultaReporte($request, 'tratamientos_realizados as tr')
-            ->leftJoin('clinicas as c', 'c.id', '=', 'tr.clinica_id')
+            ->leftJoin('clinicas as c', function ($join): void {
+                $join->on('c.id', '=', 'tr.clinica_id')->whereNull('c.deleted_at');
+            })
             ->selectRaw("COALESCE(NULLIF(c.especialidad, ''), NULLIF(c.modulo, ''), 'Sin clínica') AS etiqueta, COUNT(*) AS total")
             ->groupBy('tr.clinica_id', 'c.especialidad', 'c.modulo')
             ->orderByDesc('total');
@@ -511,6 +519,7 @@ class ReporteController extends Controller
 
         $query = $this->consultaReporte($request, 'historias_clinicas as h')
             ->join('usuarios as u', 'u.id', '=', 'h.docente_id')
+            ->whereNull('u.deleted_at')
             ->where('h.autorizado', 1)
             ->selectRaw('u.nombre_completo AS etiqueta, COUNT(*) AS total')
             ->groupBy('h.docente_id', 'u.nombre_completo')
@@ -535,6 +544,8 @@ class ReporteController extends Controller
         $query = $this->consultaReporte($request, 'tratamientos_realizados as tr')
             ->join('historias_clinicas as h', 'h.id', '=', 'tr.historia_clinica_id')
             ->join('usuarios as u', 'u.id', '=', 'h.estudiante_id')
+            ->whereNull('h.deleted_at')
+            ->whereNull('u.deleted_at')
             ->selectRaw('u.nombre_completo AS etiqueta, COUNT(*) AS total')
             ->groupBy('h.estudiante_id', 'u.nombre_completo')
             ->orderByDesc('total')
@@ -557,8 +568,13 @@ class ReporteController extends Controller
 
         $query = $this->consultaReporte($request, 'insumos_tratamiento_usados as iu')
             ->join('insumos as i', 'i.id', '=', 'iu.insumo_id')
-            ->leftJoin('tratamientos_realizados as tr', 'tr.id', '=', 'iu.tratamiento_realizado_id')
-            ->leftJoin('historias_clinicas as h', 'h.id', '=', 'tr.historia_clinica_id')
+            ->whereNull('i.deleted_at')
+            ->leftJoin('tratamientos_realizados as tr', function ($join): void {
+                $join->on('tr.id', '=', 'iu.tratamiento_realizado_id')->whereNull('tr.deleted_at');
+            })
+            ->leftJoin('historias_clinicas as h', function ($join): void {
+                $join->on('h.id', '=', 'tr.historia_clinica_id')->whereNull('h.deleted_at');
+            })
             ->selectRaw('i.nombre AS etiqueta, SUM(iu.cantidad_usada) AS total')
             ->groupBy('iu.insumo_id', 'i.nombre')
             ->orderByDesc('total')
@@ -693,7 +709,9 @@ class ReporteController extends Controller
 
     private function consultaReporte(Request $request, string $tabla): Builder
     {
-        $query = DB::table($tabla);
+        $partesTabla = preg_split('/\s+as\s+/i', $tabla, 2);
+        $alias = trim($partesTabla[1] ?? $partesTabla[0] ?? $tabla);
+        $query = DB::table($tabla)->whereNull("{$alias}.deleted_at");
         $usuario = $request->user();
         if (AccesoClinico::esAdministrador($usuario) || ! $usuario->hasAnyRole(['docente', 'jefe-catedra'])) {
             return $query;
@@ -762,6 +780,7 @@ class ReporteController extends Controller
             $sub->selectRaw('1')
                 ->from('historias_clinicas as hc')
                 ->whereColumn('hc.admision_id', 'a.id')
+                ->whereNull('hc.deleted_at')
                 ->where('hc.clinica_id', $clinicaId);
         });
     }

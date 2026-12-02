@@ -3,9 +3,9 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { configurarPantallaCompleta } from './visor-pantalla-completa.js';
 import {
-    CARAS_ADMISION, actualizarPieza, aplicarEstadoModelo, esVisibleEnEscena,
+    CARAS_ADMISION, actualizarPieza, aplicarAccesoriosModelo, aplicarEstadoModelo, esVisibleEnEscena,
     identificarPieza, limitesDenticion, limpiarDenticion, piezasDeDenticion, prepararModeloAdmision,
-    pintarMaterial, posicionEtiquetaEncia,
+    posicionEtiquetaEncia,
 } from '../../public/js/odontograma/admision.js';
 
 function iniciarEditor() {
@@ -162,49 +162,6 @@ function iniciarEditor() {
         labels.visible = control('numeros').checked;
     };
 
-    const renderAccesorios = datos => {
-        const tipos = { corona: 'crown', corona_temporal: 'crown', implante: 'implant', perno: 'post', poste: 'post', ortodoncia_fija: 'bracket', supernumerario: 'supernumerary' };
-        accesorios.forEach(objeto => objeto.visible = false);
-        piezasDeDenticion(denticion()).forEach(pieza => {
-            const diente = indice.dientes.get(pieza);
-            (datos[pieza]?.marcas || []).forEach(marca => {
-                const tipo = tipos[marca.estado];
-                const plantilla = indice.accesorios.get(tipo);
-                const anchor = diente?.children.find(objeto => objeto.userData.anchor === tipo);
-                if (!plantilla || !anchor) return;
-                const clave = `${pieza}:${marca.estado}`;
-                let accesorio = accesorios.get(clave);
-                if (!accesorio) {
-                    accesorio = new THREE.Group();
-                    accesorio.position.copy(diente.position);
-                    accesorio.quaternion.copy(diente.quaternion);
-                    accesorio.scale.copy(diente.scale);
-                    const copia = plantilla.clone(true);
-                    copia.visible = true;
-                    copia.traverse(objeto => {
-                        if (!objeto.isMesh) return;
-                        const materiales = Array.isArray(objeto.material) ? objeto.material : [objeto.material];
-                        const independientes = materiales.map(material => material.clone());
-                        objeto.material = Array.isArray(objeto.material) ? independientes : independientes[0];
-                    });
-                    const centro = new THREE.Box3().setFromObject(copia).getCenter(new THREE.Vector3());
-                    copia.position.sub(centro).add(anchor.position);
-                    accesorio.add(copia);
-                    diente.parent.add(accesorio);
-                    accesorios.set(clave, accesorio);
-                }
-                accesorio.visible = diente.visible || tipo === 'implant';
-                accesorio.traverse(objeto => {
-                    if (!objeto.isMesh) return;
-                    const materiales = Array.isArray(objeto.material) ? objeto.material : [objeto.material];
-                    materiales.forEach(material => {
-                        pintarMaterial(material, marca.color === 'azul' ? '#2563eb' : '#dc2626');
-                    });
-                });
-            });
-        });
-    };
-
     const orientar = (vista = 'perspectiva', pieza = null) => {
         if (!indice) return;
         const limites = limitesDenticion(indice, denticion());
@@ -269,7 +226,7 @@ function iniciarEditor() {
             encias: control('encias').checked, huesos: control('huesos').checked,
             seleccion: { pieza: selectorPieza.value, cara: selectorModo.value === 'cara' ? selectorCara.value : null },
         });
-        renderAccesorios(datos);
+        aplicarAccesoriosModelo(indice, datos, { denticion: tipo, instancias: accesorios });
         renderEtiquetas(datos);
         if (ultimaDenticion !== tipo) centrar();
         ultimaDenticion = tipo;

@@ -13,7 +13,7 @@
         <div class="actions">
             <a class="btn btn-secondary" href="#tratamientos">Tratamientos</a>
             @canany(['cajas.ver', 'cajas.gestionar'])<a class="btn btn-secondary" href="#cajas">Cajas</a>@endcanany
-            @canany(['radiologias.ver', 'radiologias.gestionar'])<a class="btn btn-secondary" href="#radiologia">Radiología</a>@endcanany
+            @if($puedeVerSeccionRadiologia)<a class="btn btn-secondary" href="#radiologia">Radiología</a>@endif
             @canany(['solicitudes-insumos.ver', 'solicitudes-insumos.gestionar', 'insumos.gestionar'])<a class="btn btn-secondary" href="#insumos">Insumos</a>@endcanany
             @canany(['esterilizaciones.ver', 'esterilizaciones.gestionar'])<a class="btn btn-secondary" href="#esterilizaciones">Esterilizaciones</a>@endcanany
         </div>
@@ -21,22 +21,48 @@
     </div>
 </div>
 
-@canany(['radiologias.ver', 'radiologias.gestionar'])
-<div class="card" id="radiologia" style="margin-top:20px;">
+@php
+    $tratamientosPendientesPlan = $registro->tratamientosRealizados->filter(fn ($tratamiento) => in_array($tratamiento->estado, ['pendiente', 'propuesta'], true) && ! $tratamiento->estaAutorizado());
+    $radiologiasPendientesPlan = $solicitudesRadiologicas->whereIn('estado', ['pendiente', 'observada']);
+    $insumosPendientesPlan = $solicitudes->where('estado', 'pendiente');
+@endphp
+@if($puedeAutorizarTratamientos && ($tratamientosPendientesPlan->isNotEmpty() || $radiologiasPendientesPlan->isNotEmpty() || $insumosPendientesPlan->isNotEmpty()))
+<div class="card card--accented">
+    <div class="card-header"><h2>Aprobar plan clínico completo</h2><span class="badge badge-warning">Pendiente del docente</span></div>
+    <div class="card-body">
+        <p>Una sola confirmación autoriza los tratamientos, los estudios radiológicos y sus solicitudes de insumos. Después Caja podrá cobrar los servicios en un único recibo.</p>
+        <form action="{{ route('historias.aprobar-plan-clinico', $registro) }}" method="POST" class="form-grid">
+            @csrf
+            <div class="form-group">
+                <strong>{{ $tratamientosPendientesPlan->count() }} tratamiento(s)</strong>
+                @foreach($tratamientosPendientesPlan as $tratamiento)<small class="display-block">{{ $tratamiento->tratamiento?->nombre }} · Bs {{ number_format((float) $tratamiento->costo_cobrado, 2) }}</small>@endforeach
+            </div>
+            <div class="form-group">
+                <strong>{{ $insumosPendientesPlan->count() }} solicitud(es) de insumos</strong>
+                <small class="display-block">Se podrán revisar ahora; la entrega seguirá bloqueada hasta el pago completo.</small>
+            </div>
+            @if($radiologiasPendientesPlan->isNotEmpty())
+                <div class="form-group"><strong>{{ $radiologiasPendientesPlan->count() }} estudio(s) radiol&oacute;gico(s)</strong><small class="display-block">Caja definirá el costo de cada estudio antes de cobrarlo.</small></div>
+            @endif
+            <div class="form-group form-grid-full"><button class="btn btn-primary" type="submit">Aprobar todo el plan clínico</button></div>
+        </form>
+    </div>
+</div>
+@endif
+
+@if($puedeVerSeccionRadiologia)
+<div class="card mt-20" id="radiologia">
     <div class="card-header"><h2>Radiología · solicitudes y resultados</h2></div>
     @if($puedeSolicitarRadiologia)
         <div class="card-body">
             <h3>Solicitar estudio radiológico</h3>
             <form action="{{ route('historias.solicitudes-radiologicas.store', $registro) }}" method="POST" class="form-grid">
                 @csrf
-                <label class="form-group" style="grid-column:1 / -1;">Estudio y motivo
+                <label class="form-group form-grid-full">Estudio y motivo
                     <input class="form-control" name="descripcion" maxlength="150" required placeholder="Ej.: Radiografía periapical, pieza 16">
                 </label>
                 @if(auth()->user()->hasRole('docente') && (int)$registro->docente_id === (int)auth()->id())
-                    <label class="form-group">Costo autorizado (Bs)
-                        <input class="form-control" name="costo_autorizado" type="number" min="0.01" max="99999999.99" step="0.01" required>
-                    </label>
-                    <p>Como docente responsable, esta solicitud quedará autorizada directamente.</p>
+                    <p>Como docente responsable, esta solicitud quedará autorizada directamente. Caja definirá el costo.</p>
                 @else
                     <p>La solicitud quedará pendiente de revisión del docente responsable.</p>
                 @endif
@@ -46,7 +72,7 @@
     @endif
     @forelse($solicitudesRadiologicas as $solicitudRadiologica)
         @php($pagoRadiologico = $solicitudRadiologica->resumenPago())
-        <div class="card-body" style="border-top:1px solid var(--border);">
+        <div class="card-body card-body--divided">
             <h3>Solicitud #{{ $solicitudRadiologica->id }} · {{ $solicitudRadiologica->descripcion }}</h3>
             <p>Solicitante: {{ $solicitudRadiologica->solicitante?->nombre_completo }} · Estado:
                 <strong>{{ ucfirst($solicitudRadiologica->estado) }}</strong>
@@ -64,8 +90,7 @@
                     <form action="{{ route('solicitudes-radiologicas.revisar', $solicitudRadiologica) }}" method="POST" class="actions">
                         @csrf
                         <input type="hidden" name="accion" value="autorizar">
-                        <label>Costo (Bs) <input class="form-control" name="costo_autorizado" type="number" min="0.01" max="99999999.99" step="0.01" required></label>
-                        <button class="btn btn-sm btn-primary" type="submit">Autorizar</button>
+                        <button class="btn btn-sm btn-primary" type="submit">Autorizar para Radiografía RX</button>
                     </form>
                     <form action="{{ route('solicitudes-radiologicas.revisar', $solicitudRadiologica) }}" method="POST" class="actions">
                         @csrf
@@ -108,7 +133,7 @@
         @unless($puedeSolicitarRadiologia)<div class="card-body"><p>No hay solicitudes radiológicas registradas para esta historia.</p></div>@endunless
     @endforelse
     @if($estudiosRadiologicos->isNotEmpty())
-        <div class="card-body" style="border-top:1px solid var(--border);">
+        <div class="card-body card-body--divided">
             <h3>Resultados radiológicos de este paciente · todas las clínicas autorizadas</h3>
             <div class="table-wrap"><table>
                 <thead><tr><th>Fecha</th><th>Clínica</th><th>Estudio</th><th>Archivos</th><th>Consulta</th></tr></thead>
@@ -127,9 +152,9 @@
         </div>
     @endif
 </div>
-@endcanany
+@endif
 
-<div class="card" id="tratamientos" style="margin-top:20px;">
+<div class="card mt-20" id="tratamientos">
     <div class="card-header"><h2>Tratamientos de esta historia</h2></div>
     <div class="card-body"><p>El docente asignado autoriza el tratamiento. Después, el encargado de Caja puede buscar la ficha #{{ $registro->admision_id }} y emitir el recibo.</p></div>
     <div class="table-wrap"><table>
@@ -145,7 +170,7 @@
                 <td>
                     @if($puedeAutorizarTratamientos && in_array($tratamiento->estado, ['pendiente', 'propuesta'], true) && !$tratamiento->estaAutorizado())
                         <form action="{{ route('tratamientos-realizados.autorizar', $tratamiento->id) }}" method="POST">
-                            @csrf<button type="submit" class="btn btn-sm btn-primary">Autorizar tratamiento</button>
+                            @csrf<button type="submit" class="btn btn-sm btn-primary">Autororizar tratamiento</button>
                         </form>
                     @elseif($tratamiento->estaAutorizado() && in_array($tratamiento->estado, ['autorizado', 'en_proceso'], true))
                         <small>Disponible para emitir recibo en Caja.</small>
@@ -158,7 +183,7 @@
 </div>
 
 @canany(['cajas.ver', 'cajas.gestionar'])
-<div class="card" id="cajas" style="margin-top:20px;">
+<div class="card mt-20" id="cajas">
     <div class="card-header"><h2>Cajas · Recibos de esta historia</h2></div>
     <div class="table-wrap"><table>
         <thead><tr><th>Recibo</th><th>Tratamiento</th><th>Pagado por esta historia (Bs)</th><th>Tipo de pago</th><th>Fecha</th></tr></thead>
@@ -179,11 +204,11 @@
 @endcanany
 
 @canany(['solicitudes-insumos.ver', 'solicitudes-insumos.gestionar', 'insumos.gestionar'])
-<div class="card" id="insumos" style="margin-top:20px;">
+<div class="card mt-20" id="insumos">
     <div class="card-header"><h2>Insumos · Solicitudes del estudiante</h2></div>
     <div class="card-body"><p>El docente autoriza la solicitud y después el encargado de Insumos la aprueba o rechaza.</p></div>
     @forelse($solicitudes as $solicitud)
-        <div class="card-body" style="border-top:1px solid var(--border);">
+        <div class="card-body card-body--divided">
             <h3>Solicitud #{{ $solicitud->id }} · {{ $solicitud->tratamiento?->nombre ?? $solicitud->tratamientoRealizado?->tratamiento?->nombre }}</h3>
             <p>Estudiante: {{ $solicitud->estudiante?->nombre_completo }} · {{ ['pendiente' => 'Pendiente de autorización docente', 'autorizado' => 'Pendiente de aprobación en Insumos', 'aprobado' => 'Aprobada por Insumos', 'parcial' => 'Entrega parcial', 'entregado' => 'Entregada', 'rechazado' => 'Rechazada', 'cancelado' => 'Cancelada'][$solicitud->estado] ?? $solicitud->estado }}</p>
             <p>Docente que autorizó: {{ $solicitud->docente?->nombre_completo ?? 'Pendiente' }} · Aprobación de Insumos: {{ $solicitud->encargado?->nombre_completo ?? 'Pendiente' }}</p>
@@ -200,7 +225,7 @@
 @endcanany
 
 @canany(['esterilizaciones.ver', 'esterilizaciones.gestionar'])
-<div class="card" id="esterilizaciones" style="margin-top:20px;">
+<div class="card mt-20" id="esterilizaciones">
     <div class="card-header"><h2>Esterilizaciones · Controles del estudiante</h2></div>
     <div class="table-wrap"><table>
         <thead><tr><th>Control</th><th>Material</th><th>Correspondencia</th><th>Estado</th><th>Entrega</th><th>Recojo</th><th>Acciones</th></tr></thead>

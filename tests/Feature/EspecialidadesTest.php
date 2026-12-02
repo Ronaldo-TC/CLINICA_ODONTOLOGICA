@@ -54,6 +54,61 @@ class EspecialidadesTest extends TestCase
         $this->assertModelExists($case['admission']);
     }
 
+    public function test_user_can_disable_own_specialty_without_deleting_clinical_history(): void
+    {
+        $case = $this->clinicalCase();
+
+        $response = $this->actingAs($case['student'])
+            ->from(route('especialidades.mis-inscripciones'))
+            ->delete(route('especialidades.mis-inscripciones.destroy', $case['clinic']));
+
+        $response->assertRedirect(route('especialidades.mis-inscripciones'))
+            ->assertSessionHas('success', "Te diste de baja de {$case['clinic']->especialidad}. Tus registros anteriores se conservan.");
+        $this->assertDatabaseHas('especialidades', [
+            'usuario_id' => $case['student']->id,
+            'clinica_id' => $case['clinic']->id,
+            'habilitado' => false,
+        ]);
+        $this->assertModelExists($case['admission']);
+
+        $this->get(route('especialidades.mis-inscripciones'))
+            ->assertOk()
+            ->assertSee('Inactiva')
+            ->assertDontSee('Darme de baja');
+    }
+
+    public function test_user_cannot_disable_another_users_specialty(): void
+    {
+        $case = $this->clinicalCase();
+        $otherCase = $this->clinicalCase();
+
+        $response = $this->actingAs($case['student'])
+            ->from(route('especialidades.mis-inscripciones'))
+            ->delete(route('especialidades.mis-inscripciones.destroy', $otherCase['clinic']));
+
+        $response->assertRedirect(route('especialidades.mis-inscripciones'))
+            ->assertSessionHas('error', 'La inscripción no existe o ya está dada de baja.');
+        $this->assertDatabaseHas('especialidades', [
+            'usuario_id' => $otherCase['student']->id,
+            'clinica_id' => $otherCase['clinic']->id,
+            'habilitado' => true,
+        ]);
+    }
+
+    public function test_unauthenticated_user_cannot_disable_a_specialty(): void
+    {
+        $case = $this->clinicalCase();
+
+        $this->delete(route('especialidades.mis-inscripciones.destroy', $case['clinic']))
+            ->assertRedirectToRoute('auth.login');
+
+        $this->assertDatabaseHas('especialidades', [
+            'usuario_id' => $case['student']->id,
+            'clinica_id' => $case['clinic']->id,
+            'habilitado' => true,
+        ]);
+    }
+
     public function test_student_cannot_assign_their_own_specialties(): void
     {
         $student = $this->clinicalUser('estudiante');

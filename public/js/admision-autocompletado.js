@@ -8,6 +8,16 @@ export function normalizarValor(valor) {
     return typeof valor === 'object' ? valor : String(valor);
 }
 
+export function denticionPorEdad(edad) {
+    if (edad === null || edad === undefined || edad === '') {
+        return null;
+    }
+    const edadNumerica = Number(edad);
+    return Number.isFinite(edadNumerica)
+        ? (edadNumerica < 18 ? 'infantil' : 'adulto')
+        : null;
+}
+
 export function crearAutocompletadoAdmision({
     modo = 'crear',
     pacienteInicialId = '',
@@ -103,6 +113,12 @@ export function crearAutocompletadoAdmision({
                             escribirCampo(campo, normalizarValor(origen[campo]), paciente);
                         }
                     });
+                    if (!editados.has('odontograma_denticion')) {
+                        const denticion = denticionPorEdad(paciente.edad);
+                        if (denticion) {
+                            escribirCampo('odontograma_denticion', denticion, paciente);
+                        }
+                    }
                 }
                 alPaciente(paciente);
                 notificar('listo');
@@ -155,6 +171,9 @@ export function inicializarFormularioAdmision({
     const fichaAnterior = documento.getElementById('datosPacienteFicha');
     const reporteAnterior = documento.getElementById('datosPacienteReporte');
     const historiaClinica = documento.getElementById('datosPacienteHistoria');
+    const radiologiaLista = documento.getElementById('admision-radiologia-lista');
+    const radiologiaAyuda = documento.getElementById('admision-radiologia-ayuda');
+    const radiologiaVisor = documento.getElementById('admision-radiologia-visor');
     const cargaEstado = documento.getElementById('cargaPacienteEstado');
     const cargaMensaje = documento.getElementById('cargaPacienteMensaje');
     const reintentar = documento.getElementById('btnReintentarPaciente');
@@ -178,6 +197,52 @@ export function inicializarFormularioAdmision({
         errorTexto.textContent = mensaje;
         errorFormulario.style.display = 'flex';
     };
+    const renderEstudiosRadiologicos = (paciente) => {
+        if (!radiologiaLista || !radiologiaAyuda || !radiologiaVisor) return;
+        radiologiaLista.replaceChildren();
+        radiologiaVisor.src = 'about:blank';
+        radiologiaVisor.hidden = true;
+
+        if (!paciente) {
+            radiologiaAyuda.textContent = 'Seleccione un paciente para consultar sus radiografías.';
+            return;
+        }
+
+        const estudios = paciente.estudios_radiologicos || [];
+        if (!estudios.length) {
+            radiologiaAyuda.textContent = 'Este paciente todavía no tiene estudios radiológicos registrados.';
+            return;
+        }
+
+        radiologiaAyuda.textContent = 'Seleccione un estudio para ver, ampliar, mover y medir sus imágenes. Marque las piezas imperfectas en Vista 2D o Vista 3D.';
+        estudios.forEach((estudio) => {
+            const tarjeta = documento.createElement('article');
+            tarjeta.className = 'admision-radiologia-estudio';
+            const detalle = documento.createElement('p');
+            const cantidadArchivos = estudio.archivos?.length || 0;
+            detalle.textContent = [
+                estudio.descripcion,
+                estudio.clinica,
+                estudio.fecha_toma,
+                cantidadArchivos ? `${cantidadArchivos} archivo(s)` : 'Sin imágenes',
+            ].filter(Boolean).join(' · ');
+            const boton = documento.createElement('button');
+            boton.type = 'button';
+            boton.className = 'btn btn-sm btn-secondary';
+            const estudioRealizado = ['realizado', 'completado'].includes(estudio.estado);
+            const disponible = estudioRealizado && cantidadArchivos > 0;
+            boton.textContent = disponible
+                ? 'Ver estudio radiológico'
+                : `Estudio ${estudio.estado || 'pendiente'} · sin imágenes disponibles`;
+            boton.disabled = !disponible;
+            boton.addEventListener('click', () => {
+                radiologiaVisor.src = estudio.visor_url;
+                radiologiaVisor.hidden = false;
+            });
+            tarjeta.append(detalle, boton);
+            radiologiaLista.append(tarjeta);
+        });
+    };
     const renderResumen = (paciente) => {
         if (!paciente) {
             resumen.style.display = 'none';
@@ -187,8 +252,10 @@ export function inicializarFormularioAdmision({
             [fichaAnterior, reporteAnterior, historiaClinica].forEach((enlace) => {
                 if (enlace) enlace.style.display = 'none';
             });
+            renderEstudiosRadiologicos(null);
             return;
         }
+        renderEstudiosRadiologicos(paciente);
         input.value = paciente.nombre_completo || 'Paciente registrado';
         const meta = [];
         if (paciente.ci) meta.push('CI: ' + paciente.ci);
@@ -257,6 +324,8 @@ export function inicializarFormularioAdmision({
         firma?.limpiar('#adm-firma');
         form.querySelectorAll('[name="clinica_ids[]"], [name^="consentimiento_"]').forEach((control) => control.checked = false);
         if (config.modo === 'crear') {
+            const periodo = form.elements.namedItem('periodo_id');
+            if (periodo) periodo.value = '';
         }
         form.elements.namedItem('odontograma_pintado_anterior').value = '';
         form.querySelectorAll('[data-error-for]').forEach((control) => control.textContent = '');

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Usuario;
 use Database\Seeders\AssignmentSeeder;
+use Database\Seeders\CatalogosClinicosSeeder;
 use Database\Seeders\CatalogSeeder;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\PacientesContactoSeeder;
@@ -57,7 +58,6 @@ class DatabaseSeederTest extends TestCase
         ]);
         $this->assertDatabaseHas('insumos', [
             'nombre' => 'Resina fotopolimerizable A2',
-            'costo_unitario' => 150,
         ]);
 
         $tratamientoId = DB::table('tratamientos')->where('nombre', 'Resina simple')->value('id');
@@ -106,6 +106,61 @@ class DatabaseSeederTest extends TestCase
         $this->assertDatabaseHas('usuarios', ['nombre_usuario' => 'estudiante']);
         $this->assertDatabaseHas('tratamientos', ['nombre' => 'Endodoncia unirradicular']);
         $this->assertDatabaseHas('insumos', ['nombre' => 'Conos de gutapercha surtidos']);
+    }
+
+    public function test_clinical_catalog_imports_treatment_supply_relations_and_is_idempotent(): void
+    {
+        $this->seed(CatalogosClinicosSeeder::class);
+
+        $tipoIds = DB::table('insumos_tratamiento')
+            ->whereNull('deleted_at')
+            ->where('nombre', 'like', 'Materiales de %')
+            ->pluck('id');
+        $insumoIds = DB::table('insumos')
+            ->whereNull('deleted_at')
+            ->whereIn('insumo_tratamiento_id', $tipoIds)
+            ->pluck('id');
+        $conteos = [
+            'tipos' => $tipoIds->count(),
+            'insumos' => $insumoIds->count(),
+            'relaciones' => DB::table('insumo_tratamiento')->whereIn('insumo_id', $insumoIds)->count(),
+        ];
+        $clinicaId = DB::table('clinicas')->where('especialidad', 'PERIODONCIA')->value('id');
+        $tratamientoId = DB::table('tratamientos')
+            ->where('clinica_id', $clinicaId)
+            ->where('nombre', 'DETARTRAJE')
+            ->value('id');
+        $insumoId = DB::table('insumos')
+            ->where('clinica_id', $clinicaId)
+            ->where('nombre', 'Gasas')
+            ->whereNull('deleted_at')
+            ->value('id');
+
+        $this->assertSame(['tipos' => 8, 'insumos' => 104, 'relaciones' => 214], $conteos);
+        $this->assertDatabaseHas('insumo_tratamiento', [
+            'tratamiento_id' => $tratamientoId,
+            'insumo_id' => $insumoId,
+            'cantidad' => 5,
+        ]);
+        $this->assertSame(0, DB::table('insumos as insumo')
+            ->join('insumos_tratamiento as tipo', 'tipo.id', '=', 'insumo.insumo_tratamiento_id')
+            ->whereColumn('insumo.clinica_id', '!=', 'tipo.clinica_id')
+            ->whereIn('insumo.id', $insumoIds)
+            ->count());
+        $this->assertSame(0, DB::table('insumo_tratamiento as relacion')
+            ->join('insumos as insumo', 'insumo.id', '=', 'relacion.insumo_id')
+            ->join('tratamientos as tratamiento', 'tratamiento.id', '=', 'relacion.tratamiento_id')
+            ->whereColumn('insumo.clinica_id', '!=', 'tratamiento.clinica_id')
+            ->whereIn('insumo.id', $insumoIds)
+            ->count());
+
+        $this->seed(CatalogosClinicosSeeder::class);
+
+        $this->assertSame($conteos, [
+            'tipos' => DB::table('insumos_tratamiento')->whereNull('deleted_at')->where('nombre', 'like', 'Materiales de %')->count(),
+            'insumos' => DB::table('insumos')->whereNull('deleted_at')->whereIn('insumo_tratamiento_id', $tipoIds)->count(),
+            'relaciones' => DB::table('insumo_tratamiento')->whereIn('insumo_id', $insumoIds)->count(),
+        ]);
     }
 
     /** @return array<string, int> */

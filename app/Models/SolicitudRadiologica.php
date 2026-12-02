@@ -2,13 +2,18 @@
 
 namespace App\Models;
 
+use App\Services\Correlativo;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class SolicitudRadiologica extends Model
 {
+    use SoftDeletes;
+
     public const PENDIENTE = 'pendiente';
 
     public const OBSERVADA = 'observada';
@@ -20,6 +25,8 @@ class SolicitudRadiologica extends Model
     protected $table = 'solicitudes_radiologicas';
 
     protected $fillable = [
+        'numero_estudio_diario',
+        'fecha_numero_estudio',
         'historia_clinica_id',
         'paciente_id',
         'clinica_id',
@@ -34,9 +41,31 @@ class SolicitudRadiologica extends Model
     ];
 
     protected $casts = [
+        'numero_estudio_diario' => 'integer',
+        'fecha_numero_estudio' => 'date',
         'costo_autorizado' => 'decimal:2',
         'fecha_revision' => 'datetime',
     ];
+
+    public function asignarNumeroEstudio(?CarbonInterface $fecha = null): void
+    {
+        if ($this->numero_estudio_diario !== null && $this->fecha_numero_estudio !== null) {
+            return;
+        }
+
+        $fechaAsignacion = ($fecha ?? now())->toDateString();
+        $ultimoNumero = (int) static::withTrashed()
+            ->whereDate('fecha_numero_estudio', $fechaAsignacion)
+            ->max('numero_estudio_diario');
+
+        $this->forceFill([
+            'numero_estudio_diario' => app(Correlativo::class)->siguiente(
+                'radiologia-estudio:'.$fechaAsignacion,
+                $ultimoNumero,
+            ),
+            'fecha_numero_estudio' => $fechaAsignacion,
+        ])->save();
+    }
 
     public function historiaClinica(): BelongsTo
     {
@@ -73,6 +102,11 @@ class SolicitudRadiologica extends Model
         return $this->hasMany(Caja::class, 'solicitud_radiologica_id');
     }
 
+    public function cajaDetalles(): HasMany
+    {
+        return $this->hasMany(CajaDetalle::class, 'solicitud_radiologica_id');
+    }
+
     public function estudio(): HasOne
     {
         return $this->hasOne(Radiologia::class, 'solicitud_radiologica_id');
@@ -80,11 +114,14 @@ class SolicitudRadiologica extends Model
 
     public function montoPagado(): float
     {
-        if ($this->relationLoaded('recibos')) {
-            return (float) $this->recibos->where('habilitada', true)->sum('cancelado');
-        }
+        $pagosDirectos = $this->relationLoaded('recibos')
+            ? (float) $this->recibos->where('habilitada', true)->sum('cancelado')
+            : (float) $this->recibos()->where('habilitada', true)->sum('cancelado');
+        $pagosConsolidados = $this->relationLoaded('cajaDetalles')
+            ? (float) $this->cajaDetalles->filter(fn (CajaDetalle $detalle): bool => (bool) $detalle->caja?->habilitada)->sum('pagado')
+            : (float) $this->cajaDetalles()->whereHas('caja', fn ($query) => $query->where('habilitada', true))->sum('pagado');
 
-        return (float) $this->recibos()->where('habilitada', true)->sum('cancelado');
+        return $pagosDirectos + $pagosConsolidados;
     }
 
     /** @return array{estado: string, autorizado: float, pagado: float, saldo: float} */

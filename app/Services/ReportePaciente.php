@@ -9,6 +9,7 @@ use App\Models\Radiologia;
 use App\Models\Remision;
 use App\Models\Usuario;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\Response;
 
 class ReportePaciente
@@ -16,11 +17,33 @@ class ReportePaciente
     public function generar(Admision $admision, Usuario $usuario, bool $soloFicha = false): Response
     {
         $paciente = $admision->paciente()->firstOrFail();
+        $relacionesAdmision = ['paciente', 'motivoConsulta', 'estudiante', 'responsable', 'clinicaEstudiante', 'clinicaResponsable', 'registradoPor'];
+        $relacionesAdmision['remisiones'] = function (HasMany $query): void {
+            $query->with([
+                'clinica',
+                'estudiante',
+                'docente',
+                'esterilizaciones' => fn (HasMany $esterilizaciones) => $esterilizaciones
+                    ->with(['docente', 'receptor', 'preparador', 'usuario'])
+                    ->orderByDesc('fecha_entrega')
+                    ->orderByDesc('id'),
+                'insumosSolicitados' => fn (HasMany $solicitudes) => $solicitudes
+                    ->with(['tratamiento', 'docente', 'encargado', 'receptor', 'detalles.insumo'])
+                    ->orderByDesc('fecha_solicitud')
+                    ->orderByDesc('id'),
+            ])
+                ->orderByDesc('fecha_asignacion')
+                ->orderByDesc('id');
+        };
+
         $admisiones = AccesoClinico::admisiones(Admision::query(), $usuario)
             ->where('paciente_id', $paciente->id)
             ->when($soloFicha, fn (Builder $query) => $query->whereKey($admision->id))
-            ->with(['motivoConsulta', 'estudiante', 'responsable', 'clinicaEstudiante', 'clinicaResponsable', 'registradoPor', 'remisiones.clinica'])
-            ->orderByDesc('fecha_admision')->orderByDesc('id')->get();
+            ->with($relacionesAdmision)
+            ->orderByRaw('COALESCE(fecha_admision, DATE(created_at)) ASC')
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->get();
         $permisos = collect(['historias', 'remisiones', 'radiologias', 'cajas'])
             ->mapWithKeys(fn (string $modulo): array => [$modulo => ! $soloFicha && ($usuario->hasRole('admin') || $usuario->canAny([$modulo.'.ver', $modulo.'.gestionar']))])->all();
         $historias = $permisos['historias']
@@ -85,6 +108,7 @@ class ReportePaciente
             'remisiones' => $remisiones, 'radiologias' => $radiologias, 'pagos' => $pagos,
             'hallazgos' => $hallazgos, 'permisos' => $permisos,
             'soloFicha' => $soloFicha,
+            'usarDisenoFicha' => ! $soloFicha,
             'imagenesOdontograma' => request('formato') === 'pdf' ? app(ImagenOdontograma::class)->incrustadas() : [],
         ], request(), ($soloFicha ? 'ficha-'.$admision->id : 'paciente-'.$paciente->id).'-'.now()->format('Ymd-His').'.pdf');
     }

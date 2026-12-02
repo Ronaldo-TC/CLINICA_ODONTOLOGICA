@@ -2,10 +2,10 @@
 <form action="{{ route('tratamientos.precio', $tratamiento) }}" data-tratamiento-config-form data-modo="precio">
     <div class="modal-body">
         <div class="form-grid">
-            <div class="form-group" style="grid-column:1 / -1;">
+            <div class="form-group form-grid-full">
                 <label>Tratamiento</label>
                 <div><strong>{{ $tratamiento->nombre }}</strong></div>
-                <small style="color:var(--muted);">{{ $tratamiento->clinica->especialidad }}</small>
+                <small class="text-muted">{{ $tratamiento->clinica->especialidad }}</small>
             </div>
             <div class="form-group">
                 <label for="modal-precio-costo">Precio (Bs) <span class="req">*</span></label>
@@ -15,7 +15,7 @@
                 <span class="form-error" data-error-for="costo"></span>
             </div>
         </div>
-        <div class="alert alert-danger" data-configuracion-error role="alert" style="display:none; margin-top:18px;"></div>
+        <div class="alert alert-danger is-hidden form-alert-spaced" data-configuracion-error role="alert"></div>
     </div>
     <div class="modal-footer">
         <button type="button" class="btn btn-secondary" data-tratamiento-config-close>Cancelar</button>
@@ -25,8 +25,8 @@
 @elseif ($modo === 'insumos')
 <form action="{{ route('tratamientos.insumos', $tratamiento) }}" data-tratamiento-config-form data-modo="insumos">
     <div class="modal-body">
-        <p style="color:var(--muted); margin-bottom:18px;">
-            Seleccione los materiales de <strong>{{ $tratamiento->clinica->especialidad }}</strong> y la cantidad prevista para cada tratamiento.
+        <p class="block-note">
+            Seleccione los insumos de <strong>{{ $tratamiento->clinica->especialidad }}</strong>. La cantidad corresponde a la existencia general registrada en Insumos.
         </p>
         @if ($insumosDisponibles->isEmpty())
         <div class="empty-state">
@@ -36,7 +36,7 @@
         <div class="table-wrap">
             <table>
                 <thead>
-                    <tr><th>Asignar</th><th>Insumo</th><th>Unidad</th><th>Cantidad</th></tr>
+                    <tr><th>Asignar</th><th>Insumo</th><th>Cantidad registrada</th></tr>
                 </thead>
                 <tbody>
                 @foreach ($insumosDisponibles as $insumo)
@@ -50,12 +50,14 @@
                                 data-insumo-check @checked($asignado !== null)>
                         </td>
                         <td><strong>{{ $insumo->nombre }}</strong></td>
-                        <td>{{ $insumo->cantidad ?: 'unidades' }}</td>
-                        <td>
-                            <input type="number" class="form-control" min="0.01" max="99999999.99"
-                                step="0.01" required value="{{ $asignado?->pivot->cantidad ?? 1 }}"
-                                aria-label="Cantidad de {{ $insumo->nombre }}"
-                                data-insumo-cantidad @disabled($asignado === null)>
+                        <td data-insumo-stock="{{ $insumo->cantidad_numerica }}">
+                            <strong>{{ number_format((float) $insumo->cantidad_numerica, 2, ',', '.') }}</strong>
+                            {{ $insumo->cantidad ?: 'unidades' }}
+                            @if ($insumo->agotado)
+                                <span class="badge badge-danger">Agotado</span>
+                            @elseif ($insumo->stock_bajo)
+                                <span class="badge badge-warning">Stock bajo</span>
+                            @endif
                         </td>
                     </tr>
                 @endforeach
@@ -63,7 +65,7 @@
             </table>
         </div>
         @endif
-        <div class="alert alert-danger" data-configuracion-error role="alert" style="display:none; margin-top:18px;"></div>
+        <div class="alert alert-danger is-hidden form-alert-spaced" data-configuracion-error role="alert"></div>
     </div>
     <div class="modal-footer">
         <button type="button" class="btn btn-secondary" data-tratamiento-config-close>Cancelar</button>
@@ -82,9 +84,9 @@
         <div class="form-group">
             <label>Clínica</label>
             <div>{{ $tratamiento->clinica->especialidad }}</div>
-            <small style="color:var(--muted);">{{ $tratamiento->clinica->modulo }}</small>
+            <small class="text-muted">{{ $tratamiento->clinica->modulo }}</small>
         </div>
-        <div class="form-group" style="grid-column:1 / -1;">
+        <div class="form-group form-grid-full">
             <label>Descripción</label>
             <div>{{ $tratamiento->descripcion ?: 'Sin descripción.' }}</div>
         </div>
@@ -104,20 +106,19 @@
         </div>
     </div>
 
-    <div style="margin-top:22px;">
-        <h4 style="margin-bottom:12px;">Insumos asignados</h4>
+    <div class="treatment-supplies-section">
+        <h4 class="treatment-supplies-section__title">Insumos asignados</h4>
         <div class="table-wrap">
             <table>
-                <thead><tr><th>Insumo</th><th>Cantidad</th><th>Unidad</th></tr></thead>
+                <thead><tr><th>Insumo</th><th>Cantidad registrada</th></tr></thead>
                 <tbody>
                 @forelse ($tratamiento->insumos as $insumo)
                 <tr>
                     <td>{{ $insumo->nombre }}</td>
-                    <td>{{ number_format($insumo->pivot->cantidad, 2) }}</td>
-                    <td>{{ $insumo->cantidad ?: 'unidades' }}</td>
+                    <td>{{ number_format((float) $insumo->cantidad_numerica, 2, ',', '.') }} {{ $insumo->cantidad ?: 'unidades' }}</td>
                 </tr>
                 @empty
-                <tr><td colspan="3">Sin insumos asignados.</td></tr>
+                <tr><td colspan="2">Sin insumos asignados.</td></tr>
                 @endforelse
                 </tbody>
             </table>

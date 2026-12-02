@@ -1,6 +1,12 @@
 <div class="modal-backdrop" id="modalPaciente">
     <div class="modal modal-lg" role="dialog" aria-modal="true" aria-labelledby="modalPacienteTitulo">
-        <form id="formPaciente">
+        <form id="formPaciente"
+            data-restauracion-verificar="{{ route('pacientes.verificar-restauracion') }}"
+            data-restauracion-ejecutar="{{ route('pacientes.restaurar') }}"
+            data-restauracion-campos="ci"
+            data-restauracion-error="ci"
+            data-restauracion-id="paciente_id"
+            data-restauracion-evento="paciente:guardado">
             @csrf
             <input type="hidden" name="_method" id="formPacienteMethod" value="POST">
             <input type="hidden" name="paciente_id" id="formPacienteId" value="">
@@ -37,7 +43,7 @@
                         <span class="form-error" data-error-for="genero"></span>
                     </div>
 
-                    <div class="form-group" style="grid-column: 1 / -1;">
+                    <div class="form-group form-grid-full">
                         <label for="paciente-nombre">Nombre <span class="req">*</span></label>
                         <input type="text" id="paciente-nombre" name="nombre" required
                             class="form-control" maxlength="100"
@@ -61,7 +67,7 @@
                         <span class="form-error" data-error-for="apellido_materno"></span>
                     </div>
 
-                    <div class="form-group" style="grid-column: 1 / -1;">
+                    <div class="form-group form-grid-full">
                         <label for="paciente-fecha-nacimiento">Fecha de nacimiento <span class="req">*</span></label>
                         <input type="date" id="paciente-fecha-nacimiento" name="fecha_nacimiento" required
                             class="form-control" max="{{ date('Y-m-d') }}">
@@ -69,7 +75,7 @@
                     </div>
                 </div>
 
-                <div class="form-grid" style="margin-top:18px;">
+                <div class="form-grid mt-18">
                     {{-- Estado Civil con opciones --}}
                     <div class="form-group">
                         <label for="paciente-estado_civil">Estado civil</label>
@@ -87,7 +93,7 @@
                         <span class="form-error" data-error-for="estado_civil"></span>
                     </div>
 
-                    @foreach(['telefono' => ['Teléfono', 30, true], 'ocupacion' => ['Ocupación', 200, false], 'direccion' => ['Dirección', 200, true], 'emergencia' => ['Contacto de emergencia', 200, true], 'telefono_emergencia' => ['Teléfono de emergencia', 30, true]] as $campo => [$etiqueta, $limite, $obligatorio])
+                    @foreach(['telefono' => ['Teléfono', 30, true], 'ocupacion' => ['Ocupación', 200, false], 'direccion' => ['Dirección', 200, true], 'emergencia' => ['Contacto de emergencia', 200, true]] as $campo => [$etiqueta, $limite, $obligatorio])
                     <div class="form-group">
                         <label for="paciente-{{ $campo }}">{{ $etiqueta }} @if($obligatorio)<span class="req">*</span>@endif</label>
                         <input type="{{ str_starts_with($campo, 'telefono') ? 'tel' : 'text' }}" id="paciente-{{ $campo }}" name="{{ $campo }}" @if($obligatorio)required @endif class="form-control" maxlength="{{ $limite }}">
@@ -96,7 +102,7 @@
                     @endforeach
                 </div>
 
-                <div id="formPacienteError" class="alert alert-danger" style="display:none; margin-top:18px;">
+                <div id="formPacienteError" class="alert alert-danger is-hidden form-alert-spaced">
                     <span class="alert-icon"[STRIPPED 39 bytes]"0 0 24 24" fill="none" stroke="currentColor"
                             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <circle cx="12" cy="12" r="10" />
@@ -158,7 +164,7 @@
 
                 const p = data.registro || data;
 
-                ['telefono', 'estado_civil', 'ocupacion', 'direccion', 'emergencia', 'telefono_emergencia'].forEach((campo) => {
+                ['telefono', 'estado_civil', 'ocupacion', 'direccion', 'emergencia'].forEach((campo) => {
                     $form.elements.namedItem(campo).value = p[campo] ?? '';
                 });
 
@@ -193,7 +199,7 @@
             setLoading(true);
 
             try {
-                const res = await fetch(url, {
+                let res = await fetch(url, {
                     method: 'POST',
                     headers: {
                         'X-CSRF-TOKEN': CSRF,
@@ -204,7 +210,32 @@
                     credentials: 'same-origin',
                 });
 
-                const data = await res.json();
+                let data = await res.json();
+
+                if (res.status === 409 && data.requires_restore) {
+                    const confirmar = await window.Modal.confirm({
+                        title: data.message,
+                        record: $form.ci.value,
+                        text: 'Se conservará el mismo paciente y todo su historial clínico; los datos del formulario reemplazarán los datos anteriores.',
+                        confirmText: 'Sí, restaurar',
+                        variant: 'warning',
+                    });
+
+                    if (!confirmar) return;
+
+                    formData.set('restaurar', '1');
+                    res = await fetch(url, {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRF-TOKEN': CSRF,
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest',
+                        },
+                        body: formData,
+                        credentials: 'same-origin',
+                    });
+                    data = await res.json();
+                }
 
                 if (res.status === 422) {
                     mostrarErrores(data.errors || {});

@@ -21,17 +21,32 @@
         data-csrf="{{ csrf_token() }}">
 
         <div class="sol-items-head">
-            <label style="margin:0;">Archivos adjuntos</label>
-            @can('historias.editar')
-                <label class="btn btn-sm btn-secondary" for="archivoInput" style="cursor:pointer;">
-                    + Adjuntar archivo
-                </label>
-                <input type="file" id="archivoInput" name="archivo"
-                    accept=".pdf,.jpg,.jpeg,.png" hidden>
-            @endcan
+            <label class="label--plain">Archivos adjuntos</label>
         </div>
 
-        <p class="odontograma-hint">PDF, JPG o PNG · máximo 10 MB por archivo.</p>
+        @can('historias.editar')
+            <div class="file-upload archivos-panel__upload" data-file-upload data-max-files="1" data-max-size="10485760" data-empty-label="Ning&uacute;n archivo seleccionado">
+                <label class="sr-only" id="archivoInputLabel" for="archivoInput">Archivo adjunto</label>
+                <input type="file" id="archivoInput" name="archivo" accept=".pdf,.jpg,.jpeg,.png" class="file-dropzone__input" data-file-input>
+                <div class="file-dropzone" data-file-dropzone role="button" tabindex="0" aria-labelledby="archivoInputLabel archivoInputTitulo" aria-describedby="archivoInputAyuda archivoInputEstado">
+                    <span class="file-dropzone__icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 16V4" />
+                            <path d="m7 9 5-5 5 5" />
+                            <path d="M20 15v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-4" />
+                        </svg>
+                    </span>
+                    <span class="file-dropzone__copy">
+                        <strong id="archivoInputTitulo">Arrastra un archivo hasta aqu&iacute;</strong>
+                        <span>o haz clic para seleccionarlo</span>
+                    </span>
+                    <span class="file-dropzone__action">Seleccionar archivo</span>
+                </div>
+                <p id="archivoInputEstado" class="file-dropzone__status" data-file-status role="status" aria-live="polite">Ning&uacute;n archivo seleccionado</p>
+                <ul class="file-dropzone__list" data-file-list hidden></ul>
+                <p id="archivoInputAyuda" class="odontograma-hint">PDF, JPG o PNG &middot; m&aacute;ximo 10 MB por archivo.</p>
+            </div>
+        @endcan
 
         <div id="archivosLista" class="archivos-lista" aria-live="polite">
             <p class="notif-cargando">Cargando archivos…</p>
@@ -84,7 +99,7 @@
                                 <figure class="archivo-item" data-id="${a.id}">
                                     <div class="archivo-preview">${vista}</div>
                                     <figcaption class="archivo-meta">
-                                        <a href="${escapar(a.url)}" target="_blank" rel="noopener"
+                                        <a href="${escapar(a.url)}"
                                             class="archivo-nombre" title="${escapar(a.nombre_original)}">
                                             ${escapar(a.nombre_original)}
                                         </a>
@@ -144,6 +159,7 @@
                             window.mostrarToast?.('error', err.message || 'Error al subir.');
                         } finally {
                             input.value = '';
+                            input.dispatchEvent(new Event('change', { bubbles: true }));
                         }
                     });
 

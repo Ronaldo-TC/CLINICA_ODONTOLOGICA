@@ -97,6 +97,63 @@ export function pintarMaterial(material, color) {
     material.needsUpdate = true;
 }
 
+const TIPOS_ACCESORIO = {
+    corona: 'crown',
+    corona_temporal: 'crown',
+    implante: 'implant',
+    perno: 'post',
+    poste: 'post',
+    ortodoncia_fija: 'bracket',
+    supernumerario: 'supernumerary',
+};
+
+export function aplicarAccesoriosModelo(indice, datos, { denticion = 'adulto', instancias = new Map() } = {}) {
+    instancias.forEach(objeto => objeto.visible = false);
+    piezasDeDenticion(denticion).forEach(pieza => {
+        const diente = indice.dientes.get(pieza);
+        (datos[pieza]?.marcas || []).forEach(marca => {
+            const tipo = TIPOS_ACCESORIO[marca.estado];
+            const plantilla = indice.accesorios.get(tipo);
+            const anclaje = diente?.children.find(objeto => objeto.userData.anchor === tipo);
+            if (!plantilla || !anclaje) return;
+
+            const clave = `${pieza}:${marca.estado}`;
+            let accesorio = instancias.get(clave);
+            if (!accesorio) {
+                accesorio = new THREE.Group();
+                accesorio.position.copy(diente.position);
+                accesorio.quaternion.copy(diente.quaternion);
+                accesorio.scale.copy(diente.scale);
+
+                const copia = plantilla.clone(true);
+                copia.visible = true;
+                copia.traverse(objeto => {
+                    if (!objeto.isMesh) return;
+                    const materiales = Array.isArray(objeto.material) ? objeto.material : [objeto.material];
+                    const independientes = materiales.map(material => material.clone());
+                    objeto.material = Array.isArray(objeto.material) ? independientes : independientes[0];
+                });
+                const centro = new THREE.Box3().setFromObject(copia).getCenter(new THREE.Vector3());
+                copia.position.sub(centro).add(anclaje.position);
+                accesorio.add(copia);
+                diente.parent.add(accesorio);
+                instancias.set(clave, accesorio);
+            }
+
+            accesorio.visible = diente.visible || tipo === 'implant';
+            accesorio.traverse(objeto => {
+                if (!objeto.isMesh) return;
+                const materiales = Array.isArray(objeto.material) ? objeto.material : [objeto.material];
+                materiales.forEach(material => {
+                    pintarMaterial(material, marca.color === 'azul' ? '#2563eb' : '#dc2626');
+                });
+            });
+        });
+    });
+
+    return instancias;
+}
+
 export function posicionEtiquetaEncia(indice, pieza) {
     const diente = indice.dientes.get(String(pieza));
     if (!diente) return null;

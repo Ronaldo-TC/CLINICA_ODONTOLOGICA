@@ -83,6 +83,14 @@ class RemisionController extends Controller
             $q->where('estado', $request->input('flujo_estado'));
         }
 
+        if ($desde = $request->input('desde')) {
+            $q->whereDate('remisiones.created_at', '>=', $desde);
+        }
+
+        if ($hasta = $request->input('hasta')) {
+            $q->whereDate('remisiones.created_at', '<=', $hasta);
+        }
+
         return $q;
     }
 
@@ -170,8 +178,12 @@ class RemisionController extends Controller
     {
         $registro = $this->findOrFail($remision);
         $datos = $asignacion->datos($registro, $request->user());
+        $datos['rutaAsignar'] = route(
+            $request->routeIs('pacientes-remitidos.*') ? 'pacientes-remitidos.asignar' : 'remisiones.asignar',
+            $registro->id,
+        );
 
-        if ($request->routeIs('pacientes-remitidos.*') && $request->expectsJson()) {
+        if ($request->expectsJson()) {
             return response()->json([
                 'success' => true,
                 'titulo' => 'Asignar estudiante',
@@ -338,7 +350,7 @@ class RemisionController extends Controller
     public function derivadosEstudiante(Request $request): View|JsonResponse
     {
         $query = Remision::query()->where('estudiante_id', $request->user()->id)->where('habilitado', true)
-            ->with(['paciente', 'clinica', 'docente', 'admision:id,motivo_consulta', 'historiasClinicas:id,remision_id,estudiante_id']);
+            ->with(['paciente', 'clinica', 'docente', 'admision:id,numero_ficha,motivo_consulta', 'historiasClinicas:id,remision_id,estudiante_id']);
 
         return $this->respuestaListadoEstudiante($request, 'remisiones.estudiante', $this->datosListadoEstudiante($request, $query));
     }

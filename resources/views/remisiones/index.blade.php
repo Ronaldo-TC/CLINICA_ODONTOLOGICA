@@ -35,7 +35,7 @@
         </div>
     </div>
 
-    <div class="card-body" style="padding-bottom: 14px;">
+    <div class="card-body filter-card-body">
         <form method="GET" action="{{ route('remisiones.index') }}" class="form-grid" id="formFiltrosRemisiones">
             <div class="form-group">
                 <label for="filtro-buscar">Buscar</label>
@@ -69,6 +69,16 @@
                     <option value="1" @selected((string) request('estado') === '1')>Habilitadas</option>
                     <option value="0" @selected((string) request('estado') === '0')>Inhabilitadas</option>
                 </select>
+            </div>
+
+            <div class="form-group">
+                <label for="filtro-desde">Registrada desde</label>
+                <input type="date" id="filtro-desde" name="desde" value="{{ request('desde') }}" class="form-control">
+            </div>
+
+            <div class="form-group">
+                <label for="filtro-hasta">Registrada hasta</label>
+                <input type="date" id="filtro-hasta" name="hasta" value="{{ request('hasta') }}" class="form-control">
             </div>
 
             <div class="form-group">
@@ -132,6 +142,8 @@
         const $filtroClinica = document.getElementById('filtro-clinica');
         const $filtroFlujo = document.getElementById('filtro-flujo');
         const $filtroEstado = document.getElementById('filtro-estado');
+        const $filtroDesde = document.getElementById('filtro-desde');
+        const $filtroHasta = document.getElementById('filtro-hasta');
         const $btnLimpiar = document.getElementById('btnLimpiarFiltros');
 
         let debounceTimer = null;
@@ -172,7 +184,7 @@
                 el.style.opacity = '0';
                 el.style.transform = 'translateY(20px) scale(0.95)';
                 setTimeout(() => el.remove(), 300);
-            }, 3200);
+            }, window.NOTIFICATION_DURATION_MS ?? 5000);
         }
 
         function setStatus(state, text) {
@@ -198,6 +210,8 @@
             if ($filtroClinica?.value) params.set('clinica_id', $filtroClinica.value);
             if ($filtroFlujo?.value) params.set('flujo_estado', $filtroFlujo.value);
             if ($filtroEstado?.value !== '') params.set('estado', $filtroEstado.value);
+            if ($filtroDesde?.value) params.set('desde', $filtroDesde.value);
+            if ($filtroHasta?.value) params.set('hasta', $filtroHasta.value);
             if (page > 1) params.set('page', page);
 
             try {
@@ -241,6 +255,8 @@
         $filtroClinica?.addEventListener('change', () => cargarTabla(1));
         $filtroFlujo?.addEventListener('change', () => cargarTabla(1));
         $filtroEstado?.addEventListener('change', () => cargarTabla(1));
+        $filtroDesde?.addEventListener('change', () => cargarTabla(1));
+        $filtroHasta?.addEventListener('change', () => cargarTabla(1));
         document.getElementById('formFiltrosRemisiones')?.addEventListener('submit', (event) => {
             event.preventDefault();
             cargarTabla(1);
@@ -251,6 +267,8 @@
             $filtroClinica.value = '';
             $filtroFlujo.value = '';
             $filtroEstado.value = '';
+            $filtroDesde.value = '';
+            $filtroHasta.value = '';
             cargarTabla(1);
         });
 

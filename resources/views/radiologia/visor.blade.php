@@ -2,21 +2,58 @@
 @section('title', 'Radiografías y visor DICOM')
 @section('content')
 <div class="card">
-    <div class="card-header"><h2>Estudio #{{ $registro->id }} · {{ $registro->descripcion }}</h2><a class="btn btn-secondary" href="{{ route('radiologia.index') }}">Volver</a></div>
+    @unless($modoAdmision)
+    <div class="card-header">
+        <h2>Estudio #{{ $registro->id }} · {{ $registro->descripcion }}</h2>
+        <a class="btn btn-secondary" href="{{ route('radiologia.index') }}">Volver</a>
+    </div>
+    @endunless
     <div class="card-body">
-        <p>{{ $registro->paciente?->nombre_completo }} · {{ $registro->clinica?->especialidad }} · {{ $registro->fecha_toma?->format('d/m/Y') }}</p>
+        <p class="radiologia-estudio-meta">{{ $registro->paciente?->nombre_completo }} · {{ $registro->clinica?->especialidad }} · {{ $registro->fecha_toma?->format('d/m/Y') }}</p>
         @if($errors->any())<div class="alert alert-danger">{{ $errors->first() }}</div>@endif
-        @if(auth()->user()->hasAnyRole(['admin', 'subadmin', 'director', 'radiologia']) && auth()->user()->canAny(['radiologias.editar', 'radiologias.gestionar']))
-        <form action="{{ route('radiologia.archivos.store', $registro->id) }}" method="POST" enctype="multipart/form-data">
+
+        @if(!$modoAdmision && auth()->user()->hasAnyRole(['admin', 'subadmin', 'director', 'radiologia']) && auth()->user()->canAny(['radiologias.editar', 'radiologias.gestionar']))
+        <form action="{{ route('radiologia.archivos.store', $registro->id) }}" method="POST" enctype="multipart/form-data" class="radiologia-upload-card">
             @csrf
-            <label for="estudio-archivos">Radiografías periapicales (JPG/PNG) o serie de tomografía (DICOM .dcm)</label>
-            <input id="estudio-archivos" name="archivos[]" type="file" accept=".dcm,application/dicom,image/jpeg,image/png" multiple required class="form-control">
-            <button class="btn btn-primary" style="margin-top:10px">Guardar archivos del estudio</button>
+            <div class="radiologia-upload-card__heading">
+                <div>
+                    <h3>Radiograf&iacute;as y series DICOM</h3>
+                </div>
+                <span class="radiologia-upload-card__badge">Hasta 200 archivos</span>
+            </div>
+            <p class="radiologia-upload-card__description">Adjunta radiograf&iacute;as periapicales en JPG/PNG o una serie completa de tomograf&iacute;a en formato DICOM.</p>
+
+            <div class="file-upload" data-file-upload data-max-files="200" data-max-size="52428800" data-empty-label="Ning&uacute;n archivo seleccionado">
+                <label class="sr-only" id="estudio-archivos-label" for="estudio-archivos">Archivos del estudio radiol&oacute;gico</label>
+                <input id="estudio-archivos" name="archivos[]" type="file" accept=".dcm,application/dicom,image/jpeg,image/png" multiple required class="file-dropzone__input" data-file-input>
+                <div class="file-dropzone file-dropzone--large" data-file-dropzone role="button" tabindex="0" aria-labelledby="estudio-archivos-label estudio-archivos-titulo" aria-describedby="estudio-archivos-ayuda estudio-archivos-estado">
+                    <span class="file-dropzone__icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 16V4" />
+                            <path d="m7 9 5-5 5 5" />
+                            <path d="M20 15v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-4" />
+                        </svg>
+                    </span>
+                    <span class="file-dropzone__copy">
+                        <strong id="estudio-archivos-titulo">Arrastra aqu&iacute; las im&aacute;genes o la serie DICOM</strong>
+                        <span>Puedes soltar varios archivos al mismo tiempo</span>
+                    </span>
+                    <span class="file-dropzone__action">Seleccionar archivos</span>
+                </div>
+                <p id="estudio-archivos-estado" class="file-dropzone__status" data-file-status role="status" aria-live="polite">Ning&uacute;n archivo seleccionado</p>
+                <ul class="file-dropzone__list" data-file-list hidden></ul>
+                <p id="estudio-archivos-ayuda" class="radiologia-upload-card__hint">JPG, PNG o DICOM (.dcm) &middot; m&aacute;ximo 50 MB por archivo.</p>
+            </div>
+
+            <div class="radiologia-upload-card__actions">
+                <button class="btn btn-primary">Guardar archivos del estudio</button>
+            </div>
         </form>
         @endif
+
         <section id="visor-radiologia" data-imagenes="{{ $imagenes->toJson() }}" aria-label="Visor de radiología">
             <div class="radiologia-visor-heading">
-                <h3>Visor del estudio #{{ $registro->id }}</h3>
+                <h3>{{ $modoAdmision ? $registro->descripcion.' · ' : 'Visor del ' }}estudio #{{ $registro->id }}</h3>
                 <button type="button" class="btn btn-secondary" id="dicom-pantalla" aria-pressed="false">Pantalla completa</button>
             </div>
             <div class="radiologia-visor-layout">
@@ -26,13 +63,13 @@
                     <p>Herramienta del ratón</p>
                     <div class="radiologia-visor-tools">
                         @foreach(['WindowLevel' => 'Contraste', 'Zoom' => 'Zoom', 'Pan' => 'Mover', 'Length' => 'Distancia', 'Angle' => 'Ángulo', 'RectangleROI' => 'Área rectangular', 'EllipticalROI' => 'Área elíptica', 'Probe' => 'Valor de píxel', 'Eraser' => 'Borrar medida'] as $herramienta => $etiqueta)
-                            <button type="button" class="btn btn-sm btn-secondary" data-tool="{{ $herramienta }}" aria-pressed="{{ $herramienta === 'WindowLevel' ? 'true' : 'false' }}" @if(!in_array($herramienta, ['WindowLevel', 'Zoom', 'Pan'])) data-dicom-only @endif>{{ $etiqueta }}</button>
+                        <button type="button" class="btn btn-sm btn-secondary" data-tool="{{ $herramienta }}" aria-pressed="{{ $herramienta === 'WindowLevel' ? 'true' : 'false' }}" @if(!in_array($herramienta, ['WindowLevel', 'Zoom', 'Pan'])) data-dicom-only @endif>{{ $etiqueta }}</button>
                         @endforeach
                     </div>
                     <p>Vista de la imagen</p>
                     <div class="radiologia-visor-tools">
                         @foreach(['acercar' => 'Zoom +', 'alejar' => 'Zoom −', 'ajustar' => 'Ajustar imagen', 'girar-izquierda' => 'Girar −90°', 'girar-derecha' => 'Girar +90°', 'espejo-horizontal' => 'Espejo horizontal', 'espejo-vertical' => 'Espejo vertical', 'invertir' => 'Invertir colores', 'reset' => 'Restablecer'] as $accion => $etiqueta)
-                            <button type="button" class="btn btn-sm btn-secondary" id="dicom-{{ $accion }}" data-view-action>{{ $etiqueta }}</button>
+                        <button type="button" class="btn btn-sm btn-secondary" id="dicom-{{ $accion }}" data-view-action>{{ $etiqueta }}</button>
                         @endforeach
                         <button type="button" class="btn btn-sm btn-secondary" id="dicom-limpiar-medidas" data-dicom-only>Borrar medidas del corte</button>
                     </div>
@@ -74,11 +111,12 @@
                 </div>
             </div>
         </section>
-        <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:20px">
+
+        <div class="radiologia-archivos-resumen radiology-files">
             @foreach($archivos as $archivo)
             <div>
                 @if(in_array($archivo->extension, ['png','jpg','jpeg']))
-                <a href="{{ route('radiologia.archivos.ver', [$registro->id, $archivo->id]) }}" target="_blank" rel="noopener"><img src="{{ route('radiologia.archivos.ver', [$registro->id, $archivo->id]) }}" alt="{{ $archivo->nombre_original }}" style="max-width:280px;max-height:300px"></a>
+                <a href="{{ route('radiologia.archivos.ver', [$registro->id, $archivo->id]) }}"><img class="radiology-file-preview" src="{{ route('radiologia.archivos.ver', [$registro->id, $archivo->id]) }}" alt="{{ $archivo->nombre_original }}"></a>
                 @else
                 <a href="{{ route('radiologia.archivos.ver', [$registro->id, $archivo->id]) }}">{{ $archivo->nombre_original }}</a>
                 @endif
@@ -88,40 +126,7 @@
     </div>
 </div>
 @endsection
-@push('styles')
-<style>
-    #visor-radiologia { margin-top: 20px; }
-    .radiologia-visor-heading { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 14px; }
-    .radiologia-visor-heading h3 { margin: 0; }
-    .radiologia-visor-layout { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 18px; }
-    .radiologia-visor-panel { max-height: 700px; overflow: auto; padding-right: 8px; }
-    .radiologia-visor-tools { display: flex; flex-wrap: wrap; gap: 7px; }
-    .radiologia-visor-tools [aria-pressed="true"] { background: #0e7490; color: #fff; border-color: #0e7490; }
-    .radiologia-visor-campos { display: grid; gap: 8px; margin-top: 16px; }
-    .radiologia-visor-help { color: var(--muted); font-size: 12px; line-height: 1.5; }
-    .radiologia-visor-main { min-width: 0; display: flex; flex-direction: column; }
-    .radiologia-visor-stage { position: relative; height: 550px; min-height: 240px; background: #0b1018; border-radius: 12px; overflow: hidden; }
-    #dicom-viewport, #radiografia-viewport { position: absolute; inset: 0; touch-action: none; }
-    #dicom-viewport[hidden], #radiografia-viewport[hidden] { display: none; }
-    #radiografia-viewport { overflow: hidden; cursor: grab; }
-    #radiografia-viewport:active { cursor: grabbing; }
-    #radiografia-imagen { display: block; width: 100%; height: 100%; object-fit: contain; user-select: none; }
-    .radiologia-visor-navigation { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin: 12px 0; }
-    #dicom-fps { width: auto; }
-    #visor-radiologia.is-fullscreen, #visor-radiologia:fullscreen { position: fixed; inset: 0; z-index: 100000; margin: 0; padding: 20px; width: 100%; height: 100dvh; box-sizing: border-box; display: flex; flex-direction: column; background: var(--bg, #f1f5f9); overflow: auto; }
-    #visor-radiologia.is-fullscreen .radiologia-visor-layout { flex: 1; min-height: 0; }
-    #visor-radiologia.is-fullscreen .radiologia-visor-panel { max-height: none; }
-    #visor-radiologia.is-fullscreen .radiologia-visor-stage { flex: 1; height: auto; }
-    body.radiologia-fullscreen { overflow: hidden; }
-    body.radiologia-fullscreen .sidebar, body.radiologia-fullscreen .topbar, body.radiologia-fullscreen #sidebarBackdrop { display: none !important; }
-    @media(max-width: 700px) {
-        .radiologia-visor-layout { display: flex; flex-direction: column-reverse; }
-        .radiologia-visor-stage { height: 360px; }
-        #visor-radiologia.is-fullscreen .radiologia-visor-main { min-height: 60dvh; }
-        #visor-radiologia.is-fullscreen .radiologia-visor-panel { overflow: visible; }
-    }
-</style>
-@endpush
+
 @push('scripts')
 @vite('resources/js/radiologia-visor.js')
 @endpush

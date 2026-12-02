@@ -1,6 +1,10 @@
+@if(($soloFicha ?? false) && isset($esPdf))
+    @include('reportes.partials.ficha-admision-pdf')
+    @include('reportes.partials.ficha-admision-segunda-hoja')
+@else
 <article class="report-admission">
     <header class="admission-heading">
-        <h2>Ficha de admisión #{{ $ficha->id }}</h2>
+        <h2>Ficha de admisión #{{ $ficha->numero_ficha }}</h2>
         <p>{{ $ficha->fecha_admision?->format('d/m/Y') ?? $ficha->created_at?->format('d/m/Y') }} · {{ ucfirst(str_replace('_', ' ', (string) $ficha->estado)) }}</p>
     </header>
 
@@ -8,24 +12,17 @@
         <section class="admission-block">
             <h3 class="admission-block-title">Contacto y datos complementarios</h3>
             <dl class="report-grid compact-facts">
-                @foreach(['telefono' => 'Teléfono', 'estado_civil' => 'Estado civil', 'ocupacion' => 'Ocupación', 'direccion' => 'Dirección', 'emergencia' => 'Contacto de emergencia', 'telefono_emergencia' => 'Teléfono de emergencia'] as $campo => $etiqueta)
+                @foreach(['telefono' => 'Teléfono', 'estado_civil' => 'Estado civil', 'ocupacion' => 'Ocupación', 'direccion' => 'Dirección', 'emergencia' => 'Contacto de emergencia'] as $campo => $etiqueta)
                     <div class="report-field"><dt>{{ $etiqueta }}</dt><dd>{{ $ficha->$campo ?: 'Sin registrar' }}</dd></div>
                 @endforeach
             </dl>
         </section>
 
-        <div class="clinical-columns">
-            <section class="clinical-card">
-                <h3>Motivo e historia de la enfermedad actual</h3>
-                <p><span class="clinical-label">Motivo de consulta:</span> {{ $ficha->motivo_consulta ?: $ficha->motivoConsulta?->nombre ?: 'Sin registrar' }}</p>
-                <p><span class="clinical-label">Historia de la enfermedad actual:</span> {{ $ficha->historia_enfermedad_actual ?: 'Sin registrar' }}</p>
-            </section>
-            <section class="clinical-card">
-                <h3>Antecedentes clínicos</h3>
-                <p><span class="clinical-label">Antecedentes patológicos personales:</span> {{ $ficha->antecedentes ?: 'Sin registrar' }}</p>
-                @if($ficha->gmh)<p><span class="clinical-label">Historia médica general:</span> {{ $ficha->gmh }}</p>@endif
-            </section>
-        </div>
+        <section class="clinical-card">
+            <h3>Motivo e historia de la enfermedad actual</h3>
+            <p><span class="clinical-label">Motivo de consulta:</span> {{ $ficha->motivo_consulta ?: $ficha->motivoConsulta?->nombre ?: 'Sin registrar' }}</p>
+            <p><span class="clinical-label">Historia de la enfermedad actual:</span> {{ $ficha->historia_enfermedad_actual ?: 'Sin registrar' }}</p>
+        </section>
 
         <section class="admission-block">
             <h3 class="admission-block-title">Estado físico general y signos vitales</h3>
@@ -176,3 +173,4 @@
         @endif
     </div>
 </article>
+@endif

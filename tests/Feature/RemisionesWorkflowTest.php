@@ -40,6 +40,44 @@ class RemisionesWorkflowTest extends TestCase
             ->assertJsonPath('registro.historias_clinicas_count', 1);
     }
 
+    public function test_admissions_list_shows_referral_assignment_columns_and_action(): void
+    {
+        $case = $this->clinicalCase();
+        $pending = $this->pendingReferral($case);
+        $this->pendingReferral($case, [
+            'estado' => 'asignada',
+            'estudiante_id' => $case['student']->id,
+            'docente_id' => $case['teacher']->id,
+        ]);
+        $user = $this->clinicalUser('admin');
+
+        $this->actingAs($user)->get(route('admisiones.index'))
+            ->assertOk()
+            ->assertSee('id="modalAsignacionRemision"', false)
+            ->assertSee('id="filtro-clinica"', false)
+            ->assertSee('id="filtro-docente"', false)
+            ->assertSee('id="filtro-estudiante"', false)
+            ->assertSee('id="filtro-estado"', false)
+            ->assertSee('id="filtro-desde"', false)
+            ->assertSee('id="filtro-hasta"', false)
+            ->assertSeeInOrder(['Remisión', 'Docente', 'Estudiante', 'Estado', 'Atención'])
+            ->assertSee($case['clinic']->especialidad)
+            ->assertSee($case['teacher']->nombre_completo)
+            ->assertSee($case['student']->nombre_completo)
+            ->assertSee('Pendiente')
+            ->assertSee('Asignada')
+            ->assertSee('href="'.route('remisiones.asignacion', $pending->id).'"', false)
+            ->assertSee('data-asignar-estudiante', false)
+            ->assertSee('Asignar atención');
+
+        $modal = $this->getJson(route('remisiones.asignacion', $pending->id))
+            ->assertOk()
+            ->assertJsonPath('success', true);
+
+        $this->assertStringContainsString('action="'.route('remisiones.asignar', $pending->id).'"', $modal->json('html'));
+        $this->assertStringContainsString('Buscar estudiante por CI o nombre', $modal->json('html'));
+    }
+
     public function test_administrative_ajax_filters_workflow_state_and_maternal_surname(): void
     {
         $case = $this->clinicalCase();
@@ -66,11 +104,31 @@ class RemisionesWorkflowTest extends TestCase
         $this->getJson(route('remisiones.tabla'))->assertForbidden();
         $this->getJson(route('remisiones.datos', $referral->id))->assertForbidden();
         $this->get(route('remisiones.asignacion', $referral->id))->assertForbidden();
+        $this->get(route('admisiones.index'))->assertOk()
+            ->assertDontSee('href="'.route('remisiones.index').'"', false);
     }
 
     public function test_unauthenticated_patient_inbox_redirects_to_login(): void
     {
         $this->get(route('pacientes-remitidos.index'))->assertRedirect(route('auth.login'));
+    }
+
+    public function test_patient_inbox_admission_card_returns_to_patient_inbox(): void
+    {
+        $case = $this->clinicalCase();
+        $this->pendingReferral($case);
+        $admissionUrl = route('admisiones.show', [
+            'admision' => $case['admission']->id,
+            'origen' => 'pacientes-remitidos',
+        ]);
+
+        $this->actingAs($case['teacher'])->get(route('pacientes-remitidos.index'))
+            ->assertOk()
+            ->assertSee($admissionUrl, false);
+
+        $this->get($admissionUrl)->assertOk()
+            ->assertSee('href="'.route('pacientes-remitidos.index').'"', false)
+            ->assertSee('Volver a pacientes remitidos');
     }
 
     public function test_teacher_with_director_role_keeps_global_referral_visibility(): void
@@ -87,7 +145,8 @@ class RemisionesWorkflowTest extends TestCase
             ->assertViewHas('registros', fn ($records): bool => $records->getCollection()->modelKeys() === [$otherVisible->id, $visible->id])
             ->assertViewHas('clinicas', fn ($clinics): bool => $clinics->modelKeys() === Clinica::query()->orderBy('especialidad')->pluck('id')->all())
             ->assertSee('href="'.route('pacientes-remitidos.index').'"', false)
-            ->assertSee('href="'.route('remisiones.index').'"', false);
+            ->assertSee('href="'.route('admisiones.index').'"', false)
+            ->assertDontSee('href="'.route('remisiones.index').'"', false);
     }
 
     public function test_admission_staff_cannot_enter_patient_inbox_even_with_read_permission(): void
@@ -161,6 +220,7 @@ class RemisionesWorkflowTest extends TestCase
         $this->actingAs($case['teacher'])->get(route('pacientes-remitidos.index'))
             ->assertOk()
             ->assertSee('id="modalAsignacionRemision"', false)
+            ->assertSee('modal-asignacion-remision', false)
             ->assertSee('data-asignar-estudiante', false)
             ->assertDontSee('href="'.route('pacientes-remitidos.asignacion', $referral->id).'"', false);
 
@@ -170,8 +230,15 @@ class RemisionesWorkflowTest extends TestCase
             ->assertJsonPath('titulo', 'Asignar estudiante');
 
         $this->assertStringContainsString('id="formAsignacionRemision"', $response->json('html'));
+        $this->assertStringContainsString('modal-asignacion-resumen', $response->json('html'));
+        $this->assertStringContainsString('Seleccionar estudiante', $response->json('html'));
+        $this->assertStringContainsString('Docente responsable', $response->json('html'));
         $this->assertStringContainsString('Buscar estudiante por CI o nombre', $response->json('html'));
+        $this->assertStringContainsString('aria-autocomplete="list"', $response->json('html'));
         $this->assertStringContainsString('data-estudiante-opcion', $response->json('html'));
+        $this->assertStringContainsString('data-estudiante-seleccion', $response->json('html'));
+        $this->assertStringContainsString('data-nombre="'.$case['student']->nombre_completo.'"', $response->json('html'));
+        $this->assertStringContainsString('data-ci="'.$case['student']->ci.'"', $response->json('html'));
         $this->assertStringNotContainsString('<select id="modal-asignacion-estudiante"', $response->json('html'));
         $this->assertStringContainsString($case['student']->nombre_completo, $response->json('html'));
         $this->assertStringContainsString('creará y autorizará automáticamente', $response->json('html'));

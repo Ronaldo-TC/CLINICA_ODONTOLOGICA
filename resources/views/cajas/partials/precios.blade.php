@@ -1,4 +1,4 @@
-<div class="card" style="margin-bottom:18px;">
+<div class="card mb-18">
     <div class="card-header"><h2>Precios de tratamientos por clínica</h2></div>
     <div class="card-body">
         <form id="formPrecioCaja" data-precio="{{ route('tratamientos.precio', '__ID__') }}">

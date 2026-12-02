@@ -5,15 +5,15 @@
 @section('content')
 
 {{-- ==================== HEADER ==================== --}}
-<div style="display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom:20px;">
+<div class="permissions-page-header">
     <div>
-        <h1 style="font:600 20px -apple-system, sans-serif; letter-spacing:-0.02em;">
+        <h1 class="permissions-page-title">
             Permisos del rol:
-            <span style="background: linear-gradient(135deg, #06b6d4, #d946ef); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;">
+            <span class="permissions-role-name">
                 {{ $rol->nombre }}
             </span>
         </h1>
-        <p style="font:400 13px -apple-system, sans-serif; color:var(--muted); margin-top:3px;">
+        <p class="permissions-page-subtitle">
             {{ $rol->descripcion ?? 'Sin descripción' }}
         </p>
     </div>
@@ -45,15 +45,14 @@
 
         <div class="card permisos-card" data-modulo-card="{{ $moduloKey }}">
             <div class="card-header">
-                <h2 style="text-transform: capitalize;">
+                <h2 class="permissions-module-title">
                     {{ $modulo ?: 'General' }}
-                    <span class="badge badge-info badge-modulo"
-                        data-modulo="{{ $moduloKey }}"
-                        style="margin-left:8px;">
+                    <span class="badge badge-info badge-modulo permissions-module-count"
+                        data-modulo="{{ $moduloKey }}">
                         {{ $seleccionadosModulo }} / {{ $items->count() }}
                     </span>
                 </h2>
-                <div style="display: flex; align-items: center; gap: 8px;">
+                <div class="permissions-module-actions">
                     <button type="button"
                         class="btn btn-secondary btn-sm js-toggle-modulo"
                         data-modulo="{{ $moduloKey }}"
@@ -80,7 +79,7 @@
                             @checked(in_array((int) $p->id, $permisosAsignados, true))>
                         <span>
                             <strong>{{ $p->codigo }}</strong><br>
-                            <small style="color:var(--muted);">{{ $p->descripcion }}</small>
+                            <small class="text-muted">{{ $p->descripcion }}</small>
                         </span>
                     </label>
                     @endforeach
@@ -107,7 +106,7 @@
             <div class="card-body">
                 <div class="empty-state">
                     <p>No hay permisos registrados en el sistema.</p>
-                    <p style="font-size:12px; margin-top:8px;">
+                    <p class="permissions-empty-hint">
                         Ejecuta <code>php artisan db:seed --class=CatalogSeeder</code> para sembrar el catálogo.
                     </p>
                 </div>
@@ -117,14 +116,14 @@
     </div>
 
     {{-- ==================== BARRA STICKY GLOBAL ==================== --}}
-    <div style="position: sticky; bottom: 20px; z-index: 10; margin-top: 20px;">
-        <div class="card" style="box-shadow: 0 12px 36px rgba(24,37,45,0.12);">
-            <div class="card-body" style="display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;">
-                <div style="display: flex; gap: 12px; align-items: center;">
+    <div class="permissions-sticky">
+        <div class="card permissions-sticky-card">
+            <div class="card-body permissions-sticky-body">
+                <div class="permissions-sticky-summary">
                     <span class="badge badge-info" id="contadorSeleccionados">0 permisos seleccionados</span>
-                    <span class="badge badge-warning" id="contadorCambios" style="display:none;">0 cambios sin guardar</span>
+                    <span class="badge badge-warning is-hidden" id="contadorCambios">0 cambios sin guardar</span>
                 </div>
-                <div style="display: flex; gap: 10px;">
+                <div class="permissions-sticky-actions">
                     <a href="{{ route('admin.roles.index') }}" class="btn btn-secondary">Cancelar</a>
                     <button type="submit" class="btn btn-primary" id="btnGuardarPermisos">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
@@ -141,92 +140,6 @@
 </form>
 
 @endsection
-
-@push('styles')
-<style>
-    .permisos-grid {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 18px;
-        align-items: start;
-    }
-
-    .permisos-card {
-        margin-bottom: 0;
-        height: 100%;
-        display: flex;
-        flex-direction: column;
-    }
-
-    .permisos-card .card-body {
-        flex: 1;
-        overflow: visible;
-    }
-
-    .permisos-card .checkbox-grid {
-        grid-template-columns: 1fr;
-        max-height: none;
-    }
-
-    /* Footer con botón de guardado por módulo */
-    .permisos-card-footer {
-        display: flex;
-        align-items: center;
-        justify-content: flex-end;
-        gap: 10px;
-        padding: 10px 18px;
-        border-top: 1px solid var(--line);
-        background: rgba(248, 250, 252, 0.5);
-        flex-shrink: 0;
-    }
-
-    .permisos-card-status {
-        font-size: 12px;
-        color: var(--muted);
-        margin-right: auto;
-    }
-
-    .permisos-card-status.is-dirty {
-        color: var(--warning);
-        font-weight: 600;
-    }
-
-    .permisos-card-status.is-saved {
-        color: var(--success);
-        font-weight: 600;
-    }
-
-    .permisos-card .checkbox-item {
-        padding: 8px 10px;
-        align-items: flex-start;
-    }
-
-    .permisos-card .checkbox-item input[type="checkbox"] {
-        margin-top: 3px;
-    }
-
-    .permisos-card .checkbox-item span {
-        font-size: 12.5px;
-        line-height: 1.4;
-    }
-
-    .permisos-card .checkbox-item strong {
-        font-size: 12.5px;
-        color: var(--ink);
-    }
-
-    .permisos-card .checkbox-item small {
-        font-size: 11.5px;
-        color: var(--muted);
-    }
-
-    @media (max-width: 900px) {
-        .permisos-grid {
-            grid-template-columns: 1fr;
-        }
-    }
-</style>
-@endpush
 
 @push('scripts')
 <script>
