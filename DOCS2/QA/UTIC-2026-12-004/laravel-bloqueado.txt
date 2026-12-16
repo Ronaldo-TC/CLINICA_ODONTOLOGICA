@@ -1,0 +1,5 @@
+PHP Warning:  require(vendor/autoload.php): Failed to open stream: No such file or directory in artisan on line 10
+PHP Fatal error:  Uncaught Error: Failed opening required 'vendor/autoload.php' (include_path='.:/usr/share/php') in artisan:10
+Stack trace:
+#0 {main}
+  thrown in artisan on line 10

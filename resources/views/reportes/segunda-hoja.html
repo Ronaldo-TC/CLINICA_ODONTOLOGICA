@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="es">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Control de Esterilización - UPEA</title>
+
+        <style>
+            * {
+                box-sizing: border-box;
+            }
+
+            body {
+                margin: 0;
+                padding: 20px;
+                background: #e5e5e5;
+                font-family: Arial, Helvetica, sans-serif;
+                color: #000;
+            }
+
+            /* HOJA TAMAÑO OFICIO */
+            .hoja {
+                width: 216mm;
+                min-height: 330mm;
+                padding: 13mm 16mm;
+                margin: auto;
+                background: white;
+                box-shadow: 0 0 8px #999;
+            }
+
+            /* ENCABEZADO */
+            .encabezado {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                margin-bottom: 8mm;
+            }
+
+            .logo {
+                width: 45mm;
+                display: flex;
+                align-items: center;
+                gap: 6px;
+            }
+
+            .diente {
+                font-size: 43px;
+                line-height: 1;
+            }
+
+            .logo-texto {
+                font-family: Georgia, serif;
+                font-size: 19px;
+                font-weight: bold;
+                line-height: 0.9;
+            }
+
+            .logo-texto small {
+                font-family: Arial, sans-serif;
+                font-size: 8px;
+                letter-spacing: 1.5px;
+            }
+
+            .encabezado-texto {
+                flex: 1;
+                text-align: center;
+            }
+
+            .subtitulo {
+                font-size: 11px;
+                margin-bottom: 7mm;
+            }
+
+            h1 {
+                font-size: 21px;
+                margin: 0;
+                font-weight: bold;
+            }
+
+            /* ESTUDIANTE */
+            .estudiante {
+                display: flex;
+                align-items: center;
+                margin-bottom: 2mm;
+                font-size: 12px;
+                font-weight: bold;
+            }
+
+            .estudiante span {
+                white-space: nowrap;
+            }
+
+            .estudiante input {
+                flex: 1;
+                height: 8mm;
+                border: 1px solid black;
+                margin-left: 4px;
+                padding: 4px;
+                font-size: 12px;
+            }
+
+            /* TABLA ESTERILIZACION */
+            .tabla-control {
+                width: 100%;
+                border-collapse: collapse;
+                table-layout: fixed;
+            }
+
+            .tabla-control th,
+            .tabla-control td {
+                border: 1px solid #333;
+                text-align: center;
+            }
+
+            .tabla-control th {
+                height: 11mm;
+                font-size: 10px;
+                line-height: 1.1;
+                padding: 3px;
+                font-weight: bold;
+            }
+
+            .tabla-control td {
+                height: 10mm;
+            }
+
+            .tabla-control th:nth-child(1) {
+                width: 9%;
+            }
+            .tabla-control th:nth-child(2) {
+                width: 15%;
+            }
+            .tabla-control th:nth-child(3) {
+                width: 16%;
+            }
+            .tabla-control th:nth-child(4) {
+                width: 16%;
+            }
+            .tabla-control th:nth-child(5) {
+                width: 20%;
+            }
+            .tabla-control th:nth-child(6) {
+                width: 24%;
+            }
+
+            /* SOLICITUD DE INSUMOS */
+            h2 {
+                text-align: center;
+                font-size: 18px;
+                margin: 4mm 0 2mm;
+            }
+
+            .insumos {
+                display: grid;
+                grid-template-columns: repeat(5, 1fr);
+                border-top: 1px solid black;
+                border-left: 1px solid black;
+            }
+
+            .insumo {
+                height: 75mm;
+                border-right: 1px solid black;
+                border-bottom: 1px solid black;
+                padding: 3mm 2mm 2mm;
+                display: flex;
+                flex-direction: column;
+                font-size: 9px;
+            }
+
+            .campo {
+                display: flex;
+                align-items: baseline;
+                gap: 2px;
+                height: 4mm;
+            }
+
+            .campo strong {
+                font-weight: normal;
+            }
+
+            .linea {
+                flex: 1;
+                border-bottom: 1px dotted #555;
+            }
+
+            .tratamiento {
+                border-bottom: 1px dotted #555;
+                height: 4mm;
+                margin-bottom: 2mm;
+            }
+
+            .autorizacion {
+                text-align: center;
+                font-weight: bold;
+                font-size: 9px;
+                margin: 1mm 0 3mm;
+            }
+
+            .lineas {
+                flex: 1;
+                display: flex;
+                flex-direction: column;
+                justify-content: space-between;
+            }
+
+            .lineas div {
+                border-bottom: 1px dotted #555;
+                height: 3mm;
+            }
+
+            .entregado {
+                text-align: center;
+                font-weight: bold;
+                font-size: 10px;
+                margin-top: 3mm;
+            }
+
+            /* IMPRESION */
+            @page {
+                size: 216mm 330mm;
+                margin: 0;
+            }
+
+            @media print {
+                body {
+                    margin: 0;
+                    padding: 0;
+                    background: white;
+                }
+
+                .hoja {
+                    width: 216mm;
+                    min-height: 330mm;
+                    margin: 0;
+                    box-shadow: none;
+                    page-break-after: avoid;
+                }
+
+                input {
+                    outline: none;
+                }
+            }
+        </style>
+    </head>
+
+    <body>
+        <div class="hoja">
+            <!-- ENCABEZADO -->
+            <header class="encabezado">
+                <div class="logo">
+                    <div class="diente">
+                        <img
+                            src="{{ asset('public/images/logohistoria.png') }}"
+                            alt="Logo Diente"
+                            width="40"
+                        />
+                    </div>
+                </div>
+
+                <div class="encabezado-texto">
+                    <div class="subtitulo">
+                        HISTORIA CLINICA – CLINICA ODONTOLOGICA - UPEA
+                    </div>
+                    <h1>CONTROL DE ESTERILIZACIÓN</h1>
+                </div>
+            </header>
+
+            <!-- NOMBRE -->
+            <div class="estudiante">
+                <span>NOMBRE DEL ESTUDIANTE:</span>
+                <input type="text" />
+            </div>
+
+            <!-- TABLA PRINCIPAL -->
+            <table class="tabla-control">
+                <thead>
+                    <tr>
+                        <th>FECHA</th>
+                        <th>CANTIDAD<br />(Nº SOBRES)</th>
+                        <th>HORA DE<br />ENTREGA</th>
+                        <th>HORA DE<br />RECOJO</th>
+                        <th>PERSONAL<br />RESPONSABLE</th>
+                        <th>FIRMA DOCENTE</th>
+                    </tr>
+                </thead>
+
+                <tbody id="filas-control"></tbody>
+            </table>
+
+            <!-- SOLICITUD -->
+            <h2>SOLICITUD DE INSUMOS</h2>
+
+            <section class="insumos" id="contenedor-insumos"></section>
+        </div>
+
+        <script>
+            /* GENERAR 9 FILAS VACIAS */
+            const tabla = document.getElementById("filas-control");
+
+            for (let i = 0; i < 9; i++) {
+                const fila = document.createElement("tr");
+
+                for (let j = 0; j < 6; j++) {
+                    fila.appendChild(document.createElement("td"));
+                }
+
+                tabla.appendChild(fila);
+            }
+
+            /* GENERAR 10 RECUADROS DE INSUMOS */
+            const contenedor = document.getElementById("contenedor-insumos");
+
+            for (let i = 0; i < 10; i++) {
+                const insumo = document.createElement("div");
+                insumo.className = "insumo";
+
+                insumo.innerHTML = `
+        <div class="campo">
+            <strong>FECHA</strong><span class="linea"></span>
+        </div>
+
+        <div class="campo">
+            <strong>PIEZA</strong><span class="linea"></span>
+        </div>
+
+        <div class="campo">
+            <strong>TRATAMIENTO</strong>
+        </div>
+
+        <div class="tratamiento"></div>
+
+        <div class="autorizacion">
+            AUTORIZACIÓN
+        </div>
+
+        <div class="lineas">
+            ${Array(8).fill("<div></div>").join("")}
+        </div>
+
+        <div class="entregado">
+            ENTREGADO
+        </div>
+    `;
+
+                contenedor.appendChild(insumo);
+            }
+        </script>
+    </body>
+</html>

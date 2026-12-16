@@ -1,0 +1,638 @@
+TAP version 13
+# Subtest: la ficha conserva respuestas negativas, cero, teléfonos y el odontograma completo
+ok 1 - la ficha conserva respuestas negativas, cero, teléfonos y el odontograma completo
+  ---
+  duration_ms: 1.712197
+  type: 'test'
+  ...
+# Subtest: sólo completa campos permitidos y toma primero los datos de la admisión anterior
+ok 2 - sólo completa campos permitidos y toma primero los datos de la admisión anterior
+  ---
+  duration_ms: 0.247939
+  type: 'test'
+  ...
+# Subtest: una respuesta lenta de otro paciente no reemplaza la selección más reciente
+ok 3 - una respuesta lenta de otro paciente no reemplaza la selección más reciente
+  ---
+  duration_ms: 0.335459
+  type: 'test'
+  ...
+# Subtest: un error de una selección cancelada no bloquea al paciente actual
+ok 4 - un error de una selección cancelada no bloquea al paciente actual
+  ---
+  duration_ms: 0.223122
+  type: 'test'
+  ...
+# Subtest: limpiar una selección durante la carga cancela la respuesta y bloquea el guardado
+ok 5 - limpiar una selección durante la carga cancela la respuesta y bloquea el guardado
+  ---
+  duration_ms: 0.227128
+  type: 'test'
+  ...
+# Subtest: los campos escritos durante la carga se conservan y los demás se completan
+ok 6 - los campos escritos durante la carga se conservan y los demás se completan
+  ---
+  duration_ms: 0.301018
+  type: 'test'
+  ...
+# Subtest: seleccionar el mismo paciente no repite peticiones ni reemplaza cambios manuales
+ok 7 - seleccionar el mismo paciente no repite peticiones ni reemplaza cambios manuales
+  ---
+  duration_ms: 0.285655
+  type: 'test'
+  ...
+# Subtest: cambiar a un paciente sin ficha anterior elimina datos y cambios del paciente previo
+ok 8 - cambiar a un paciente sin ficha anterior elimina datos y cambios del paciente previo
+  ---
+  duration_ms: 0.250663
+  type: 'test'
+  ...
+# Subtest: una carga fallida bloquea el guardado y permite reintentar la misma selección
+ok 9 - una carga fallida bloquea el guardado y permite reintentar la misma selección
+  ---
+  duration_ms: 0.488196
+  type: 'test'
+  ...
+# Subtest: una respuesta de paciente diferente produce error sin rellenar la ficha
+ok 10 - una respuesta de paciente diferente produce error sin rellenar la ficha
+  ---
+  duration_ms: 0.438943
+  type: 'test'
+  ...
+# Subtest: editar una ficha carga la identidad sin reemplazar su evaluación guardada
+ok 11 - editar una ficha carga la identidad sin reemplazar su evaluación guardada
+  ---
+  duration_ms: 1.202389
+  type: 'test'
+  ...
+# Subtest: los valores recuperados tras validación se conservan hasta seleccionar otro paciente
+ok 12 - los valores recuperados tras validación se conservan hasta seleccionar otro paciente
+  ---
+  duration_ms: 0.177665
+  type: 'test'
+  ...
+# Subtest: la normalización mantiene datos ausentes separados de cero y respuestas negativas
+ok 13 - la normalización mantiene datos ausentes separados de cero y respuestas negativas
+  ---
+  duration_ms: 0.085667
+  type: 'test'
+  ...
+# Subtest: la dentición se deriva automáticamente de la edad del paciente
+ok 14 - la dentición se deriva automáticamente de la edad del paciente
+  ---
+  duration_ms: 0.058807
+  type: 'test'
+  ...
+# Subtest: el formulario inicial precarga controles, motivo anterior y odontograma sin interpretar etiquetas
+ok 15 - el formulario inicial precarga controles, motivo anterior y odontograma sin interpretar etiquetas
+  ---
+  duration_ms: 1.413282
+  type: 'test'
+  ...
+# Subtest: el formulario permite consultar estudios realizados con imágenes aunque su estado sea realizado
+ok 16 - el formulario permite consultar estudios realizados con imágenes aunque su estado sea realizado
+  ---
+  duration_ms: 0.398362
+  type: 'test'
+  ...
+# Subtest: cambiar de paciente reinicia la evaluación, firma, consentimientos y derivaciones de la visita
+ok 17 - cambiar de paciente reinicia la evaluación, firma, consentimientos y derivaciones de la visita
+  ---
+  duration_ms: 0.503539
+  type: 'test'
+  ...
+# Subtest: enviar mientras se carga el paciente muestra un error y no registra una admisión incompleta
+ok 18 - enviar mientras se carga el paciente muestra un error y no registra una admisión incompleta
+  ---
+  duration_ms: 0.34925
+  type: 'test'
+  ...
+# Subtest: editar una ficha mantiene su paciente aunque se solicite otro o se intente limpiar
+ok 19 - editar una ficha mantiene su paciente aunque se solicite otro o se intente limpiar
+  ---
+  duration_ms: 0.143744
+  type: 'test'
+  ...
+# Subtest: los eventos de buscar y limpiar paciente en edición conservan evaluación, firma y consentimientos
+ok 20 - los eventos de buscar y limpiar paciente en edición conservan evaluación, firma y consentimientos
+  ---
+  duration_ms: 0.314818
+  type: 'test'
+  ...
+# Subtest: al cambiar filtros se cancela la consulta anterior y se conservan los resultados más recientes
+ok 21 - al cambiar filtros se cancela la consulta anterior y se conservan los resultados más recientes
+  ---
+  duration_ms: 3.290655
+  type: 'test'
+  ...
+# Subtest: un rango de fechas inválido muestra el mensaje de validación del servidor
+ok 22 - un rango de fechas inválido muestra el mensaje de validación del servidor
+  ---
+  duration_ms: 1.007449
+  type: 'test'
+  ...
+# Subtest: la ficha completa el estudiante y paciente y suma el pago actual al cancelado anterior
+ok 23 - la ficha completa el estudiante y paciente y suma el pago actual al cancelado anterior
+  ---
+  duration_ms: 3.21342
+  type: 'test'
+  ...
+# Subtest: una respuesta antigua de ficha no reemplaza al paciente de la nueva búsqueda
+ok 24 - una respuesta antigua de ficha no reemplaza al paciente de la nueva búsqueda
+  ---
+  duration_ms: 0.950684
+  type: 'test'
+  ...
+# Subtest: editar conserva la atención y envía el importe del recibo aunque los selectores estén deshabilitados
+ok 25 - editar conserva la atención y envía el importe del recibo aunque los selectores estén deshabilitados
+  ---
+  duration_ms: 1.369277
+  type: 'test'
+  ...
+# Subtest: escribir la ficha busca por AJAX sin elegir clínica y completa la designación automáticamente
+ok 26 - escribir la ficha busca por AJAX sin elegir clínica y completa la designación automáticamente
+  ---
+  duration_ms: 1.464638
+  type: 'test'
+  ...
+# Subtest: la ficha completa los nombres aunque no tenga tratamientos autorizados y bloquea guardar
+ok 27 - la ficha completa los nombres aunque no tenga tratamientos autorizados y bloquea guardar
+  ---
+  duration_ms: 0.844206
+  type: 'test'
+  ...
+# Subtest: varios tratamientos mantienen la designación y requieren elegir uno para guardar el recibo
+ok 28 - varios tratamientos mantienen la designación y requieren elegir uno para guardar el recibo
+  ---
+  duration_ms: 0.84702
+  type: 'test'
+  ...
+# Subtest: una ficha inexistente limpia los nombres anteriores y borrar la ficha cancela la búsqueda
+ok 29 - una ficha inexistente limpia los nombres anteriores y borrar la ficha cancela la búsqueda
+  ---
+  duration_ms: 1.005246
+  type: 'test'
+  ...
+# Subtest: escribir la ficha varias veces realiza una sola búsqueda automática
+ok 30 - escribir la ficha varias veces realiza una sola búsqueda automática
+  ---
+  duration_ms: 0.646021
+  type: 'test'
+  ...
+# Subtest: buscar por CI o nombre muestra las fichas y elegir una completa el recibo por AJAX
+ok 31 - buscar por CI o nombre muestra las fichas y elegir una completa el recibo por AJAX
+  ---
+  duration_ms: 1.551337
+  type: 'test'
+  ...
+# Subtest: la búsqueda por nombre descarta fichas anteriores y la búsqueda directa descarta pacientes pendientes
+ok 32 - la búsqueda por nombre descarta fichas anteriores y la búsqueda directa descarta pacientes pendientes
+  ---
+  duration_ms: 2.361512
+  type: 'test'
+  ...
+# Subtest: una respuesta de paciente antigua no reemplaza los resultados de un nombre más reciente
+ok 33 - una respuesta de paciente antigua no reemplaza los resultados de un nombre más reciente
+  ---
+  duration_ms: 0.760832
+  type: 'test'
+  ...
+# Subtest: buscar paciente automáticamente usa la clínica seleccionada y cancelar impide reabrir resultados pendientes
+ok 34 - buscar paciente automáticamente usa la clínica seleccionada y cancelar impide reabrir resultados pendientes
+  ---
+  duration_ms: 0.6587
+  type: 'test'
+  ...
+# Subtest: buscar paciente muestra errores y resultados vacíos sin habilitar el guardado
+ok 35 - buscar paciente muestra errores y resultados vacíos sin habilitar el guardado
+  ---
+  duration_ms: 1.275877
+  type: 'test'
+  ...
+# Subtest: Enter sólo completa el paciente con una opción elegida y cambiar clínica actualiza las coincidencias
+ok 36 - Enter sólo completa el paciente con una opción elegida y cambiar clínica actualiza las coincidencias
+  ---
+  duration_ms: 1.085334
+  type: 'test'
+  ...
+# Subtest: el pago total muestra la factura lista para imprimir
+ok 37 - el pago total muestra la factura lista para imprimir
+  ---
+  duration_ms: 1.007088
+  type: 'test'
+  ...
+# Subtest: el pago total de radiografía muestra la factura después de volver a Caja
+ok 38 - el pago total de radiografía muestra la factura después de volver a Caja
+  ---
+  duration_ms: 0.583728
+  type: 'test'
+  ...
+# node:internal/modules/package_json_reader:256
+#   throw new ERR_MODULE_NOT_FOUND(packageName, fileURLToPath(base), null);
+#         ^
+# Error [ERR_MODULE_NOT_FOUND]: Cannot find package 'puppeteer' imported from tests/confirmacion-eliminar.test.js
+#     at Object.getPackageJSONURL (node:internal/modules/package_json_reader:256:9)
+#     at packageResolve (node:internal/modules/esm/resolve:768:81)
+#     at moduleResolve (node:internal/modules/esm/resolve:854:18)
+#     at defaultResolve (node:internal/modules/esm/resolve:984:11)
+#     at ModuleLoader.defaultResolve (node:internal/modules/esm/loader:780:12)
+#     at \#cachedDefaultResolve (node:internal/modules/esm/loader:704:25)
+#     at ModuleLoader.resolve (node:internal/modules/esm/loader:687:38)
+#     at ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:305:38)
+#     at ModuleJob._link (node:internal/modules/esm/module_job:137:49) {
+#   code: 'ERR_MODULE_NOT_FOUND'
+# }
+# Node.js v22.16.0
+# Subtest: tests/confirmacion-eliminar.test.js
+not ok 4 - tests/confirmacion-eliminar.test.js
+  ---
+  duration_ms: 48.029682
+  type: 'test'
+  location: 'tests/confirmacion-eliminar.test.js:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# Subtest: filtra por AJAX sin recargar y actualiza tabla, total y dirección
+ok 40 - filtra por AJAX sin recargar y actualiza tabla, total y dirección
+  ---
+  duration_ms: 7.812601
+  type: 'test'
+  ...
+# Subtest: una respuesta vieja no reemplaza el resultado de la búsqueda más reciente
+ok 41 - una respuesta vieja no reemplaza el resultado de la búsqueda más reciente
+  ---
+  duration_ms: 2.034026
+  type: 'test'
+  ...
+# Subtest: un error AJAX conserva la tabla y muestra el mensaje de validación
+ok 42 - un error AJAX conserva la tabla y muestra el mensaje de validación
+  ---
+  duration_ms: 1.878945
+  type: 'test'
+  ...
+# Subtest: un formulario guarda por AJAX, previene envíos duplicados y actualiza la ficha
+ok 43 - un formulario guarda por AJAX, previene envíos duplicados y actualiza la ficha
+  ---
+  duration_ms: 1.108138
+  type: 'test'
+  ...
+# Subtest: solicitar insumos preselecciona el tratamiento y avance del paciente
+ok 44 - solicitar insumos preselecciona el tratamiento y avance del paciente
+  ---
+  duration_ms: 0.562527
+  type: 'test'
+  ...
+# Subtest: crear carga tratamientos de la clínica y envía los campos del registro sin costos
+ok 45 - crear carga tratamientos de la clínica y envía los campos del registro sin costos
+  ---
+  duration_ms: 3.58372
+  type: 'test'
+  ...
+# Subtest: cambiar de clínica descarta la respuesta anterior y su tratamiento seleccionado
+ok 46 - cambiar de clínica descarta la respuesta anterior y su tratamiento seleccionado
+  ---
+  duration_ms: 0.843835
+  type: 'test'
+  ...
+# Subtest: editar recibe registro y tratamientos asignados y conserva las medidas del insumo
+ok 47 - editar recibe registro y tratamientos asignados y conserva las medidas del insumo
+  ---
+  duration_ms: 8.092327
+  type: 'test'
+  ...
+# Subtest: editar un insumo compartido permite mantener todas sus relaciones
+ok 48 - editar un insumo compartido permite mantener todas sus relaciones
+  ---
+  duration_ms: 5.858174
+  type: 'test'
+  ...
+# Subtest: una clínica sin tratamientos no permite registrar un insumo sin relación
+ok 49 - una clínica sin tratamientos no permite registrar un insumo sin relación
+  ---
+  duration_ms: 7.400217
+  type: 'test'
+  ...
+# Subtest: cerrar y volver a crear limpia la selección e invalida las cargas pendientes
+ok 50 - cerrar y volver a crear limpia la selección e invalida las cargas pendientes
+  ---
+  duration_ms: 1.04206
+  type: 'test'
+  ...
+# Subtest: set carga JSON guardado adulto e infantil y una sola interacción tras cargar varias veces
+ok 51 - set carga JSON guardado adulto e infantil y una sola interacción tras cargar varias veces
+  ---
+  duration_ms: 16.997193
+  type: 'test'
+  ...
+# Subtest: la paleta guarda varias marcas y colores y alterna una marca sin borrar caras ni otros dientes
+ok 52 - la paleta guarda varias marcas y colores y alterna una marca sin borrar caras ni otros dientes
+  ---
+  duration_ms: 16.876904
+  type: 'test'
+  ...
+# Subtest: cargar marcas descarta colores y condiciones desconocidos y conserva datos de denticion mixta
+ok 53 - cargar marcas descarta colores y condiciones desconocidos y conserva datos de denticion mixta
+  ---
+  duration_ms: 4.910885
+  type: 'test'
+  ...
+# Subtest: cambiar dentición preserva hallazgos ocultos y serializa adulto, infantil o mixto
+ok 54 - cambiar dentición preserva hallazgos ocultos y serializa adulto, infantil o mixto
+  ---
+  duration_ms: 4.718889
+  type: 'test'
+  ...
+# Subtest: vista anatómica cambia las imágenes sin alterar condiciones clínicas
+ok 55 - vista anatómica cambia las imágenes sin alterar condiciones clínicas
+  ---
+  duration_ms: 3.314801
+  type: 'test'
+  ...
+# Subtest: solo lectura permite cambiar vista pero rechaza clic, teclado y limpieza por clic derecho
+ok 56 - solo lectura permite cambiar vista pero rechaza clic, teclado y limpieza por clic derecho
+  ---
+  duration_ms: 2.967183
+  type: 'test'
+  ...
+# Subtest: teclado edita una cara temporal y clic derecho limpia esa pieza conservando las demás
+ok 57 - teclado edita una cara temporal y clic derecho limpia esa pieza conservando las demás
+  ---
+  duration_ms: 4.025919
+  type: 'test'
+  ...
+# Subtest: varios componentes conservan estados independientes y datos inválidos se descartan
+ok 58 - varios componentes conservan estados independientes y datos inválidos se descartan
+  ---
+  duration_ms: 5.138864
+  type: 'test'
+  ...
+# Subtest: precargar y limpiar notifica a la vista 3D sin marcar los datos como edición manual
+ok 59 - precargar y limpiar notifica a la vista 3D sin marcar los datos como edición manual
+  ---
+  duration_ms: 3.232878
+  type: 'test'
+  ...
+# node:internal/modules/package_json_reader:256
+#   throw new ERR_MODULE_NOT_FOUND(packageName, fileURLToPath(base), null);
+#         ^
+# Error [ERR_MODULE_NOT_FOUND]: Cannot find package 'three' imported from tests/odontograma-admision-3d.test.js
+#     at Object.getPackageJSONURL (node:internal/modules/package_json_reader:256:9)
+#     at packageResolve (node:internal/modules/esm/resolve:768:81)
+#     at moduleResolve (node:internal/modules/esm/resolve:854:18)
+#     at defaultResolve (node:internal/modules/esm/resolve:984:11)
+#     at ModuleLoader.defaultResolve (node:internal/modules/esm/loader:780:12)
+#     at \#cachedDefaultResolve (node:internal/modules/esm/loader:704:25)
+#     at ModuleLoader.resolve (node:internal/modules/esm/loader:687:38)
+#     at ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:305:38)
+#     at ModuleJob._link (node:internal/modules/esm/module_job:137:49) {
+#   code: 'ERR_MODULE_NOT_FOUND'
+# }
+# Node.js v22.16.0
+# Subtest: tests/odontograma-admision-3d.test.js
+not ok 8 - tests/odontograma-admision-3d.test.js
+  ---
+  duration_ms: 55.489569
+  type: 'test'
+  location: 'tests/odontograma-admision-3d.test.js:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# node:internal/modules/package_json_reader:256
+#   throw new ERR_MODULE_NOT_FOUND(packageName, fileURLToPath(base), null);
+#         ^
+# Error [ERR_MODULE_NOT_FOUND]: Cannot find package 'puppeteer' imported from tests/odontograma-admision-editor.test.js
+#     at Object.getPackageJSONURL (node:internal/modules/package_json_reader:256:9)
+#     at packageResolve (node:internal/modules/esm/resolve:768:81)
+#     at moduleResolve (node:internal/modules/esm/resolve:854:18)
+#     at defaultResolve (node:internal/modules/esm/resolve:984:11)
+#     at ModuleLoader.defaultResolve (node:internal/modules/esm/loader:780:12)
+#     at \#cachedDefaultResolve (node:internal/modules/esm/loader:704:25)
+#     at ModuleLoader.resolve (node:internal/modules/esm/loader:687:38)
+#     at ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:305:38)
+#     at ModuleJob._link (node:internal/modules/esm/module_job:137:49) {
+#   code: 'ERR_MODULE_NOT_FOUND'
+# }
+# Node.js v22.16.0
+# Subtest: tests/odontograma-admision-editor.test.js
+not ok 9 - tests/odontograma-admision-editor.test.js
+  ---
+  duration_ms: 91.36984
+  type: 'test'
+  location: 'tests/odontograma-admision-editor.test.js:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# node:internal/modules/package_json_reader:256
+#   throw new ERR_MODULE_NOT_FOUND(packageName, fileURLToPath(base), null);
+#         ^
+# Error [ERR_MODULE_NOT_FOUND]: Cannot find package 'three' imported from tests/odontograma-ficha-3d.test.js
+#     at Object.getPackageJSONURL (node:internal/modules/package_json_reader:256:9)
+#     at packageResolve (node:internal/modules/esm/resolve:768:81)
+#     at moduleResolve (node:internal/modules/esm/resolve:854:18)
+#     at defaultResolve (node:internal/modules/esm/resolve:984:11)
+#     at ModuleLoader.defaultResolve (node:internal/modules/esm/loader:780:12)
+#     at \#cachedDefaultResolve (node:internal/modules/esm/loader:704:25)
+#     at ModuleLoader.resolve (node:internal/modules/esm/loader:687:38)
+#     at ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:305:38)
+#     at ModuleJob._link (node:internal/modules/esm/module_job:137:49) {
+#   code: 'ERR_MODULE_NOT_FOUND'
+# }
+# Node.js v22.16.0
+# Subtest: tests/odontograma-ficha-3d.test.js
+not ok 10 - tests/odontograma-ficha-3d.test.js
+  ---
+  duration_ms: 58.195915
+  type: 'test'
+  location: 'tests/odontograma-ficha-3d.test.js:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# node:internal/modules/package_json_reader:256
+#   throw new ERR_MODULE_NOT_FOUND(packageName, fileURLToPath(base), null);
+#         ^
+# Error [ERR_MODULE_NOT_FOUND]: Cannot find package 'three' imported from tests/odontograma-frontend.test.js
+#     at Object.getPackageJSONURL (node:internal/modules/package_json_reader:256:9)
+#     at packageResolve (node:internal/modules/esm/resolve:768:81)
+#     at moduleResolve (node:internal/modules/esm/resolve:854:18)
+#     at defaultResolve (node:internal/modules/esm/resolve:984:11)
+#     at ModuleLoader.defaultResolve (node:internal/modules/esm/loader:780:12)
+#     at \#cachedDefaultResolve (node:internal/modules/esm/loader:704:25)
+#     at ModuleLoader.resolve (node:internal/modules/esm/loader:687:38)
+#     at ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:305:38)
+#     at ModuleJob._link (node:internal/modules/esm/module_job:137:49) {
+#   code: 'ERR_MODULE_NOT_FOUND'
+# }
+# Node.js v22.16.0
+# Subtest: tests/odontograma-frontend.test.js
+not ok 11 - tests/odontograma-frontend.test.js
+  ---
+  duration_ms: 33.688851
+  type: 'test'
+  location: 'tests/odontograma-frontend.test.js:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# node:internal/modules/package_json_reader:256
+#   throw new ERR_MODULE_NOT_FOUND(packageName, fileURLToPath(base), null);
+#         ^
+# Error [ERR_MODULE_NOT_FOUND]: Cannot find package 'puppeteer' imported from tests/radiologia-visor.test.js
+#     at Object.getPackageJSONURL (node:internal/modules/package_json_reader:256:9)
+#     at packageResolve (node:internal/modules/esm/resolve:768:81)
+#     at moduleResolve (node:internal/modules/esm/resolve:854:18)
+#     at defaultResolve (node:internal/modules/esm/resolve:984:11)
+#     at ModuleLoader.defaultResolve (node:internal/modules/esm/loader:780:12)
+#     at \#cachedDefaultResolve (node:internal/modules/esm/loader:704:25)
+#     at ModuleLoader.resolve (node:internal/modules/esm/loader:687:38)
+#     at ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:305:38)
+#     at ModuleJob._link (node:internal/modules/esm/module_job:137:49) {
+#   code: 'ERR_MODULE_NOT_FOUND'
+# }
+# Node.js v22.16.0
+# Subtest: tests/radiologia-visor.test.js
+not ok 12 - tests/radiologia-visor.test.js
+  ---
+  duration_ms: 84.386342
+  type: 'test'
+  location: 'tests/radiologia-visor.test.js:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# Subtest: el reporte recoge los filtros vigentes y conserva el estado cero
+ok 65 - el reporte recoge los filtros vigentes y conserva el estado cero
+  ---
+  duration_ms: 5.867088
+  type: 'test'
+  ...
+# Subtest: limpiar los filtros elimina los parámetros al volver a generar el reporte
+ok 66 - limpiar los filtros elimina los parámetros al volver a generar el reporte
+  ---
+  duration_ms: 1.249849
+  type: 'test'
+  ...
+# Subtest: editar un filtro actualiza el enlace antes de abrirlo en otra pestaña
+ok 67 - editar un filtro actualiza el enlace antes de abrirlo en otra pestaña
+  ---
+  duration_ms: 1.252573
+  type: 'test'
+  ...
+# Subtest: la descarga mantiene el formato PDF al cambiar y limpiar los filtros
+ok 68 - la descarga mantiene el formato PDF al cambiar y limpiar los filtros
+  ---
+  duration_ms: 1.27013
+  type: 'test'
+  ...
+# Subtest: el reporte de pacientes conserva el filtro de sexo seleccionado
+ok 69 - el reporte de pacientes conserva el filtro de sexo seleccionado
+  ---
+  duration_ms: 1.190922
+  type: 'test'
+  ...
+# node:internal/modules/package_json_reader:256
+#   throw new ERR_MODULE_NOT_FOUND(packageName, fileURLToPath(base), null);
+#         ^
+# Error [ERR_MODULE_NOT_FOUND]: Cannot find package 'puppeteer' imported from tests/sidebar-navigation.test.js
+#     at Object.getPackageJSONURL (node:internal/modules/package_json_reader:256:9)
+#     at packageResolve (node:internal/modules/esm/resolve:768:81)
+#     at moduleResolve (node:internal/modules/esm/resolve:854:18)
+#     at defaultResolve (node:internal/modules/esm/resolve:984:11)
+#     at ModuleLoader.defaultResolve (node:internal/modules/esm/loader:780:12)
+#     at \#cachedDefaultResolve (node:internal/modules/esm/loader:704:25)
+#     at ModuleLoader.resolve (node:internal/modules/esm/loader:687:38)
+#     at ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:305:38)
+#     at ModuleJob._link (node:internal/modules/esm/module_job:137:49) {
+#   code: 'ERR_MODULE_NOT_FOUND'
+# }
+# Node.js v22.16.0
+# Subtest: tests/sidebar-navigation.test.js
+not ok 14 - tests/sidebar-navigation.test.js
+  ---
+  duration_ms: 57.447611
+  type: 'test'
+  location: 'tests/sidebar-navigation.test.js:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# Subtest: cambiar clínica carga sus materiales y envía la historia de esa clínica
+ok 71 - cambiar clínica carga sus materiales y envía la historia de esa clínica
+  ---
+  duration_ms: 4.122372
+  type: 'test'
+  ...
+# Subtest: una carga anterior de clínica no reemplaza la selección más reciente
+ok 72 - una carga anterior de clínica no reemplaza la selección más reciente
+  ---
+  duration_ms: 1.047588
+  type: 'test'
+  ...
+# Subtest: nueva solicitud permite elegir paciente y limpia los materiales al quitarlo
+ok 73 - nueva solicitud permite elegir paciente y limpia los materiales al quitarlo
+  ---
+  duration_ms: 0.674132
+  type: 'test'
+  ...
+# Subtest: editar conserva cantidades originales solo para su atención y tratamiento
+ok 74 - editar conserva cantidades originales solo para su atención y tratamiento
+  ---
+  duration_ms: 0.768984
+  type: 'test'
+  ...
+# Subtest: una clínica que ya no está asignada bloquea el envío y muestra el error
+ok 75 - una clínica que ya no está asignada bloquea el envío y muestra el error
+  ---
+  duration_ms: 2.481301
+  type: 'test'
+  ...
+# Subtest: solicitar nuevamente preselecciona el tratamiento y crea solicitudes independientes
+ok 76 - solicitar nuevamente preselecciona el tratamiento y crea solicitudes independientes
+  ---
+  duration_ms: 5.393593
+  type: 'test'
+  ...
+# Subtest: buscar tratamiento muestra opciones visibles y permite seleccionarlas
+ok 77 - buscar tratamiento muestra opciones visibles y permite seleccionarlas
+  ---
+  duration_ms: 4.367727
+  type: 'test'
+  ...
+# Subtest: cambiar clínica invalida una búsqueda anterior y conserva los nuevos resultados
+ok 78 - cambiar clínica invalida una búsqueda anterior y conserva los nuevos resultados
+  ---
+  duration_ms: 1.59322
+  type: 'test'
+  ...
+# Subtest: borrar la búsqueda cancela el debounce y mantiene las opciones cerradas
+ok 79 - borrar la búsqueda cancela el debounce y mantiene las opciones cerradas
+  ---
+  duration_ms: 1.054799
+  type: 'test'
+  ...
+1..79
+# tests 79
+# suites 0
+# pass 72
+# fail 7
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 396.890248

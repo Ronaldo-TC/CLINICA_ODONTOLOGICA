@@ -1,0 +1,1 @@
+{{ $bitacoras->withQueryString()->links() }}

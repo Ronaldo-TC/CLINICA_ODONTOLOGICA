@@ -1,0 +1,10 @@
+Inventario local (no sustituye Trivy):
+Paquetes antes: 323; después: 140
+adm-zip: 0.5.17
+basic-ftp: ausente del lockfile
+extract-zip: ausente del lockfile
+source-map-js: 1.2.1
+ws: ausente del lockfile
+puppeteer: ausente del lockfile
+league/commonmark: 2.10.4
+Filas CSV conservadas: 895; credenciales y sesiones no vacías: 0
