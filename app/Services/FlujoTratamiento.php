@@ -194,8 +194,20 @@ class FlujoTratamiento
             $this->exigirEstudiante($historia, $usuario);
             $this->exigirHistoriaActiva($historia);
 
+            $tratamiento = null;
+            if (! empty($datos['tratamiento_realizado_id'])) {
+                $tratamiento = TratamientoRealizado::query()
+                    ->whereKey((int) $datos['tratamiento_realizado_id'])
+                    ->where('historia_clinica_id', $historia->id)
+                    ->lockForUpdate()
+                    ->first();
+
+                $this->exigir($tratamiento !== null, 'tratamiento_realizado_id', 'El tratamiento no pertenece a esta historia clÃ­nica.');
+                $this->exigir(! $tratamiento->estaCerrado(), 'tratamiento_realizado_id', 'El tratamiento ya estÃ¡ cerrado y no admite avances.');
+            }
+
             return $historia->sesionesAtencion()->create([
-                'tratamiento_realizado_id' => null,
+                'tratamiento_realizado_id' => $tratamiento?->id,
                 'fecha' => $datos['fecha'],
                 'descripcion' => $datos['accion_clinica'],
                 'diagnostico' => $datos['diagnostico'],

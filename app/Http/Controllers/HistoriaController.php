@@ -207,6 +207,8 @@ class HistoriaController extends Controller
             'registro' => $registro,
             'cerrada' => $cerrada,
             'esEstudiante' => $esEstudiante,
+            'tieneAvanceAutorizado' => $tieneAvanceAutorizado,
+            'tieneAvanceAutorizadoDisponible' => $tieneAvanceAutorizadoDisponible,
             'puedeCrearTratamiento' => $esEstudiante && $registro->autorizado && $tieneAvanceAutorizadoDisponible && ! $cerrada
                 && $usuario->canAny(['atenciones.crear', 'atenciones.gestionar']),
             'puedeSolicitarInsumos' => $esEstudiante && $registro->autorizado && $tieneAvanceAutorizado && ! $cerrada
@@ -228,6 +230,9 @@ class HistoriaController extends Controller
                     ], 'pagado'),
                 'tratamientosRealizados.tratamiento',
                 'tratamientosRealizados.autorizador',
+                'tratamientosRealizados.sesionesAtencion.estudiante',
+                'tratamientosRealizados.sesionesAtencion.docente',
+                'tratamientosRealizados.sesionesAtencion.autorizador',
                 'sesionesAtencion.estudiante',
                 'sesionesAtencion.docente',
                 'sesionesAtencion.autorizador',
@@ -504,7 +509,7 @@ class HistoriaController extends Controller
                 'nombre' => $tratamiento->tratamiento?->nombre ?? 'Tratamiento sin nombre',
                 'pieza' => $tratamiento->pieza_dental,
                 'costo' => $tratamiento->tratamiento?->costo === null ? null : (float) $tratamiento->tratamiento->costo,
-            ]);
+            ])->values()->all();
 
         $radiologias = SolicitudRadiologica::query()
             ->where('historia_clinica_id', $registro->id)
@@ -513,7 +518,7 @@ class HistoriaController extends Controller
             ->get()
             ->map(fn (SolicitudRadiologica $radiologia): array => [
                 'descripcion' => $radiologia->descripcion,
-            ]);
+            ])->values()->all();
 
         $insumos = InsumoSolicitado::query()
             ->where('historia_clinica_id', $registro->id)
@@ -527,8 +532,8 @@ class HistoriaController extends Controller
                 'detalles' => $insumo->detalles->map(fn ($detalle): array => [
                     'nombre' => $detalle->insumo?->nombre ?? 'Insumo sin nombre',
                     'cantidad' => (float) $detalle->cantidad_solicitada,
-                ])->values(),
-            ]);
+                ])->values()->all(),
+            ])->values()->all();
 
         return response()->json(compact('tratamientos', 'radiologias', 'insumos'));
     }

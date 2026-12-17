@@ -181,10 +181,14 @@
         };
 
         const mostrarDetalles = (respuesta) => {
+            const datos = respuesta?.data && typeof respuesta.data === 'object' ? respuesta.data : respuesta;
+            const convertirLista = (valor) => Array.isArray(valor)
+                ? valor
+                : (valor && typeof valor === 'object' ? Object.values(valor) : []);
             const plan = {
-                tratamientos: Array.isArray(respuesta.tratamientos) ? respuesta.tratamientos : [],
-                radiologias: Array.isArray(respuesta.radiologias) ? respuesta.radiologias : [],
-                insumos: Array.isArray(respuesta.insumos) ? respuesta.insumos : [],
+                tratamientos: convertirLista(datos?.tratamientos),
+                radiologias: convertirLista(datos?.radiologias),
+                insumos: convertirLista(datos?.insumos),
             };
             const tratamientos = plan.tratamientos.map((tratamiento) => {
                 const pieza = tratamiento.pieza ? `Pieza ${tratamiento.pieza}` : '';

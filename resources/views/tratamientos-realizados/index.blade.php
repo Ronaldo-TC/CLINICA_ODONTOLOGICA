@@ -160,7 +160,7 @@
     </div>
     <div class="table-wrap">
         <table id="tablaAtenciones" aria-label="Tratamientos realizados">
-            <thead><tr><th scope="col">N.º</th><th scope="col">Paciente</th><th scope="col">Equipo clínico</th><th scope="col">Tratamiento</th><th scope="col">Pieza</th><th scope="col">Costo (Bs)</th><th scope="col">Estado</th><th scope="col">Avances</th><th scope="col">Acciones</th></tr></thead>
+            <thead><tr><th scope="col">N.º</th><th scope="col">Fecha de inicio</th><th scope="col">Paciente</th><th scope="col">Equipo clínico</th><th scope="col">Tratamiento</th><th scope="col">Pieza</th><th scope="col">Costo (Bs)</th><th scope="col">Estado</th><th scope="col">Avances</th><th scope="col">Acciones</th></tr></thead>
             <tbody id="tbodyAtenciones">@include('tratamientos-realizados.partials.filas', ['registros' => $registros, 'estados' => $estados])</tbody>
         </table>
     </div>

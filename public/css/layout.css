@@ -3054,6 +3054,15 @@
             line-height: 1.45;
         }
 
+        .student-table-date {
+            display: block;
+            min-width: 90px;
+            color: var(--ink);
+            font-size: 12px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
         .student-table-stack {
             display: flex;
             flex-direction: column;
@@ -10169,6 +10178,141 @@
             margin: 0;
         }
 
+        #modalSeguimientoHistoria .seguimiento-flow {
+            display: grid;
+            gap: 14px;
+            margin-bottom: 16px;
+            padding: 18px;
+            border: 1px solid color-mix(in srgb, var(--cyan) 28%, var(--line));
+            border-radius: var(--radius);
+            background: linear-gradient(135deg, color-mix(in srgb, var(--cyan) 8%, var(--surface)), var(--surface));
+        }
+
+        #modalSeguimientoHistoria .seguimiento-flow__intro {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 18px;
+        }
+
+        #modalSeguimientoHistoria .seguimiento-flow__intro h2 {
+            margin: 3px 0 4px;
+            color: var(--ink);
+            font-size: 17px;
+        }
+
+        #modalSeguimientoHistoria .seguimiento-flow__intro p,
+        #modalSeguimientoHistoria .seguimiento-flow__step p,
+        #modalSeguimientoHistoria .seguimiento-treatment-heading p {
+            margin: 0;
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+        #modalSeguimientoHistoria .seguimiento-flow__eyebrow {
+            display: block;
+            color: var(--teal-dark);
+            font: 800 10px -apple-system, sans-serif;
+            letter-spacing: .1em;
+            text-transform: uppercase;
+        }
+
+        #modalSeguimientoHistoria .seguimiento-flow__status {
+            flex: 0 0 auto;
+            padding: 7px 10px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 800;
+        }
+
+        #modalSeguimientoHistoria .seguimiento-flow__status.is-open {
+            background: var(--success-bg);
+            color: var(--success);
+        }
+
+        #modalSeguimientoHistoria .seguimiento-flow__status.is-closed {
+            background: var(--warning-bg);
+            color: var(--warning);
+        }
+
+        #modalSeguimientoHistoria .seguimiento-flow__steps {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 9px;
+        }
+
+        #modalSeguimientoHistoria .seguimiento-flow__step {
+            display: flex;
+            align-items: flex-start;
+            gap: 9px;
+            min-width: 0;
+            padding: 11px;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            background: var(--surface);
+        }
+
+        #modalSeguimientoHistoria .seguimiento-flow__step>div {
+            min-width: 0;
+        }
+
+        #modalSeguimientoHistoria .seguimiento-flow__step strong {
+            display: block;
+            margin-bottom: 3px;
+            color: var(--ink);
+            font-size: 12px;
+        }
+
+        #modalSeguimientoHistoria .seguimiento-flow__number {
+            display: grid;
+            width: 28px;
+            height: 28px;
+            flex: 0 0 28px;
+            place-items: center;
+            border-radius: 50%;
+            background: var(--surface-soft);
+            color: var(--muted);
+            font-size: 10px;
+            font-weight: 800;
+        }
+
+        #modalSeguimientoHistoria .seguimiento-flow__step.is-current {
+            border-color: color-mix(in srgb, var(--cyan) 48%, var(--line));
+            background: color-mix(in srgb, var(--cyan) 8%, var(--surface));
+        }
+
+        #modalSeguimientoHistoria .seguimiento-flow__step.is-current .seguimiento-flow__number {
+            background: var(--info-bg);
+            color: var(--info);
+        }
+
+        #modalSeguimientoHistoria .seguimiento-flow__step.is-complete .seguimiento-flow__number {
+            background: var(--success-bg);
+            color: var(--success);
+        }
+
+        #modalSeguimientoHistoria .seguimiento-treatment-heading {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 14px 16px;
+            border: 1px solid color-mix(in srgb, var(--cyan) 28%, var(--line));
+            border-radius: 13px;
+            background: color-mix(in srgb, var(--cyan) 6%, var(--surface));
+        }
+
+        #modalSeguimientoHistoria .seguimiento-treatment-heading h3 {
+            margin: 3px 0 4px;
+            color: var(--ink);
+            font-size: 15px;
+        }
+
+        #modalSeguimientoHistoria .seguimiento-treatment-heading .badge {
+            flex: 0 0 auto;
+        }
+
         #modalSeguimientoHistoria .seguimiento-quick-actions {
             border-color: color-mix(in srgb, var(--cyan) 42%, var(--line));
             background: linear-gradient(135deg, color-mix(in srgb, var(--cyan) 9%, var(--surface)), var(--surface));
@@ -10661,6 +10805,15 @@
             }
 
             #modalSeguimientoHistoria .seguimiento-summary {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            #modalSeguimientoHistoria .seguimiento-flow__intro,
+            #modalSeguimientoHistoria .seguimiento-treatment-heading {
+                flex-direction: column;
+            }
+
+            #modalSeguimientoHistoria .seguimiento-flow__steps {
                 grid-template-columns: repeat(2, minmax(0, 1fr));
             }
 
@@ -13341,10 +13494,11 @@
             }
 
             .student-patient-table tbody td:nth-child(1)::before { content: 'Paciente y ficha'; }
-            .student-patient-table tbody td:nth-child(2)::before { content: 'Asignación clínica'; }
-            .student-patient-table tbody td:nth-child(3)::before { content: 'Estado y actividad'; }
-            .student-patient-table tbody td:nth-child(4)::before { content: 'Seguimiento'; }
-            .student-patient-table tbody td:nth-child(5)::before { content: 'Administración'; }
+            .student-patient-table tbody td:nth-child(2)::before { content: 'Fecha'; }
+            .student-patient-table tbody td:nth-child(3)::before { content: 'Asignación clínica'; }
+            .student-patient-table tbody td:nth-child(4)::before { content: 'Estado y actividad'; }
+            .student-patient-table tbody td:nth-child(5)::before { content: 'Seguimiento'; }
+            .student-patient-table tbody td:nth-child(6)::before { content: 'Administración'; }
 
             .student-patient-table tbody td[colspan] {
                 padding: 0;

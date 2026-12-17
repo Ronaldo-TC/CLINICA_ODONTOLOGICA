@@ -105,6 +105,7 @@
                     <thead>
                         <tr>
                             <th>Paciente y ficha</th>
+                            <th>Fecha de inicio</th>
                             <th>{{ $esPortalEstudiante ? 'Atención clínica' : 'Asignación clínica' }}</th>
                             <th>Estado y actividad</th>
                             <th>Seguimiento</th>
@@ -406,7 +407,7 @@
         const $status = document.getElementById('crud-status');
         const $statusText = document.getElementById('crud-status-text');
         const $totalLabel = document.getElementById('crud-total-label');
-        const columnasTabla = @json($puedeAdministrarHistorias ? 5 : 4);
+        const columnasTabla = @json($puedeAdministrarHistorias ? 6 : 5);
 
         const $filtroBuscar = document.getElementById('filtro-buscar');
         const $filtroClinica = document.getElementById('filtro-clinica');

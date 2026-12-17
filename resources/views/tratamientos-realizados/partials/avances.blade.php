@@ -5,21 +5,27 @@
     $puedeAutorizarAvances = $puedeAutorizarAvances ?? (! $cerrada
         && ! $esEstudiante
         && auth()->user()->canAny(['historias.autorizar', 'historias.gestionar']));
-    $sesiones = $historiaAtencion->sesionesAtencion->sortByDesc('fecha')->sortByDesc('id');
+    $tratamientoId = $tratamientoId ?? null;
+    $esAvanceDeTratamiento = $tratamientoId !== null;
+    $sesionesBase = $sesionesParaMostrar ?? $historiaAtencion->sesionesAtencion;
+    $sesiones = $sesionesBase->sortByDesc('fecha')->sortByDesc('id');
     $pendientes = $sesiones->filter(fn ($sesion) => ! $sesion->autorizado || ! $sesion->autorizado_por || ! $sesion->fecha_autorizacion)->count();
     $autorizados = $sesiones->count() - $pendientes;
     $disponiblesParaTratamiento = $sesiones->filter(fn ($sesion) => $sesion->autorizado
         && $sesion->autorizado_por !== null
         && $sesion->fecha_autorizacion !== null
         && $sesion->tratamiento_realizado_id === null)->count();
-    $puedeRegistrarAvance = $esEstudiante && ! $cerrada && $historiaAtencion->autorizado;
+    $puedeRegistrarAvance = $puedeRegistrarAvance ?? ($esEstudiante && ! $cerrada && $historiaAtencion->autorizado
+        && (! $esAvanceDeTratamiento || ! $registro->estaCerrado()));
     $scopeKey = $scopeKey ?? 'historia-'.$historiaAtencion->id;
 @endphp
 
 <section class="attention-progress" aria-labelledby="attention-progress-title-{{ $scopeKey }}">
     <header class="attention-progress__header">
         <div>
-            <h3 id="attention-progress-title-{{ $scopeKey }}">Avances de la historia #{{ $historiaAtencion->id }}</h3>
+            <h3 id="attention-progress-title-{{ $scopeKey }}">
+                {{ $esAvanceDeTratamiento ? 'Avance del tratamiento' : 'Avances de la historia #'.$historiaAtencion->id }}
+            </h3>
             <!-- <p>Estos registros pertenecen a la ficha del paciente y no dependen de un tratamiento ni de su pago.</p> -->
         </div>
         <div class="attention-progress__counts" aria-label="Resumen de avances">
@@ -31,7 +37,7 @@
     <div class="attention-progress__steps">
         <div class="attention-progress__step {{ $sesiones->isNotEmpty() ? 'is-complete' : 'is-pending' }}">
             <span>1</span>
-            <div><strong>Registro cl&iacute;nico</strong><small>{{ $sesiones->isNotEmpty() ? $sesiones->count().' avance(s)' : 'Registre el primer avance' }}</small></div>
+            <div><strong>Registro cl&iacute;nico</strong><small>{{ $sesiones->isNotEmpty() ? $sesiones->count().' avance(s) registrado(s)' : ($esAvanceDeTratamiento ? 'Registre el primer avance' : 'Registre el avance') }}</small></div>
         </div>
         <div class="attention-progress__step {{ $autorizados > 0 ? 'is-complete' : 'is-pending' }}">
             <span>2</span>
@@ -39,7 +45,7 @@
         </div>
         <div class="attention-progress__step {{ $autorizados > 0 ? 'is-complete' : 'is-pending' }}">
             <span>3</span>
-            <div><strong>Plan habilitado</strong><small>{{ $disponiblesParaTratamiento > 0 ? $disponiblesParaTratamiento.' avance(s) disponible(s) para tratamientos' : ($autorizados > 0 ? 'Todos los avances aprobados ya fueron asignados' : 'Requiere un avance aprobado') }}</small></div>
+            <div><strong>{{ $esAvanceDeTratamiento ? 'Tratamiento habilitado' : 'Plan habilitado' }}</strong><small>{{ $esAvanceDeTratamiento ? ($autorizados > 0 ? 'Avance autorizado para este tratamiento' : 'Requiere aprobaci&oacute;n docente') : ($disponiblesParaTratamiento > 0 ? $disponiblesParaTratamiento.' avance(s) disponible(s) para tratamientos' : ($autorizados > 0 ? 'Todos los avances aprobados ya fueron asignados' : 'Requiere un avance aprobado')) }}</small></div>
         </div>
     </div>
 
@@ -51,7 +57,7 @@
         <div class="alert alert-warning">El docente debe aprobar un avance para habilitar tratamientos, insumos y estudios radiol&oacute;gicos.</div>
     @endif
 
-    @if($esEstudiante && ! $cerrada && $autorizados > 0)
+    @if(! $esAvanceDeTratamiento && $esEstudiante && ! $cerrada && $autorizados > 0)
         @canany(['solicitudes-insumos.crear', 'solicitudes-insumos.gestionar', 'insumos.gestionar'])
             <div class="seguimiento-actions">
                 <button type="button" class="btn btn-sm btn-secondary" data-solicitar-designado data-historia="{{ $historiaAtencion->id }}">Solicitar insumos</button>
@@ -63,11 +69,14 @@
         @canany(['historias.editar', 'historias.gestionar'])
             <div class="attention-progress__composer">
                 <div class="attention-progress__composer-copy">
-                    <h4>Registrar avance de la historia</h4>
-                    <p>Registra el diagn&oacute;stico y la acci&oacute;n cl&iacute;nica. Quedar&aacute; pendiente de revisi&oacute;n docente.</p>
+                    <h4>{{ $esAvanceDeTratamiento ? 'Registrar avance del tratamiento' : 'Registrar avance de la historia' }}</h4>
+                    <p>{{ $esAvanceDeTratamiento ? 'Cada registro queda vinculado exclusivamente a este tratamiento. Registra el diagn&oacute;stico y la acci&oacute;n cl&iacute;nica para enviarlos a revisi&oacute;n docente.' : 'Registra el diagn&oacute;stico y la acci&oacute;n cl&iacute;nica. Quedar&aacute; pendiente de revisi&oacute;n docente.' }}</p>
                 </div>
                 <form action="{{ route('sesiones-atencion.store', $historiaAtencion->id) }}" method="POST" class="form-grid" data-form-atencion data-estudiante-form data-seguimiento-form>
                     @csrf
+                    @if($esAvanceDeTratamiento)
+                        <input type="hidden" name="tratamiento_realizado_id" value="{{ $tratamientoId }}">
+                    @endif
                     <div class="form-group">
                         <label for="avance-fecha-{{ $scopeKey }}">Fecha de atenci&oacute;n</label>
                         <input id="avance-fecha-{{ $scopeKey }}" name="fecha" type="date" value="{{ today()->toDateString() }}" max="{{ today()->toDateString() }}" class="form-control" required>
@@ -136,7 +145,7 @@
         @empty
             <div class="attention-progress__empty">
                 <x-icono nombre="avance" />
-                <div><strong>Sin avances registrados</strong><p>El estudiante puede registrar el primer avance directamente en esta historia.</p></div>
+                <div><strong>{{ $esAvanceDeTratamiento ? 'Sin avance registrado para este tratamiento' : 'Sin avances registrados' }}</strong><p>{{ $esAvanceDeTratamiento ? 'El estudiante puede registrar el primer avance de este tratamiento.' : 'El estudiante puede registrar el primer avance directamente en esta historia.' }}</p></div>
             </div>
         @endforelse
     </div>

@@ -352,9 +352,9 @@ class TratamientoController extends Controller
                 'historiaClinica.paciente',
                 'historiaClinica.estudiante',
                 'historiaClinica.docente',
-                'historiaClinica.sesionesAtencion.docente',
-                'historiaClinica.sesionesAtencion.estudiante',
-                'historiaClinica.sesionesAtencion.autorizador',
+                'sesionesAtencion.docente',
+                'sesionesAtencion.estudiante',
+                'sesionesAtencion.autorizador',
                 'autorizador',
             ])
             ->withSum([
@@ -444,14 +444,7 @@ class TratamientoController extends Controller
 
     private function conAvancesPendientes(Builder $query): Builder
     {
-        return $query
-            ->whereHas('historiaClinica.sesionesAtencion', fn (Builder $sesiones) => $this->sesionesPendientes($sesiones))
-            ->where('tratamientos_realizados.id', function ($subquery): void {
-                $subquery->from('tratamientos_realizados as tratamiento_revision')
-                    ->selectRaw('MAX(tratamiento_revision.id)')
-                    ->whereColumn('tratamiento_revision.historia_clinica_id', 'tratamientos_realizados.historia_clinica_id')
-                    ->whereNull('tratamiento_revision.deleted_at');
-            });
+        return $query->whereHas('sesionesAtencion', fn (Builder $sesiones) => $this->sesionesPendientes($sesiones));
     }
 
     public function proponer(Request $request): RedirectResponse|JsonResponse
@@ -544,6 +537,7 @@ class TratamientoController extends Controller
             'fecha' => ['required', 'date', 'before_or_equal:today'],
             'diagnostico' => ['required', 'string', 'max:5000'],
             'accion_clinica' => ['required', 'string', 'max:5000'],
+            'tratamiento_realizado_id' => ['nullable', 'integer', 'exists:tratamientos_realizados,id'],
         ]));
 
         return $request->expectsJson()

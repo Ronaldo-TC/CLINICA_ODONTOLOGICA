@@ -17,6 +17,10 @@
         </td>
 
         <td>
+            <span class="student-table-date">{{ $historia->fecha_inicio?->format('d/m/Y') ?? $historia->created_at?->format('d/m/Y') ?? 'Sin fecha' }}</span>
+        </td>
+
+        <td>
             <div class="student-table-stack">
                 <strong>{{ $historia->clinica?->especialidad ?? 'Sin especialidad' }}</strong>
                 @unless($esPortalEstudiante)
@@ -238,7 +242,7 @@
     </tr>
 @empty
     <tr>
-        <td colspan="{{ $puedeAdministrarHistorias ? 5 : 4 }}">
+        <td colspan="{{ $puedeAdministrarHistorias ? 6 : 5 }}">
             <div class="empty-state">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
                     stroke-linecap="round" stroke-linejoin="round">

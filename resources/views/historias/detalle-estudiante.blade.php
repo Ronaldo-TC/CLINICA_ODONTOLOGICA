@@ -557,7 +557,7 @@
                                     <select id="avance_tratamiento_id" name="sesion_atencion_id" class="form-control" required>
                                         <option value="">Seleccione el avance que respalda este tratamiento</option>
                                         @foreach($avancesDisponiblesParaTratamiento as $avance)
-                                            <option value="{{ $avance->id }}">Avance #{{ $avance->id }} &middot; {{ $avance->fecha?->format('d/m/Y') }} &middot; {{ IlluminateSupportStr::limit($avance->diagnostico, 70) }}</option>
+                                            <option value="{{ $avance->id }}">Avance #{{ $avance->id }} &middot; {{ $avance->fecha?->format('d/m/Y') }} &middot; {{ \Illuminate\Support\Str::limit($avance->diagnostico, 70) }}</option>
                                         @endforeach
                                     </select>
                                     <small class="form-hint">Este avance no podr&aacute; volver a utilizarse en otro tratamiento.</small>
